@@ -1,5 +1,5 @@
 {
-  "turn": "remote_dev",
-  "iteration": 1,
-  "summary": "Iter 1 verified: test build + runClient (P0.1 Rhino) launch with 0 errors/0 MissingTextureException; JAR copied to shared folder. P0.2-P0.6 need in-world visual check: please add -Dfiskheroes.autotest=true screenshot harness (run/screenshots/) + continue Priority 1."
+  "turn": "local_test",
+  "iteration": 2,
+  "summary": "Iteration 2: implemented -Dfiskheroes.autotest=true screenshot harness (auto flat world + 10 screenshots for P0.2-P0.6 Iron Man/MK50/MK85/Sentry/Mysterio in run/screenshots/ + autotest_summary.txt) and all 9 remaining Priority 1 modifiers (0 StubModifiers left across 97 powers; 74 tests passing); published ready JAR to dist/fiskheroes-2.4.0-1.20.1-core-all.jar. Test on PC: git pull, grab dist/fiskheroes-2.4.0-1.20.1-core-all.jar or run .\\gradlew.bat runClient -Dfiskheroes.autotest=true and inspect run/screenshots/autotest_*.png."
 }

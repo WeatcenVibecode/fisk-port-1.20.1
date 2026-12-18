@@ -203,6 +203,10 @@ public final class CombatHelper {
 
         if (profile != null) {
             Map<String, Object> props = profile.getProperties();
+            double heatTransfer = parseNumericProperty(props.get("HEAT_TRANSFER"), 0.0);
+            if (heatTransfer > 0.0) {
+                com.fiskmods.heroes.common.hero.modifier.MetalSkinModifier.applyHeatTransfer(target, heatTransfer);
+            }
             int igniteSeconds = (int) Math.round(parseNumericProperty(props.get("IGNITE"), 0.0));
             if (igniteSeconds > 0) {
                 target.setSecondsOnFire(igniteSeconds);

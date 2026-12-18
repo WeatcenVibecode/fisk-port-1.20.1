@@ -25,15 +25,15 @@
 ---
 
 ## Приоритет 1 — Оставшиеся непортированные модификаторы (`StubModifier` в `ModifierRegistry`)
-- [ ] `fiskheroes:metal_skin` (`iron_man`, `iron_man_mk50`, `iron_man_mk85`, `colossus_xmen`, `citizen_steel`, `savitar`)
-- [ ] `fiskheroes:potion_immunity` (`deadpool_xmen`, `black_panther`, `martian_manhunter`, `martian_manhunter_comics`, спидстеры, `spider_man*`, `citizen_steel`, `captain_america`)
-- [ ] `fiskheroes:damage_bonus` (`killer_frost`)
-- [ ] `fiskheroes:damage_weakness` (`killer_frost`, `shazam_dceu`, `firestorm`, `firestorm_jax`)
-- [ ] `fiskheroes:fire_weakness` (`martian_manhunter`, `martian_manhunter_comics`)
-- [ ] `fiskheroes:eternium_weakness` (`shazam_dceu`)
-- [ ] `fiskheroes:energy_manipulation` (`rupture`)
-- [ ] `fiskheroes:thorns` (`senor_cactus`)
-- [ ] `fiskheroes:cactus_recruitment` (`senor_cactus`)
+- [x] `fiskheroes:metal_skin` (`iron_man`, `iron_man_mk50`, `iron_man_mk85`, `colossus_xmen`, `citizen_steel`, `savitar`) *(Итерация 2 — `MetalSkinModifier`, нагрев/охлаждение в воде/воздухе, `HEAT_TRANSFER`)*
+- [x] `fiskheroes:potion_immunity` (`deadpool_xmen`, `black_panther`, `martian_manhunter`, `martian_manhunter_comics`, спидстеры, `spider_man*`, `citizen_steel`, `captain_america`) *(Итерация 2 — `PotionImmunityModifier`)*
+- [x] `fiskheroes:damage_bonus` (`killer_frost`) *(Итерация 2 — `DamageBonusModifier`, исходящий урон + расход зарядов)*
+- [x] `fiskheroes:damage_weakness` (`killer_frost`, `shazam_dceu`, `firestorm`, `firestorm_jax`) *(Итерация 2 — `DamageWeaknessModifier` + поддержка `ETERNIUM`)*
+- [x] `fiskheroes:fire_weakness` (`martian_manhunter`, `martian_manhunter_comics`) *(Итерация 2 — `FireWeaknessModifier`, радиус огня + 2x урон)*
+- [x] `fiskheroes:eternium_weakness` (`shazam_dceu`) *(Итерация 2 — `EterniumWeaknessModifier`, блоки/предметы этерния)*
+- [x] `fiskheroes:energy_manipulation` (`rupture`) *(Итерация 2 — `EnergyManipulationModifier`, заряд косы + дальний/ближний разряд)*
+- [x] `fiskheroes:thorns` (`senor_cactus`) *(Итерация 2 — `ThornsModifier` с защитой от рекурсии)*
+- [x] `fiskheroes:cactus_recruitment` (`senor_cactus`) *(Итерация 2 — `CactusRecruitmentModifier`, призыв миньона-кактуса)*
 - [ ] Проверить и довести до паритета с 1.7.10 модификаторы движения (`web_swinging`, `web_zip`, `wall_crawling`, `leaping`, `size_manipulation`, `intangibility`, `teleportation`, `slow_motion`, `frost_walking`) и их регистрацию.
 
 ---
@@ -43,7 +43,7 @@
 - [ ] Проверить все 25 `.tx.json` динамических текстур в `DynamicTxTextureManager.java` (`XOR`, `OR`, `STITCH`, `HUE`, перезагрузка ресурсов).
 - [ ] Проверить все 74 `.fsk` + 10 `.anim.json` анимаций (`HeroPoseEvaluator`, `HumanoidModelMixin`, полёт, ховер, пикирование, бочка, приземление, прицеливание).
 - [ ] Проверить 3D-лучи (`bindBeam` для `charged_beam`, `energy_projection`, `heat_vision`, `repulsor_blast`), трейлы (`BeamTrailRenderer`), шейдеры (`FiskShaders`) и HUD-круги/шкалы (`HeroHudRenderer`).
-- [ ] Добавить Forge GameTests и/или режим `-Dfiskheroes.autotest=true` со скриншотами в `run/screenshots/` для автоматической проверки костюмов и способностей.
+- [x] Добавить Forge GameTests и/или режим `-Dfiskheroes.autotest=true` со скриншотами в `run/screenshots/` для автоматической проверки костюмов и способностей. *(Итерация 2 — `ClientAutotestHarness`, плоский мир + 10 скриншотов P0.2–P0.6 + `autotest_summary.txt` + автовыход)*
 
 ---
 

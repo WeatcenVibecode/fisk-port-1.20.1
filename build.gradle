@@ -37,6 +37,12 @@ minecraft {
 
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
+            if (System.getProperty('fiskheroes.autotest') != null) {
+                property 'fiskheroes.autotest', System.getProperty('fiskheroes.autotest')
+            }
+            if (System.getProperty('fiskheroes.autotest.suits') != null) {
+                property 'fiskheroes.autotest.suits', System.getProperty('fiskheroes.autotest.suits')
+            }
         }
 
         server {

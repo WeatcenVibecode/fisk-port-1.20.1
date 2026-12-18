@@ -239,6 +239,28 @@ public final class HeroEventHandler {
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
+        float[] amountBox = new float[]{event.getAmount()};
+
+        if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != target) {
+            Hero attackerHero = HeroHelper.getHero(attacker);
+            if (attackerHero != null) {
+                HeroDataProvider.get(attacker).ifPresent(attackerData -> {
+                    HeroEntityProxy attackerProxy = HeroHelper.createProxy(attacker, attackerData);
+                    float current = amountBox[0];
+                    for (ModifierEntry entry : HeroHelper.getActiveModifiers(attackerHero, attackerProxy)) {
+                        IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
+                        current = modifier.modifyOutgoingDamage(attacker, target, attackerHero, entry, attackerData, event.getSource(), current);
+                    }
+                    amountBox[0] = current;
+                    if (attackerData.isDirty() && !attacker.level().isClientSide()) {
+                        ModNetwork.sendToTrackingAndSelf(attacker, new SyncHeroDataPacket(attacker.getId(), attackerData.popDirtyTag()));
+                    }
+                });
+            }
+        }
+
+        event.setAmount(amountBox[0]);
+
         Hero hero = HeroHelper.getHero(target);
         if (hero != null) {
             HeroDataProvider.get(target).ifPresent(data -> {
@@ -250,10 +272,16 @@ public final class HeroEventHandler {
                     amount = modifier.modifyIncomingDamage(target, hero, entry, data, event.getSource(), amount);
                     if (amount <= 0.0f) {
                         event.setCanceled(true);
+                        if (data.isDirty() && !target.level().isClientSide()) {
+                            ModNetwork.sendToTrackingAndSelf(target, new SyncHeroDataPacket(target.getId(), data.popDirtyTag()));
+                        }
                         return;
                     }
                 }
                 event.setAmount(amount);
+                if (data.isDirty() && !target.level().isClientSide()) {
+                    ModNetwork.sendToTrackingAndSelf(target, new SyncHeroDataPacket(target.getId(), data.popDirtyTag()));
+                }
             });
         }
     }

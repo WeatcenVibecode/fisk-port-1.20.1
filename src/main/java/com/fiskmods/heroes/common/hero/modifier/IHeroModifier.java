@@ -22,6 +22,10 @@ public interface IHeroModifier {
         return amount;
     }
 
+    default float modifyOutgoingDamage(LivingEntity attacker, LivingEntity target, Hero hero, ModifierEntry entry, IHeroData data, DamageSource source, float amount) {
+        return amount;
+    }
+
     default boolean isImplemented() {
         return true;
     }

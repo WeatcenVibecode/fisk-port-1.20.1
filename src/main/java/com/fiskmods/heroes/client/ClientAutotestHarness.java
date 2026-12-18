@@ -1,0 +1,481 @@
+package com.fiskmods.heroes.client;
+
+import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
+import com.fiskmods.heroes.common.data.IHeroData;
+import com.fiskmods.heroes.common.entity.SentryEntity;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroRegistry;
+import com.fiskmods.heroes.common.item.SuperheroArmorItem;
+import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.network.SyncHeroDataPacket;
+import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.annotation.Nullable;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+
+/**
+ * Automated visual verification harness activated via {@code -Dfiskheroes.autotest=true}.
+ * Creates a flat creative test world, cycles through target suits/abilities, saves screenshots
+ * into {@code run/screenshots/}, writes {@code autotest_summary.txt}, and exits cleanly with 0.
+ */
+@Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ClientAutotestHarness {
+    private static final Logger LOGGER = LoggerFactory.getLogger("FiskHeroes-Autotest");
+    private static final int MAX_TOTAL_TICKS = 2400;
+
+    private enum Phase {
+        IDLE,
+        WAIT_TITLE,
+        WAIT_WORLD_READY,
+        RUNNING_SCENARIO,
+        WAIT_CAPTURE,
+        WAIT_SAVES_FLUSH,
+        DONE
+    }
+
+    private record Scenario(
+            String fileName,
+            String heroId,
+            CameraType cameraType,
+            float playerYaw,
+            float playerPitch,
+            int settleTicks,
+            @Nullable BiConsumer<ServerPlayer, IHeroData> setup
+    ) {}
+
+    private static Phase phase = Phase.IDLE;
+    private static int totalTicks = 0;
+    private static int phaseTicks = 0;
+    private static int scenarioIndex = 0;
+    private static boolean scenarioArmed = false;
+    private static List<Scenario> scenarios = List.of();
+    private static final List<String> capturedFiles = new ArrayList<>();
+    private static final List<Integer> spawnedEntityIds = new ArrayList<>();
+    private static final AtomicInteger pendingSaves = new AtomicInteger(0);
+    private static volatile @Nullable String pendingCaptureFileName = null;
+
+    static {
+        if (isEnabled()) {
+            phase = Phase.WAIT_TITLE;
+        }
+    }
+
+    private ClientAutotestHarness() {}
+
+    public static boolean isEnabled() {
+        return Boolean.parseBoolean(System.getProperty("fiskheroes.autotest", "false"));
+    }
+
+    public static List<String> parseSuitList(@Nullable String raw) {
+        List<String> result = new ArrayList<>();
+        if (raw == null || raw.isBlank()) {
+            return result;
+        }
+        for (String part : raw.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                result.add(trimmed);
+            }
+        }
+        return result;
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (!isEnabled() || event.phase != TickEvent.Phase.END || phase == Phase.DONE) {
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        totalTicks++;
+        phaseTicks++;
+
+        if (totalTicks > MAX_TOTAL_TICKS) {
+            LOGGER.warn("[FiskHeroes-Autotest] Safety timeout reached after {} ticks. Writing summary and shutting down.", totalTicks);
+            writeSummary(mc, "TIMEOUT");
+            phase = Phase.DONE;
+            mc.stop();
+            return;
+        }
+
+        if (mc.level != null && mc.screen instanceof PauseScreen) {
+            mc.setScreen(null);
+        }
+
+        switch (phase) {
+            case IDLE -> phase = Phase.WAIT_TITLE;
+            case WAIT_TITLE -> {
+                mc.options.pauseOnLostFocus = false;
+                if (mc.getOverlay() == null && mc.screen instanceof TitleScreen && phaseTicks >= 20) {
+                    scenarios = buildScenarios();
+                    scenarioIndex = 0;
+                    scenarioArmed = false;
+                    capturedFiles.clear();
+                    pendingCaptureFileName = null;
+
+                    String levelName = "fiskheroes_autotest_" + (System.currentTimeMillis() % 100000L);
+                    LOGGER.info("[FiskHeroes-Autotest] Creating flat test world '{}'", levelName);
+                    GameRules rules = new GameRules();
+                    rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+                    rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+                    rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+                    LevelSettings settings = new LevelSettings(
+                            levelName,
+                            GameType.CREATIVE,
+                            false,
+                            Difficulty.PEACEFUL,
+                            true,
+                            rules,
+                            WorldDataConfiguration.DEFAULT
+                    );
+                    WorldOptions worldOptions = new WorldOptions(12345L, false, false);
+                    mc.createWorldOpenFlows().createFreshLevel(
+                            levelName,
+                            settings,
+                            worldOptions,
+                            reg -> reg.registryOrThrow(Registries.WORLD_PRESET)
+                                    .getHolderOrThrow(WorldPresets.FLAT)
+                                    .value()
+                                    .createWorldDimensions()
+                    );
+                    phase = Phase.WAIT_WORLD_READY;
+                    phaseTicks = 0;
+                }
+            }
+            case WAIT_WORLD_READY -> {
+                if (mc.level != null && mc.player != null && mc.getSingleplayerServer() != null && mc.screen == null) {
+                    if (phaseTicks == 15) {
+                        IntegratedServer server = mc.getSingleplayerServer();
+                        server.execute(() -> {
+                            ServerPlayer sp = server.getPlayerList().getPlayers().isEmpty()
+                                    ? null : server.getPlayerList().getPlayers().get(0);
+                            if (sp != null) {
+                                ServerLevel sl = sp.serverLevel();
+                                sl.setDayTime(6000L);
+                                sl.setWeatherParameters(100000, 0, false, false);
+                                sp.teleportTo(sl, 0.5, -60.0, 0.5, 0.0f, 10.0f);
+                            }
+                        });
+                    }
+                    if (phaseTicks >= 45) {
+                        phase = Phase.RUNNING_SCENARIO;
+                        phaseTicks = 0;
+                        scenarioArmed = false;
+                    }
+                }
+            }
+            case RUNNING_SCENARIO -> {
+                if (scenarioIndex >= scenarios.size()) {
+                    phase = Phase.WAIT_SAVES_FLUSH;
+                    phaseTicks = 0;
+                    break;
+                }
+                Scenario scenario = scenarios.get(scenarioIndex);
+                if (!scenarioArmed) {
+                    scenarioArmed = true;
+                    phaseTicks = 0;
+                    armScenario(mc, scenario);
+                } else if (phaseTicks >= scenario.settleTicks()) {
+                    pendingCaptureFileName = scenario.fileName();
+                    phase = Phase.WAIT_CAPTURE;
+                    phaseTicks = 0;
+                }
+            }
+            case WAIT_CAPTURE -> {
+                if (pendingCaptureFileName == null) {
+                    scenarioIndex++;
+                    scenarioArmed = false;
+                    phase = Phase.RUNNING_SCENARIO;
+                    phaseTicks = 0;
+                }
+            }
+            case WAIT_SAVES_FLUSH -> {
+                if (pendingSaves.get() <= 0 || phaseTicks >= 60) {
+                    writeSummary(mc, "OK");
+                    LOGGER.info("[FiskHeroes-Autotest] Completed {} scenarios cleanly. Stopping client.", capturedFiles.size());
+                    phase = Phase.DONE;
+                    mc.stop();
+                }
+            }
+            case DONE -> {
+                // Waiting for shutdown
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (!isEnabled() || event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        String fileName = pendingCaptureFileName;
+        if (fileName == null) {
+            return;
+        }
+        pendingCaptureFileName = null;
+
+        Minecraft mc = Minecraft.getInstance();
+        pendingSaves.incrementAndGet();
+        capturedFiles.add(fileName);
+        Screenshot.grab(mc.gameDirectory, fileName, mc.getMainRenderTarget(), msg -> {
+            pendingSaves.decrementAndGet();
+            LOGGER.info("[FiskHeroes-Autotest] Saved screenshot '{}'", fileName);
+        });
+    }
+
+    private static void armScenario(Minecraft mc, Scenario scenario) {
+        mc.options.setCameraType(scenario.cameraType());
+        mc.options.hideGui = false;
+        if (mc.player != null) {
+            mc.player.setYRot(scenario.playerYaw());
+            mc.player.setYHeadRot(scenario.playerYaw());
+            mc.player.setYBodyRot(scenario.playerYaw());
+            mc.player.setXRot(scenario.playerPitch());
+        }
+
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            List<ServerPlayer> players = server.getPlayerList().getPlayers();
+            if (players.isEmpty()) {
+                return;
+            }
+            ServerPlayer sp = players.get(0);
+            ServerLevel sl = sp.serverLevel();
+
+            for (int id : spawnedEntityIds) {
+                Entity existing = sl.getEntity(id);
+                if (existing != null) {
+                    existing.discard();
+                }
+            }
+            spawnedEntityIds.clear();
+
+            sp.teleportTo(sl, 0.5, -60.0, 0.5, scenario.playerYaw(), scenario.playerPitch());
+
+            Hero hero = HeroRegistry.findByNameOrAlias(scenario.heroId());
+            if (hero == null) {
+                LOGGER.warn("[FiskHeroes-Autotest] Unknown hero '{}'", scenario.heroId());
+                return;
+            }
+            for (EquipmentSlot slot : EquipmentSlot.values()) {
+                if (slot.getType() == EquipmentSlot.Type.ARMOR) {
+                    sp.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+                }
+            }
+            for (EquipmentSlot slot : hero.getRequiredSlots()) {
+                sp.setItemSlot(slot, SuperheroArmorItem.createSuitPiece(hero, slot));
+            }
+
+            HeroDataProvider.get(sp).ifPresent(data -> {
+                resetHeroState(data);
+                if (scenario.setup() != null) {
+                    scenario.setup().accept(sp, data);
+                }
+                ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.serializeNBT()));
+            });
+        });
+    }
+
+    private static void resetHeroState(IHeroData data) {
+        data.set("fiskheroes:mask_open", false, true);
+        data.set("fiskheroes:mask_open_timer", 0.0f, true);
+        data.set("fiskheroes:mask_open_timer2", 0.0f, true);
+        data.set("fiskheroes:suit_open_timer", 0.0f, true);
+        data.set("fiskheroes:aiming", false, true);
+        data.set("fiskheroes:aiming_timer", 0.0f, true);
+        data.set("fiskheroes:aimed_timer", 0.0f, true);
+        data.set("fiskheroes:shield", false, true);
+        data.set("fiskheroes:shield_timer", 0.0f, true);
+        data.set("fiskheroes:shield_blocking", false, true);
+        data.set("fiskheroes:shield_blocking_timer", 0.0f, true);
+        data.set("fiskheroes:blade", false, true);
+        data.set("fiskheroes:blade_timer", 0.0f, true);
+        data.set("fiskheroes:beam_charging", false, true);
+        data.set("fiskheroes:beam_shooting", false, true);
+        data.set("fiskheroes:beam_charge", 0.0f, true);
+        data.set("fiskheroes:beam_shoot_ticks", 0, true);
+        data.set("fiskheroes:energy_projection", false, true);
+        data.set("fiskheroes:energy_projection_timer", 0.0f, true);
+        data.set("fiskheroes:spell_menu", false, true);
+        data.set("fiskheroes:dyn/nanites", false, true);
+        data.set("fiskheroes:dyn/nanite_timer", 0.0f, true);
+        data.set("fiskheroes:dyn/nanite_cooldown", 0.0f, true);
+    }
+
+    private static List<Scenario> buildScenarios() {
+        List<String> customSuits = parseSuitList(System.getProperty("fiskheroes.autotest.suits", ""));
+        if (!customSuits.isEmpty()) {
+            List<Scenario> list = new ArrayList<>();
+            int idx = 1;
+            for (String suit : customSuits) {
+                String safeName = suit.replace(':', '_').replaceAll("[^a-zA-Z0-9_\\-]", "_");
+                boolean naniteSuit = suit.contains("mk50") || suit.contains("mk85");
+                BiConsumer<ServerPlayer, IHeroData> setup = naniteSuit ? (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                } : null;
+                list.add(new Scenario(String.format("autotest_%02d_%s_front.png", idx++, safeName),
+                        suit, CameraType.THIRD_PERSON_FRONT, 0.0f, 8.0f, 18, setup));
+                list.add(new Scenario(String.format("autotest_%02d_%s_back.png", idx++, safeName),
+                        suit, CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18, setup));
+            }
+            return list;
+        }
+
+        List<Scenario> list = new ArrayList<>();
+        list.add(new Scenario("autotest_01_iron_man_closed_front.png", "fiskheroes:iron_man",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 6.0f, 18, null));
+
+        list.add(new Scenario("autotest_02_iron_man_open_front.png", "fiskheroes:iron_man",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 6.0f, 25,
+                (sp, data) -> data.set("fiskheroes:mask_open", true, true)));
+
+        list.add(new Scenario("autotest_03_iron_man_repulsor_back.png", "fiskheroes:iron_man",
+                CameraType.THIRD_PERSON_BACK, 0.0f, 4.0f, 16,
+                (sp, data) -> {
+                    data.set("fiskheroes:aiming", true, true);
+                    data.set("fiskheroes:aiming_timer", 1.0f, true);
+                    data.set("fiskheroes:aimed_timer", 1.0f, true);
+                    Vec3 look = sp.getLookAngle().normalize();
+                    Vec3 pos = sp.getEyePosition().add(look.scale(2.4));
+                    EnergyProjectileEntity bolt = new EnergyProjectileEntity(sp.level(), sp, EnergyProjectileEntity.Kind.REPULSOR);
+                    bolt.setColor(0xFFC462);
+                    bolt.setRenderScale(1.0f);
+                    bolt.setNoGravity(true);
+                    bolt.moveTo(pos.x, pos.y, pos.z, sp.getYRot(), sp.getXRot());
+                    bolt.setDeltaMovement(look.scale(0.002));
+                    if (sp.level().addFreshEntity(bolt)) {
+                        spawnedEntityIds.add(bolt.getId());
+                    }
+                }));
+
+        list.add(new Scenario("autotest_04_iron_man_sentry_view.png", "fiskheroes:iron_man",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 18,
+                (sp, data) -> {
+                    Vec3 look = new Vec3(0.0, 0.0, 1.0);
+                    Vec3 pos = sp.position().add(look.scale(2.8));
+                    SentryEntity sentry = new SentryEntity(sp.level(), sp, "fiskheroes:iron_man");
+                    sentry.equipHeroArmor("fiskheroes:iron_man");
+                    sentry.setNoAi(true);
+                    sentry.moveTo(pos.x, pos.y, pos.z, 180.0f, 0.0f);
+                    sentry.setYHeadRot(180.0f);
+                    sentry.setYBodyRot(180.0f);
+                    HeroDataProvider.get(sentry).ifPresent(sData -> {
+                        sData.set("fiskheroes:dyn/nanites", true, true);
+                        sData.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    });
+                    if (sp.level().addFreshEntity(sentry)) {
+                        spawnedEntityIds.add(sentry.getId());
+                    }
+                }));
+
+        list.add(new Scenario("autotest_05_mk50_nanites_front.png", "fiskheroes:iron_man_mk50",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 8.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:blade", true, true);
+                    data.set("fiskheroes:blade_timer", 1.0f, true);
+                    data.set("fiskheroes:shield", true, true);
+                    data.set("fiskheroes:shield_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_06_mk50_cannon_front.png", "fiskheroes:iron_man_mk50",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 8.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:aiming", true, true);
+                    data.set("fiskheroes:aiming_timer", 1.0f, true);
+                    data.set("fiskheroes:aimed_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_07_mk85_nanites_front.png", "fiskheroes:iron_man_mk85",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 8.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:blade", true, true);
+                    data.set("fiskheroes:blade_timer", 1.0f, true);
+                    data.set("fiskheroes:shield", true, true);
+                    data.set("fiskheroes:shield_timer", 1.0f, true);
+                    data.set("fiskheroes:beam_charging", true, true);
+                    data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shoot_ticks", 40, true);
+                    data.set("fiskheroes:beam_charge", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_08_mysterio_cape_back.png", "fiskheroes:mysterio",
+                CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 18, null));
+
+        list.add(new Scenario("autotest_09_mysterio_beam_front.png", "fiskheroes:mysterio",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 6.0f, 18,
+                (sp, data) -> {
+                    data.set("fiskheroes:aiming", true, true);
+                    data.set("fiskheroes:aiming_timer", 1.0f, true);
+                    data.set("fiskheroes:aimed_timer", 1.0f, true);
+                    data.set("fiskheroes:energy_projection", true, true);
+                    data.set("fiskheroes:energy_projection_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_10_mysterio_spellmenu_hud.png", "fiskheroes:mysterio",
+                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18,
+                (sp, data) -> data.set("fiskheroes:spell_menu", true, true)));
+
+        return list;
+    }
+
+    private static void writeSummary(Minecraft mc, String status) {
+        try {
+            Path dir = mc.gameDirectory.toPath().resolve("screenshots");
+            Files.createDirectories(dir);
+            StringBuilder sb = new StringBuilder();
+            sb.append("status=").append(status).append('\n');
+            sb.append("timestamp=").append(Instant.now()).append('\n');
+            sb.append("count=").append(capturedFiles.size()).append('\n');
+            for (String f : capturedFiles) {
+                sb.append("file=").append(f).append('\n');
+            }
+            Files.writeString(dir.resolve("autotest_summary.txt"), sb.toString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("[FiskHeroes-Autotest] Failed writing summary: {}", e.getMessage());
+        }
+    }
+}

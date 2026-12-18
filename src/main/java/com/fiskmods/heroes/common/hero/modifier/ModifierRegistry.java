@@ -33,6 +33,15 @@ public final class ModifierRegistry {
         register(new InvisibilityModifier());
         register(new TransformationModifier());
         register(new CooldownModifier());
+        register(new MetalSkinModifier());
+        register(new PotionImmunityModifier());
+        register(new DamageBonusModifier());
+        register(new DamageWeaknessModifier());
+        register(new FireWeaknessModifier());
+        register(new EterniumWeaknessModifier());
+        register(new EnergyManipulationModifier());
+        register(new ThornsModifier());
+        register(new CactusRecruitmentModifier());
         MovementModifiers.registerAll();
         CombatModifiers.registerAll();
     }

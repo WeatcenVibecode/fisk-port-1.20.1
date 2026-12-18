@@ -9,6 +9,10 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
+import javax.annotation.Nullable;
+
+import java.util.Locale;
+
 public class DamageDefenseModifier implements IHeroModifier {
     private final ResourceLocation id;
 
@@ -27,29 +31,48 @@ public class DamageDefenseModifier implements IHeroModifier {
         JsonObject cfg = entry.getConfig();
         String damageType = cfg.has("damageType") ? cfg.get("damageType").getAsString() : "";
 
-        if ("fire_immunity".equals(path) && source.is(DamageTypeTags.IS_FIRE)) {
+        if ("fire_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)) {
             return 0.0f;
         }
-        if ("fire_resistance".equals(path) && source.is(DamageTypeTags.IS_FIRE)) {
+        if ("fire_resistance".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)) {
             float factor = cfg.has("factor") ? cfg.get("factor").getAsFloat() : 0.5f;
             return amount * Math.max(0.0f, 1.0f - factor);
         }
-        if ("projectile_immunity".equals(path) && source.is(DamageTypeTags.IS_PROJECTILE)) {
+        if ("projectile_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_PROJECTILE)) {
             return 0.0f;
         }
-        if ("damage_immunity".equals(path) && matchesType(source, damageType)) {
+        if ("damage_immunity".equals(path) && matchesType(source, damageType, data)) {
             return 0.0f;
         }
-        if ("damage_resistance".equals(path) && matchesType(source, damageType)) {
+        if ("damage_resistance".equals(path) && matchesType(source, damageType, data)) {
             float factor = cfg.has("factor") ? cfg.get("factor").getAsFloat() : 0.5f;
             return amount * Math.max(0.0f, 1.0f - factor);
         }
         return amount;
     }
 
-    private static boolean matchesType(DamageSource source, String damageType) {
-        if (damageType == null || damageType.isEmpty()) return true;
-        return switch (damageType.toUpperCase()) {
+    public static boolean matchesType(@Nullable DamageSource source, String damageType) {
+        return matchesType(source, damageType, null);
+    }
+
+    public static boolean matchesType(@Nullable DamageSource source, String damageType, @Nullable IHeroData targetData) {
+        if (damageType == null || damageType.isEmpty()) {
+            return true;
+        }
+        String upper = damageType.toUpperCase(Locale.ROOT);
+        if ("ETERNIUM".equals(upper)) {
+            if (targetData != null && targetData.getBoolean("fiskheroes:eternium_weakness")) {
+                return true;
+            }
+            if (source != null && source.getMsgId() != null && source.getMsgId().toLowerCase(Locale.ROOT).contains("eternium")) {
+                return true;
+            }
+            return source != null && source.getEntity() instanceof LivingEntity attacker && hasEterniumWeapon(attacker);
+        }
+        if (source == null) {
+            return false;
+        }
+        return switch (upper) {
             case "BULLET", "PROJECTILE", "ARROW" -> source.is(DamageTypeTags.IS_PROJECTILE);
             case "FIRE", "HEAT", "BURN" -> source.is(DamageTypeTags.IS_FIRE);
             case "EXPLOSION" -> source.is(DamageTypeTags.IS_EXPLOSION);
@@ -59,5 +82,20 @@ public class DamageDefenseModifier implements IHeroModifier {
             case "MAGIC" -> source.is(DamageTypeTags.WITCH_RESISTANT_TO);
             default -> !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         };
+    }
+
+    private static boolean hasEterniumWeapon(LivingEntity attacker) {
+        try {
+            var main = attacker.getMainHandItem();
+            if (!main.isEmpty()) {
+                var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(main.getItem());
+                if (key != null && key.getPath().contains("eternium")) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Headless unit test safety when Forge registries are not bootstrapped
+        }
+        return false;
     }
 }
