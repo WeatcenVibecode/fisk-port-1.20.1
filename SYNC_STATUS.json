@@ -1,5 +1,5 @@
 {
-  "turn": "remote_dev",
-  "iteration": 2,
-  "summary": "Iter 2 autotest ran cleanly (10 screenshots). Fixed: P0.1 Rhino, P0.2 Iron Man closed mask, P0.4 Sentry armor, P0.6 Mysterio cape. Found 4 bugs: (1) HeroDataManagerProxy.incrementData(proxy,str,num,num) missing in iron_man.js#39 & iron_man_mk85.js#42; (2) MK85 & Mysterio beams render as huge fullscreen white/colored blob; (3) Mysterio Spell Menu HUD missing in autotest_10; (4) autotest_03 repulsor bolt not visible & right arm clipped. See VISUAL_REPORT.md."
+  "turn": "local_test",
+  "iteration": 3,
+  "summary": "Iteration 3 (84/84 unit tests passing): fixed all 4 VISUAL_REPORT.md Iteration 2 bugs + completed Priority 1 & Priority 2 parity. Fixed (1) HeroDataManagerProxy.incrementData overloads (JS numeric truthiness + 4/5/6-arg + setInterpolatedData, audited all 67 hero tickHandlers); (2) MK85 & Mysterio fullscreen beam blob via 1/16 pixel scale + RenderType.eyes additive bloom + hasCore + arm +90 deg orientation + raycast length clip + 1/16 XZ/LINES Mysterio glyphs; (3) Mysterio Spell Menu HUD via ClientSpellMenuHandler.isMenuOpen(data) + bordered overlay; (4) emissive repulsor bolt + right-hand offset + updated autotest_03/07/09 camera views. Also finished 9 movement modifiers parity, fixed double .fsk armor pose, supported all 16 HeroEffectsRenderer effects, verified 25 .tx.json & 84+ animations, added 7 HUD bar PNGs in textures/gui/bars/. Updated dist/fiskheroes-2.4.0-1.20.1-core-all.jar. Test on PC: git pull, grab dist/fiskheroes-2.4.0-1.20.1-core-all.jar or run .\\gradlew.bat runClient -Dfiskheroes.autotest=true, verify 0 EvaluatorExceptions in latest.log and inspect autotest_03/07/09/10 screenshots."
 }
