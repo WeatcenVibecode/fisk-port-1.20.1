@@ -82,8 +82,10 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(entity, data, partialTick);
 
         this.getParentModel().copyPropertiesTo(innerArmorModel);
+        syncPlayerOuterLayerPoses(innerArmorModel);
         if (outerArmorModel != innerArmorModel) {
             this.getParentModel().copyPropertiesTo(outerArmorModel);
+            syncPlayerOuterLayerPoses(outerArmorModel);
         }
 
         Hero fullHero = HeroHelper.getHero(entity);
@@ -123,16 +125,22 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
 
             if (opacity > 0.01f) {
                 ResourceLocation tex = slotRenderer != null ? slotRenderer.resolveTexture(proxy, layerName) : null;
-                if (tex == null || resourceManager.getResource(tex).isEmpty()) {
+                if (tex != null) {
+                    tex = DynamicTxTextureManager.resolve(tex, proxy);
+                }
+                if (tex == null || (!DynamicTxTextureManager.isGenerated(tex) && resourceManager.getResource(tex).isEmpty())) {
                     tex = SuperheroArmorItem.resolveFallbackHeroTexture(slotHero, slot);
                 }
-                if (tex != null && resourceManager.getResource(tex).isPresent()) {
+                if (tex != null && (DynamicTxTextureManager.isGenerated(tex) || resourceManager.getResource(tex).isPresent())) {
                     VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
                     slotModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                 }
 
                 ResourceLocation lightsTex = slotRenderer != null ? slotRenderer.resolveLightsTexture(proxy, layerName) : null;
-                if (lightsTex != null && resourceManager.getResource(lightsTex).isPresent()) {
+                if (lightsTex != null) {
+                    lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
+                }
+                if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || resourceManager.getResource(lightsTex).isPresent())) {
                     VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
                     slotModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                 }
@@ -170,6 +178,17 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
         HeroPoseEvaluator.evaluateAnimations(renderer.getCustomAnimations().values(), proxy, ctx);
         HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
+        syncPlayerOuterLayerPoses(model);
+    }
+
+    private static void syncPlayerOuterLayerPoses(HumanoidModel<?> model) {
+        if (model instanceof PlayerModel<?> pm) {
+            pm.jacket.copyFrom(pm.body);
+            pm.leftSleeve.copyFrom(pm.leftArm);
+            pm.rightSleeve.copyFrom(pm.rightArm);
+            pm.leftPants.copyFrom(pm.leftLeg);
+            pm.rightPants.copyFrom(pm.rightLeg);
+        }
     }
 
     private static void applySlotPartVisibility(HumanoidModel<?> model, HeroRenderer renderer, String layerName) {

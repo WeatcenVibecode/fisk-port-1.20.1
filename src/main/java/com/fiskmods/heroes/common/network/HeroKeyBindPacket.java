@@ -21,7 +21,8 @@ public class HeroKeyBindPacket {
     public enum ActionType {
         ABILITY_SLOT,
         MASK_TOGGLE,
-        SPEED_DELTA
+        SPEED_DELTA,
+        EQUIP_ITEM
     }
 
     private final ActionType action;
@@ -60,6 +61,16 @@ public class HeroKeyBindPacket {
                         if (pkt.pressed) {
                             boolean open = !data.getBoolean("fiskheroes:mask_open");
                             data.set("fiskheroes:mask_open", open, true);
+                        }
+                    }
+                    case EQUIP_ITEM -> {
+                        if (pkt.pressed) {
+                            boolean equipped = !data.getBoolean("fiskheroes:weapon_equipped");
+                            data.set("fiskheroes:weapon_equipped", equipped, true);
+                            for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                                IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
+                                mod.onKeyBind(player, hero, entry, data, "USE_EQUIPMENT", true);
+                            }
                         }
                     }
                     case SPEED_DELTA -> {

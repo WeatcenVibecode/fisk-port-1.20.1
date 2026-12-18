@@ -1,0 +1,12 @@
+{
+  "key.categories.fiskheroes": "Fisk's Superheroes",
+  "key.openMask": "Открыть/закрыть маску",
+  "key.equipItem": "Взять/убрать снаряжение",
+  "key.suitAbility1": "Способность костюма 1",
+  "key.suitAbility2": "Способность костюма 2",
+  "key.suitAbility3": "Способность костюма 3",
+  "key.suitAbility4": "Способность костюма 4",
+  "key.suitAbility5": "Способность костюма 5",
+  "key.fiskheroes.speed_up": "Увеличить уровень скорости",
+  "key.fiskheroes.speed_down": "Уменьшить уровень скорости"
+}

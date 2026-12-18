@@ -42,6 +42,9 @@ public final class ClientEventHandler {
         while (ClientKeyBindings.MASK_TOGGLE.consumeClick()) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.MASK_TOGGLE, 0, true));
         }
+        while (ClientKeyBindings.EQUIP_ITEM.consumeClick()) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIP_ITEM, 0, true));
+        }
         while (ClientKeyBindings.SPEED_UP.consumeClick()) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA, 1, true));
         }

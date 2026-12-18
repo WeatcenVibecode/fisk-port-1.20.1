@@ -26,6 +26,22 @@ public class TransformationModifier implements IHeroModifier {
 
         boolean active = data.getBoolean(toggleData);
         data.incrementData(timerData, time, active);
+
+        if (!active) {
+            data.set("fiskheroes:shield", false, false);
+            data.set("fiskheroes:shield_blocking", false, false);
+            data.set("fiskheroes:blade", false, false);
+            data.set("fiskheroes:aiming", false, false);
+            data.set("fiskheroes:beam_charging", false, false);
+            data.set("fiskheroes:flying", false, false);
+            data.set("fiskheroes:mask_open", false, false);
+            data.incrementData("fiskheroes:shield_timer", 4, false);
+            data.incrementData("fiskheroes:shield_blocking_timer", 4, false);
+            data.incrementData("fiskheroes:blade_timer", 4, false);
+            data.incrementData("fiskheroes:aiming_timer", 4, false);
+            data.incrementData("fiskheroes:aimed_timer", 4, false);
+            data.incrementData("fiskheroes:beam_charge", 4, false);
+        }
     }
 
     @Override

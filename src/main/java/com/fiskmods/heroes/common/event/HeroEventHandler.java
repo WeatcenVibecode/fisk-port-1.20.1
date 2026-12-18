@@ -113,11 +113,27 @@ public final class HeroEventHandler {
                     player.getAbilities().mayfly = false;
                     player.onUpdateAbilities();
                 }
+                data.set("fiskheroes:shield", false, false);
+                data.set("fiskheroes:shield_blocking", false, false);
+                data.set("fiskheroes:blade", false, false);
+                data.set("fiskheroes:aiming", false, false);
+                data.set("fiskheroes:beam_charging", false, false);
+                data.set("fiskheroes:mask_open", false, false);
+                data.set("fiskheroes:shield_timer", 0.0f, false);
+                data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
+                data.set("fiskheroes:blade_timer", 0.0f, false);
+                data.set("fiskheroes:aiming_timer", 0.0f, false);
+                data.set("fiskheroes:aimed_timer", 0.0f, false);
+                data.set("fiskheroes:beam_charge", 0.0f, false);
                 if (data.isDirty()) {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
                 }
                 return;
             }
+
+            boolean maskOpen = data.getBoolean("fiskheroes:mask_open");
+            data.incrementData("fiskheroes:mask_open_timer", 5, maskOpen);
+            data.incrementData("fiskheroes:mask_open_timer2", 20, maskOpen);
 
             HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
             if (hero.getTickHandler() != null) {
@@ -125,9 +141,31 @@ public final class HeroEventHandler {
             }
 
             List<ModifierEntry> activeModifiers = HeroHelper.getActiveModifiers(hero, proxy);
+            boolean hasShield = false;
+            boolean hasBlade = false;
+            boolean hasChargedBeam = false;
             for (ModifierEntry entry : activeModifiers) {
+                String modPath = entry.getBaseId().getPath();
+                if ("shield".equals(modPath)) hasShield = true;
+                else if ("blade".equals(modPath)) hasBlade = true;
+                else if ("charged_beam".equals(modPath)) hasChargedBeam = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
+            }
+
+            if (!hasShield) {
+                data.set("fiskheroes:shield", false, false);
+                data.set("fiskheroes:shield_blocking", false, false);
+                data.incrementData("fiskheroes:shield_timer", 4, false);
+                data.incrementData("fiskheroes:shield_blocking_timer", 4, false);
+            }
+            if (!hasBlade) {
+                data.set("fiskheroes:blade", false, false);
+                data.incrementData("fiskheroes:blade_timer", 4, false);
+            }
+            if (!hasChargedBeam) {
+                data.set("fiskheroes:beam_charging", false, false);
+                data.incrementData("fiskheroes:beam_charge", 4, false);
             }
 
             applyHeroAttributes(player, hero, proxy, data);

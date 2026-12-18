@@ -71,30 +71,44 @@ public final class HeroEffectsRenderer {
 
         poseStack.pushPose();
         if (!call.ignoreAnchor() && model != null) {
-            ModelPart anchorPart = resolveAnchorPart(model, call.anchor());
+            String anchorName = mirroredPass ? mirrorAnchor(call.anchor()) : call.anchor();
+            ModelPart anchorPart = resolveAnchorPart(model, anchorName);
             if (anchorPart != null) {
                 anchorPart.translateAndRotate(poseStack);
             }
         }
 
-        float signX = mirroredPass ? -1.0f : 1.0f;
-        poseStack.translate(call.offsetX() * signX / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
+        float xSign = mirroredPass ? 1.0f : -1.0f;
+        float rotSign = mirroredPass ? -1.0f : 1.0f;
+        poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
         if (call.rotX() != 0 || call.rotY() != 0 || call.rotZ() != 0) {
             poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
-            poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * signX));
-            poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * signX));
+            poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * rotSign));
+            poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * rotSign));
         }
-        poseStack.scale((float) call.scaleX() * signX, (float) call.scaleY(), (float) call.scaleZ());
+        float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX()) * (mirroredPass ? -1.0f : 1.0f);
+        float sy = (float) (call.scaleY() == 0.0 ? 1.0 : call.scaleY());
+        float sz = (float) (call.scaleZ() == 0.0 ? 1.0 : call.scaleZ());
+        if (sx != 1.0f || sy != 1.0f || sz != 1.0f) {
+            poseStack.scale(sx, sy, sz);
+        }
 
         ResourceLocation baseTex = heroRenderer.resolveTextureKey(call.baseTextureKey());
+        if (baseTex != null) {
+            baseTex = DynamicTxTextureManager.resolve(baseTex, entityProxy);
+        }
         ResourceLocation lightsTex = heroRenderer.resolveTextureKey(call.lightsTextureKey());
+        if (lightsTex != null) {
+            lightsTex = DynamicTxTextureManager.resolve(lightsTex, entityProxy);
+        }
         float alpha = (float) Math.max(0.0, Math.min(1.0, call.opacity()));
 
         switch (call.type()) {
             case "fiskheroes:model" -> renderTabulaEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, entityProxy, alpha);
             case "fiskheroes:cape" -> renderCapeEffect(poseStack, buffers, packedLight, baseTex, call, entityProxy, alpha);
             case "fiskheroes:wings", "fiskheroes:wingsuit" -> renderWingsEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
-            case "fiskheroes:shield", "fiskheroes:opening_mask", "fiskheroes:ears", "fiskheroes:antennae" ->
+            case "fiskheroes:shield" -> renderShieldEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
+            case "fiskheroes:opening_mask", "fiskheroes:ears", "fiskheroes:antennae" ->
                     renderPanelEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
             case "fiskheroes:booster" -> renderBoosterEffect(poseStack, buffers, call, timeTicks, alpha);
             case "fiskheroes:lines" -> renderShapeLinesEffect(poseStack, buffers, call, alpha);
@@ -223,6 +237,141 @@ public final class HeroEffectsRenderer {
         }
     }
 
+    private static void renderShieldEffect(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable ResourceLocation baseTex,
+            @Nullable ResourceLocation lightsTex,
+            RenderScriptObjects.EffectDrawCall call,
+            float alpha
+    ) {
+        if (baseTex == null && lightsTex == null) {
+            return;
+        }
+        boolean large = call.large();
+        int segments = large ? 3 : 2;
+        int rows = large ? 11 : 6;
+        int centerRow = large ? 5 : 1;
+        int cols = segments * 2 + 1;
+        float texW = 32.0f;
+        float texH = large ? 32.0f : 16.0f;
+        float unfold = (float) Math.max(0.0, Math.min(1.0, call.unfold()));
+        float cell = (2.0f / 16.0f) * unfold;
+
+        double stepRadX = Math.toRadians(call.curveX() * unfold) / rows;
+        double stepRadY = Math.toRadians(call.curveY() * unfold) / Math.max(1, segments);
+
+        float[] rowY = new float[rows + 1];
+        float[] rowZ = new float[rows + 1];
+        // Build vertical spine outward from centerRow
+        float curY = -cell * 0.5f;
+        float curZ = 0.0f;
+        double pitch = 0.0;
+        rowY[centerRow] = curY;
+        rowZ[centerRow] = curZ;
+        for (int r = centerRow - 1; r >= 0; r--) {
+            pitch -= stepRadX;
+            curY -= (float) (cell * Math.cos(pitch));
+            curZ -= (float) (cell * Math.sin(pitch));
+            rowY[r] = curY;
+            rowZ[r] = curZ;
+        }
+        curY = -cell * 0.5f;
+        curZ = 0.0f;
+        pitch = 0.0;
+        for (int r = centerRow; r < rows; r++) {
+            if (r > centerRow) {
+                pitch += stepRadX;
+            }
+            curY += (float) (cell * Math.cos(pitch));
+            curZ += (float) (cell * Math.sin(pitch));
+            rowY[r + 1] = curY;
+            rowZ[r + 1] = curZ;
+        }
+
+        float[] colX = new float[cols + 1];
+        float[] colZ = new float[cols + 1];
+        // Build horizontal wings outward from center spine column
+        colX[segments] = -cell * 0.5f;
+        colZ[segments] = 0.0f;
+        colX[segments + 1] = cell * 0.5f;
+        colZ[segments + 1] = 0.0f;
+
+        float lx = colX[segments];
+        float lz = 0.0f;
+        double yawL = 0.0;
+        for (int c = segments - 1; c >= 0; c--) {
+            yawL += stepRadY;
+            lx -= (float) (cell * Math.cos(yawL));
+            lz -= (float) (cell * Math.sin(yawL));
+            colX[c] = lx;
+            colZ[c] = lz;
+        }
+        float rx = colX[segments + 1];
+        float rz = 0.0f;
+        double yawR = 0.0;
+        for (int c = segments + 2; c <= cols; c++) {
+            yawR += stepRadY;
+            rx += (float) (cell * Math.cos(yawR));
+            rz -= (float) (cell * Math.sin(yawR));
+            colX[c] = rx;
+            colZ[c] = rz;
+        }
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(90.0f));
+        Matrix4f mat = poseStack.last().pose();
+
+        if (baseTex != null) {
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
+            drawCurvedShieldGrid(vc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, packedLight, 0.0f);
+        }
+        if (lightsTex != null) {
+            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f);
+        }
+        poseStack.popPose();
+    }
+
+    private static void drawCurvedShieldGrid(
+            VertexConsumer vc,
+            Matrix4f mat,
+            int rows,
+            int cols,
+            float texW,
+            float texH,
+            float[] rowY,
+            float[] rowZ,
+            float[] colX,
+            float[] colZ,
+            float alpha,
+            int light,
+            float zBias
+    ) {
+        for (int r = 0; r < rows; r++) {
+            float v0 = (r * 2.0f) / texH;
+            float v1 = ((r + 1) * 2.0f) / texH;
+            for (int c = 0; c < cols; c++) {
+                float u0 = (c * 2.0f) / texW;
+                float u1 = ((c + 1) * 2.0f) / texW;
+
+                float x0 = colX[c];
+                float x1 = colX[c + 1];
+                float y0 = rowY[r];
+                float y1 = rowY[r + 1];
+                float z00 = rowZ[r] + colZ[c] + zBias;
+                float z10 = rowZ[r + 1] + colZ[c] + zBias;
+                float z11 = rowZ[r + 1] + colZ[c + 1] + zBias;
+                float z01 = rowZ[r] + colZ[c + 1] + zBias;
+
+                // Front and back faces so shields/blades/backpacks never vanish from behind
+                drawTexturedQuad(vc, mat, x0, y0, z00, x0, y1, z10, x1, y1, z11, x1, y0, z01, u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
+                drawTexturedQuad(vc, mat, x1, y0, z01, x1, y1, z11, x0, y1, z10, x0, y0, z00, u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
+            }
+        }
+    }
+
     private static void renderPanelEffect(
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -256,9 +405,12 @@ public final class HeroEffectsRenderer {
     ) {
         float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
         if (prog <= 0.01f) return;
-        float w = (float) Math.max(0.06f, call.width() * 0.06f * prog);
-        float h = (float) Math.max(0.12f, call.height() * 0.08f * prog * (0.9f + 0.1f * Math.sin(timeTicks * 0.9f)));
-        BeamTrailRenderer.renderBeam(poseStack, buffers, null, call.colorRgb(), h, w * 16f, w * 16f, timeTicks);
+        float w = (float) Math.max(0.04f, call.width() * 0.04f * prog);
+        float h = (float) Math.max(0.08f, call.height() * 0.06f * prog * (0.9f + 0.1f * Math.sin(timeTicks * 0.9f)));
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
+        BeamTrailRenderer.renderBeam(poseStack, buffers, null, call.colorRgb(), h, w * 12f, w * 12f, timeTicks);
+        poseStack.popPose();
     }
 
     private static void renderShapeLinesEffect(
@@ -317,6 +469,16 @@ public final class HeroEffectsRenderer {
             VertexConsumer vc = buffers.getBuffer(RenderType.eyes(lightsTex));
             model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
+    }
+
+    private static String mirrorAnchor(String anchor) {
+        return switch (anchor) {
+            case "rightArm" -> "leftArm";
+            case "leftArm" -> "rightArm";
+            case "rightLeg" -> "leftLeg";
+            case "leftLeg" -> "rightLeg";
+            default -> anchor;
+        };
     }
 
     @Nullable
