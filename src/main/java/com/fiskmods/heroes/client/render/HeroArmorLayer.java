@@ -91,8 +91,9 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         Hero fullHero = HeroHelper.getHero(entity);
         HeroRenderer fullRenderer = fullHero != null ? HeroRendererRegistry.get(fullHero.getId()) : null;
 
-        // Apply hero custom .fsk animations on top of vanilla humanoid pose when full suit is worn
-        if (fullRenderer != null && !fullRenderer.getCustomAnimations().isEmpty()) {
+        // Apply hero custom .fsk animations only as fallback if HumanoidModelMixin pose callback is not active
+        if (fullRenderer != null && !fullRenderer.getCustomAnimations().isEmpty()
+                && com.fiskmods.heroes.common.hook.MixinHooks.getPoseCallbackCount() == 0) {
             applyAnimations(fullRenderer, outerArmorModel, entity, data, proxy, limbSwing, limbSwingAmount, partialTick);
             if (innerArmorModel != outerArmorModel) {
                 applyAnimations(fullRenderer, innerArmorModel, entity, data, proxy, limbSwing, limbSwingAmount, partialTick);

@@ -65,5 +65,12 @@ public final class FiskHeroesClientInit {
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, 1.0f);
         HeroPoseEvaluator.evaluateAnimations(renderer.getCustomAnimations().values(), proxy, ctx);
         HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
+        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+            pm.jacket.copyFrom(pm.body);
+            pm.leftSleeve.copyFrom(pm.leftArm);
+            pm.rightSleeve.copyFrom(pm.rightArm);
+            pm.leftPants.copyFrom(pm.leftLeg);
+            pm.rightPants.copyFrom(pm.rightLeg);
+        }
     }
 }

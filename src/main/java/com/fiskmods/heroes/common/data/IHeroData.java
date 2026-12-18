@@ -33,6 +33,14 @@ public interface IHeroData {
 
     void incrementData(String key, int ticksUp, int ticksDown, boolean condition);
 
+    default void incrementData(String key, float ticksUp, float ticksDown, boolean condUp, boolean condDown) {
+        if (condUp) {
+            incrementData(key, Math.max(1, Math.round(ticksUp)), Math.max(1, Math.round(ticksDown)), true);
+        } else if (condDown) {
+            incrementData(key, Math.max(1, Math.round(ticksUp)), Math.max(1, Math.round(ticksDown)), false);
+        }
+    }
+
     Map<String, Object> getAll();
 
     boolean isDirty();

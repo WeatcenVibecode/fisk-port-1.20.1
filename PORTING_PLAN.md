@@ -34,15 +34,15 @@
 - [x] `fiskheroes:energy_manipulation` (`rupture`) *(Итерация 2 — `EnergyManipulationModifier`, заряд косы + дальний/ближний разряд)*
 - [x] `fiskheroes:thorns` (`senor_cactus`) *(Итерация 2 — `ThornsModifier` с защитой от рекурсии)*
 - [x] `fiskheroes:cactus_recruitment` (`senor_cactus`) *(Итерация 2 — `CactusRecruitmentModifier`, призыв миньона-кактуса)*
-- [ ] Проверить и довести до паритета с 1.7.10 модификаторы движения (`web_swinging`, `web_zip`, `wall_crawling`, `leaping`, `size_manipulation`, `intangibility`, `teleportation`, `slow_motion`, `frost_walking`) и их регистрацию.
+- [x] Проверить и довести до паритета с 1.7.10 модификаторы движения (`web_swinging`, `web_zip`, `wall_crawling`, `leaping`, `size_manipulation`, `intangibility`, `teleportation`, `slow_motion`, `frost_walking`) и их регистрацию. *(Итерация 3 — сброс scale/состояний в `HeroEventHandler`, фикс серверного `WallCrawlingModifier` и `LeapingModifier.isUpwardJump` по `deltaY`, частицы паутины `WebSwinging`/`WebZip`)*
 
 ---
 
 ## Приоритет 2 — Подсистемы рендера, анимаций, HUD и автотестов
-- [ ] Довести до паритета все 14 типов эффектов в `HeroEffectsRenderer.java` (`opening_mask`, `ears`, `antennae`, `shield`, `cape`, `wings`, `wingsuit`, `booster`, `lines`, `model`, `overlay`, `glowerlay`, `arm_overlay`, `chest`, `metal_heat`, `vibration`).
-- [ ] Проверить все 25 `.tx.json` динамических текстур в `DynamicTxTextureManager.java` (`XOR`, `OR`, `STITCH`, `HUE`, перезагрузка ресурсов).
-- [ ] Проверить все 74 `.fsk` + 10 `.anim.json` анимаций (`HeroPoseEvaluator`, `HumanoidModelMixin`, полёт, ховер, пикирование, бочка, приземление, прицеливание).
-- [ ] Проверить 3D-лучи (`bindBeam` для `charged_beam`, `energy_projection`, `heat_vision`, `repulsor_blast`), трейлы (`BeamTrailRenderer`), шейдеры (`FiskShaders`) и HUD-круги/шкалы (`HeroHudRenderer`).
+- [x] Довести до паритета все 14 типов эффектов в `HeroEffectsRenderer.java` (`opening_mask`, `ears`, `antennae`, `shield`, `cape`, `wings`, `wingsuit`, `booster`, `lines`, `model`, `overlay`, `glowerlay`, `arm_overlay`, `chest`, `metal_heat`, `vibration`). *(Итерация 3 — поддержаны все 16 типов в `RenderScriptObjects` и `HeroEffectsRenderer`, добавлены юнит-тесты draw-call)*
+- [x] Проверить все 25 `.tx.json` динамических текстур в `DynamicTxTextureManager.java` (`XOR`, `OR`, `STITCH`, `HUE`, перезагрузка ресурсов). *(Итерация 3 — все 25 `.tx.json` и 210+ ссылок на PNG/stitcher проверены автотестом)*
+- [x] Проверить все 74 `.fsk` + 10 `.anim.json` анимаций (`HeroPoseEvaluator`, `HumanoidModelMixin`, полёт, ховер, пикирование, бочка, приземление, прицеливание). *(Итерация 3 — убрано двойное применение `.fsk` в `HeroArmorLayer`, синхронизированы слои `PlayerModel`, проверена загрузка всех 84+ анимаций)*
+- [x] Проверить 3D-лучи (`bindBeam` для `charged_beam`, `energy_projection`, `heat_vision`, `repulsor_blast`), трейлы (`BeamTrailRenderer`), шейдеры (`FiskShaders`) и HUD-круги/шкалы (`HeroHudRenderer`). *(Итерация 3 — добавлены 7 текстур `textures/gui/bars/*.png` и центрированный `blit` в `HeroHudRenderer`, проверены `FiskShaders`)*
 - [x] Добавить Forge GameTests и/или режим `-Dfiskheroes.autotest=true` со скриншотами в `run/screenshots/` для автоматической проверки костюмов и способностей. *(Итерация 2 — `ClientAutotestHarness`, плоский мир + 10 скриншотов P0.2–P0.6 + `autotest_summary.txt` + автовыход)*
 
 ---

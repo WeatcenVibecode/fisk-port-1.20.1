@@ -22,6 +22,7 @@ public class LeapingModifier implements IHeroModifier {
     public static final ResourceLocation ID = MovementHelper.id("leaping");
     public static final String DATA_WAS_ON_GROUND = "fiskheroes:leaping_was_on_ground";
     public static final String DATA_LEAP_ACTIVE = "fiskheroes:leaping_active";
+    public static final String DATA_PREV_Y = "fiskheroes:leaping_prev_y";
 
     private static final double DEFAULT_HORIZONTAL = 1.0;
     private static final double DEFAULT_VERTICAL = 0.2;
@@ -37,7 +38,10 @@ public class LeapingModifier implements IHeroModifier {
 
         boolean onGround = entity.onGround();
         boolean wasOnGround = data.getBoolean(DATA_WAS_ON_GROUND);
+        double prevY = data.getRaw(DATA_PREV_Y) instanceof Number n ? n.doubleValue() : entity.getY();
+        double deltaY = entity.getY() - prevY;
         data.set(DATA_WAS_ON_GROUND, onGround, false);
+        data.set(DATA_PREV_Y, entity.getY(), false);
 
         if (onGround) {
             if (data.getBoolean(DATA_LEAP_ACTIVE)) {
@@ -48,16 +52,21 @@ public class LeapingModifier implements IHeroModifier {
 
         boolean isSpringboard = entry != null && "springboard".equals(entry.getVariant());
         Vec3 vel = entity.getDeltaMovement();
-        if (wasOnGround && vel.y > 0.05 && !entity.isInWater() && !data.getBoolean("fiskheroes:flying")) {
+        if (wasOnGround && isUpwardJump(vel.y, deltaY) && !entity.isInWater() && !data.getBoolean("fiskheroes:flying")) {
             if (entity.isSprinting() || isSpringboard) {
                 double[] amounts = parseLeapAmount(entry);
-                Vec3 boosted = computeLeapVelocity(vel, entity.getLookAngle(), amounts[0], amounts[1]);
+                Vec3 baseVel = new Vec3(vel.x, Math.max(vel.y, Math.min(0.42, deltaY)), vel.z);
+                Vec3 boosted = computeLeapVelocity(baseVel, entity.getLookAngle(), amounts[0], amounts[1]);
                 entity.setDeltaMovement(boosted);
                 entity.hurtMarked = true;
                 data.set(DATA_LEAP_ACTIVE, true, false);
                 MovementHelper.playSoundEvent(entity, hero, entry, "LEAP");
             }
         }
+    }
+
+    public static boolean isUpwardJump(double velY, double deltaY) {
+        return velY > 0.05 || deltaY > 0.05;
     }
 
     @Override

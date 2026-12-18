@@ -368,13 +368,17 @@ public final class ClientAutotestHarness {
                 (sp, data) -> data.set("fiskheroes:mask_open", true, true)));
 
         list.add(new Scenario("autotest_03_iron_man_repulsor_back.png", "fiskheroes:iron_man",
-                CameraType.THIRD_PERSON_BACK, 0.0f, 4.0f, 16,
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 14.0f, 16,
                 (sp, data) -> {
                     data.set("fiskheroes:aiming", true, true);
                     data.set("fiskheroes:aiming_timer", 1.0f, true);
                     data.set("fiskheroes:aimed_timer", 1.0f, true);
                     Vec3 look = sp.getLookAngle().normalize();
-                    Vec3 pos = sp.getEyePosition().add(look.scale(2.4));
+                    Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
+                    if (right.lengthSqr() > 1e-4) {
+                        right = right.normalize();
+                    }
+                    Vec3 pos = sp.getEyePosition().add(look.scale(1.85)).add(right.scale(0.42)).add(0.0, -0.22, 0.0);
                     EnergyProjectileEntity bolt = new EnergyProjectileEntity(sp.level(), sp, EnergyProjectileEntity.Kind.REPULSOR);
                     bolt.setColor(0xFFC462);
                     bolt.setRenderScale(1.0f);
@@ -428,7 +432,7 @@ public final class ClientAutotestHarness {
                 }));
 
         list.add(new Scenario("autotest_07_mk85_nanites_front.png", "fiskheroes:iron_man_mk85",
-                CameraType.THIRD_PERSON_FRONT, 0.0f, 8.0f, 20,
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 22.0f, 20,
                 (sp, data) -> {
                     data.set("fiskheroes:dyn/nanites", true, true);
                     data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
@@ -446,7 +450,7 @@ public final class ClientAutotestHarness {
                 CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 18, null));
 
         list.add(new Scenario("autotest_09_mysterio_beam_front.png", "fiskheroes:mysterio",
-                CameraType.THIRD_PERSON_FRONT, 0.0f, 6.0f, 18,
+                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18,
                 (sp, data) -> {
                     data.set("fiskheroes:aiming", true, true);
                     data.set("fiskheroes:aiming_timer", 1.0f, true);

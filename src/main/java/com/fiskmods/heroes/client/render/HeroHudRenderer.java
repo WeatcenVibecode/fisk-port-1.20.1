@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 import org.joml.Matrix4f;
+import javax.annotation.Nullable;
 
 /**
  * Renders JSON-driven power HUD elements ({@code CIRCLE}, {@code DIAL}, {@code PROGRESS}, {@code CHARGE})
@@ -90,8 +91,25 @@ public final class HeroHudRenderer implements IGuiOverlay {
     }
 
     private static void renderProgressBar(GuiGraphics graphics, JsonObject hud, float progress, int x, int y, int width, int height) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, progress));
+        ResourceLocation texLoc = hud.has("texture") ? resolveBarTexture(hud.get("texture").getAsString()) : null;
+        if (texLoc != null && Minecraft.getInstance().getResourceManager().getResource(texLoc).isPresent()) {
+            int barW = 81;
+            int barH = 5;
+            int bx = x + Math.round((width - barW) / 2.0F);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.blit(texLoc, bx, y, 0.0F, 0.0F, barW, barH, 128, 16);
+            int fillW = Math.round(barW * clamped);
+            if (fillW > 0) {
+                graphics.blit(texLoc, bx, y, 0.0F, 5.0F, fillW, barH, 128, 16);
+            }
+            RenderSystem.disableBlend();
+            return;
+        }
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0x90000000);
-        int fillW = Math.round(width * progress);
+        int fillW = Math.round(width * clamped);
         if (fillW <= 0) {
             return;
         }
@@ -141,5 +159,26 @@ public final class HeroHudRenderer implements IGuiOverlay {
             case "fiskheroes:gravity_manipulation" -> 0xBB66FF;
             default -> BeamModelDefinition.parseHexColor(raw, 0x00ACFF);
         };
+    }
+
+    @Nullable
+    public static ResourceLocation resolveBarTexture(@Nullable String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String normalized;
+        if (trimmed.contains(":")) {
+            normalized = trimmed;
+        } else if (trimmed.contains("/")) {
+            normalized = "fiskheroes:" + trimmed;
+        } else {
+            String filename = trimmed.endsWith(".png") ? trimmed : trimmed + ".png";
+            normalized = "fiskheroes:textures/gui/bars/" + filename;
+        }
+        return ResourceLocation.tryParse(normalized);
     }
 }

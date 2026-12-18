@@ -2,6 +2,7 @@ package com.fiskmods.heroes.common.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -15,7 +16,7 @@ import org.joml.Matrix4f;
  */
 final class RendererHelper {
     static final ResourceLocation WHITE_TEXTURE =
-            ResourceLocation.tryBuild("minecraft", "textures/misc/white.png");
+            new ResourceLocation("minecraft", "textures/misc/white.png");
 
     private RendererHelper() {}
 
@@ -29,11 +30,40 @@ final class RendererHelper {
             int alpha,
             int packedLight
     ) {
+        drawBoxWithType(poseStack, buffer, RenderType.entityTranslucent(WHITE_TEXTURE),
+                halfX, halfY, halfZ, rgb, alpha, packedLight);
+    }
+
+    static void drawEmissiveBox(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            float halfX,
+            float halfY,
+            float halfZ,
+            int rgb,
+            int alpha,
+            boolean additive
+    ) {
+        RenderType rt = additive ? RenderType.eyes(WHITE_TEXTURE) : RenderType.entityTranslucentEmissive(WHITE_TEXTURE);
+        drawBoxWithType(poseStack, buffer, rt, halfX, halfY, halfZ, rgb, alpha, LightTexture.FULL_BRIGHT);
+    }
+
+    private static void drawBoxWithType(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            RenderType renderType,
+            float halfX,
+            float halfY,
+            float halfZ,
+            int rgb,
+            int alpha,
+            int packedLight
+    ) {
         int r = (rgb >> 16) & 0xFF;
         int g = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(WHITE_TEXTURE));
+        VertexConsumer vc = buffer.getBuffer(renderType);
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
         Matrix3f norm = pose.normal();

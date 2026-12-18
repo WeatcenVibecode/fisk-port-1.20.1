@@ -12,9 +12,11 @@ import com.fiskmods.heroes.common.network.ModNetwork;
 import com.fiskmods.heroes.common.network.SpellCastPacket;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.fiskmods.heroes.common.hero.modifier.combat.SpellcastingModifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -38,6 +40,10 @@ public final class ClientSpellMenuHandler {
 
     public static boolean isMenuOpen() {
         return menuOpen;
+    }
+
+    public static boolean isMenuOpen(@Nullable IHeroData data) {
+        return menuOpen || (data != null && data.getBoolean(SpellcastingModifier.KEY_MENU));
     }
 
     public static String getCurrentSequence() {

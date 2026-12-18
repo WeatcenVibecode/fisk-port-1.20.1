@@ -44,19 +44,19 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
             float midRad = 0.068f * scale;
             float outerRad = 0.115f * scale;
 
-            RendererHelper.drawColoredBox(poseStack, buffer, halfLen, coreRad, coreRad,
-                    0xFFFFFF, 255, LightTexture.FULL_BRIGHT);
-            RendererHelper.drawColoredBox(poseStack, buffer, halfLen * 1.05f, midRad, midRad,
-                    entity.getColor(), 195, LightTexture.FULL_BRIGHT);
-            RendererHelper.drawColoredBox(poseStack, buffer, halfLen * 1.12f, outerRad, outerRad,
-                    entity.getColor(), 85, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen, coreRad, coreRad,
+                    0xFFFFFF, 255, false);
+            RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen * 1.05f, midRad, midRad,
+                    entity.getColor(), 225, true);
+            RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen * 1.12f, outerRad, outerRad,
+                    entity.getColor(), 135, true);
         } else {
             float length = 0.22f * scale;
             float radius = 0.14f * scale;
-            RendererHelper.drawColoredBox(poseStack, buffer, length * 0.65f, radius * 0.65f, radius * 0.65f,
-                    0xFFFFFF, 245, LightTexture.FULL_BRIGHT);
-            RendererHelper.drawColoredBox(poseStack, buffer, length, radius, radius,
-                    entity.getColor(), 170, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawEmissiveBox(poseStack, buffer, length * 0.65f, radius * 0.65f, radius * 0.65f,
+                    0xFFFFFF, 245, false);
+            RendererHelper.drawEmissiveBox(poseStack, buffer, length, radius, radius,
+                    entity.getColor(), 190, true);
         }
 
         poseStack.popPose();

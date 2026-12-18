@@ -65,35 +65,61 @@ public final class BeamTrailRenderer {
     ) {
         if (length <= 0.001f) return;
 
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
+        final float PIXEL = 1.0f / 16.0f;
         Matrix4f mat = poseStack.last().pose();
 
+        float aspectScale = 1.0f;
         float pulseMod = 1.0f;
-        float bloomScale = 1.8f;
         float alpha = 0.9f;
+        boolean hasCore = true;
         int coreRgb = tintRgb;
+        float bloomStrength = 0.8f;
+        float bloomSpread = 3.0f;
+        float bloomDropoff = 1.0f;
+        boolean bloomScaleToSize = false;
 
         if (def != null && !def.getAspects().isEmpty()) {
             BeamModelDefinition.Aspect aspect = def.getAspects().get(0);
             alpha = Math.max(0.1f, Math.min(1.0f, aspect.opacity()));
+            aspectScale = Math.max(0.1f, aspect.scale());
+            hasCore = aspect.hasCore();
             if (aspect.pulseFrequency() > 0f) {
-                pulseMod = 1.0f + aspect.pulseSize() * (float) Math.sin(timeTicks * aspect.pulseFrequency());
+                float rawPulse = 1.0f + aspect.pulseSize() * (float) Math.sin(timeTicks * aspect.pulseFrequency());
+                pulseMod = Math.max(0.65f, Math.min(1.35f, rawPulse));
             }
-            if (aspect.bloomSpread() > 0f) {
-                bloomScale = 1.0f + aspect.bloomSpread() * 0.25f;
-            }
-            if (aspect.coreColor() != 0xFFFFFF) {
+            if (hasCore) {
                 coreRgb = aspect.coreColor();
             }
+            if (aspect.bloomStrength() > 0f) {
+                bloomStrength = aspect.bloomStrength();
+            }
+            if (aspect.bloomSpread() > 0f) {
+                bloomSpread = aspect.bloomSpread();
+            }
+            if (aspect.bloomDropoff() > 0f) {
+                bloomDropoff = aspect.bloomDropoff();
+            }
+            bloomScaleToSize = aspect.bloomScaleToSize();
         }
 
-        float hw = Math.max(0.015f, width * 0.05f * pulseMod);
-        float hh = Math.max(0.015f, height * 0.05f * pulseMod);
+        float hw = Math.max(0.01f, width * PIXEL * 0.5f * aspectScale * pulseMod);
+        float hh = Math.max(0.01f, height * PIXEL * 0.5f * aspectScale * pulseMod);
 
-        // Inner bright core
-        drawBeamBox(vc, mat, hw, hh, length, coreRgb, alpha);
-        // Outer colored bloom
-        drawBeamBox(vc, mat, hw * bloomScale, hh * bloomScale, length, tintRgb, alpha * 0.35f);
+        if (hasCore) {
+            VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
+            drawBeamBox(coreVc, mat, hw, hh, length, coreRgb, alpha);
+        }
+
+        VertexConsumer bloomVc = buffers.getBuffer(RenderType.eyes(WHITE_TEX));
+        float sizeFactor = bloomScaleToSize ? Math.min(width, height) : 1.0f;
+        for (int i = 1; i <= 4; i++) {
+            float t = i / 4.0f;
+            float spreadPx = (float) Math.pow(t, Math.max(0.5f, bloomDropoff)) * Math.min(bloomSpread, 10.0f) * sizeFactor;
+            float bhw = hw + spreadPx * PIXEL * 0.5f;
+            float bhh = hh + spreadPx * PIXEL * 0.5f;
+            float shellAlpha = Math.max(0.03f, Math.min(0.28f, alpha * Math.max(0.25f, bloomStrength) * (1.15f - t * 0.75f) / 4.0f));
+            drawBeamBox(bloomVc, mat, bhw, bhh, length, tintRgb, shellAlpha);
+        }
     }
 
     private static void drawBeamBox(VertexConsumer vc, Matrix4f mat, float hw, float hh, float len, int rgb, float alpha) {

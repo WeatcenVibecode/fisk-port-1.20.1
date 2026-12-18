@@ -28,8 +28,29 @@ public final class BeamModelDefinition {
             boolean bloomScaleToSize,
             float pulseLength,
             float pulseSize,
-            float pulseFrequency
-    ) {}
+            float pulseFrequency,
+            boolean hasCore
+    ) {
+        public Aspect(
+                String type,
+                float opacity,
+                float scale,
+                float spin,
+                int coreColor,
+                boolean additiveBlending,
+                float bloomStrength,
+                float bloomSpread,
+                float bloomDropoff,
+                float bloomQuality,
+                boolean bloomScaleToSize,
+                float pulseLength,
+                float pulseSize,
+                float pulseFrequency
+        ) {
+            this(type, opacity, scale, spin, coreColor, additiveBlending, bloomStrength, bloomSpread,
+                    bloomDropoff, bloomQuality, bloomScaleToSize, pulseLength, pulseSize, pulseFrequency, true);
+        }
+    }
 
     private final ResourceLocation id;
     private final List<Aspect> aspects;
@@ -56,7 +77,8 @@ public final class BeamModelDefinition {
 
                 int coreColor = 0xFFFFFF;
                 boolean additive = true;
-                if (obj.has("core") && obj.get("core").isJsonObject()) {
+                boolean hasCore = obj.has("core") && obj.get("core").isJsonObject();
+                if (hasCore) {
                     JsonObject core = obj.getAsJsonObject("core");
                     if (core.has("color")) {
                         coreColor = parseHexColor(core.get("color").getAsString(), 0xFFFFFF);
@@ -86,7 +108,7 @@ public final class BeamModelDefinition {
                 aspects.add(new Aspect(
                         type, opacity, scale, spin, coreColor, additive,
                         bStrength, bSpread, bDropoff, bQuality, bScaleToSize,
-                        pLen, pSize, pFreq
+                        pLen, pSize, pFreq, hasCore
                 ));
             }
         }

@@ -113,6 +113,21 @@ public final class HeroEventHandler {
                     player.getAbilities().mayfly = false;
                     player.onUpdateAbilities();
                 }
+                float prevScale = data.getRaw("fiskheroes:scale") instanceof Number n ? n.floatValue() : 1.0f;
+                if (Math.abs(prevScale - 1.0f) > 1e-4f) {
+                    data.set("fiskheroes:scale", 1.0f, true);
+                    player.refreshDimensions();
+                }
+                data.set("fiskheroes:size_state", 0, false);
+                data.set("fiskheroes:intangible", false, false);
+                data.set("fiskheroes:wall_crawling", false, false);
+                data.set("fiskheroes:slow_motion", false, false);
+                data.set("fiskheroes:slow_motion_timer", 0.0f, false);
+                data.set("fiskheroes:web_swinging", false, false);
+                data.set("fiskheroes:web_attached", false, false);
+                data.set("fiskheroes:web_zip", false, false);
+                data.set("fiskheroes:frost_walking", false, false);
+                data.set("fiskheroes:speeding", false, false);
                 data.set("fiskheroes:shield", false, false);
                 data.set("fiskheroes:shield_blocking", false, false);
                 data.set("fiskheroes:blade", false, false);
@@ -163,12 +178,22 @@ public final class HeroEventHandler {
             boolean hasBlade = false;
             boolean hasChargedBeam = false;
             boolean hasEnergyProj = false;
+            boolean hasSizeManip = false;
+            boolean hasIntangibility = false;
+            boolean hasWallCrawl = false;
+            boolean hasSlowMo = false;
+            boolean hasFrostWalk = false;
             for (ModifierEntry entry : activeModifiers) {
                 String modPath = entry.getBaseId().getPath();
                 if ("shield".equals(modPath)) hasShield = true;
                 else if ("blade".equals(modPath)) hasBlade = true;
                 else if ("charged_beam".equals(modPath)) hasChargedBeam = true;
                 else if ("energy_projection".equals(modPath)) hasEnergyProj = true;
+                else if ("size_manipulation".equals(modPath)) hasSizeManip = true;
+                else if ("intangibility".equals(modPath)) hasIntangibility = true;
+                else if ("wall_crawling".equals(modPath)) hasWallCrawl = true;
+                else if ("slow_motion".equals(modPath)) hasSlowMo = true;
+                else if ("frost_walking".equals(modPath)) hasFrostWalk = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
             }
@@ -191,6 +216,27 @@ public final class HeroEventHandler {
             if (!hasEnergyProj) {
                 data.set("fiskheroes:energy_projection", false, false);
                 data.incrementData("fiskheroes:energy_projection_timer", 4, false);
+            }
+            if (!hasSizeManip) {
+                float targetScale = hero.getDefaultScale() > 0.0f ? hero.getDefaultScale() : 1.0f;
+                float currentScale = data.getRaw("fiskheroes:scale") instanceof Number n ? n.floatValue() : 1.0f;
+                if (Math.abs(currentScale - targetScale) > 1e-4f) {
+                    data.set("fiskheroes:scale", targetScale, true);
+                    player.refreshDimensions();
+                }
+                data.set("fiskheroes:size_state", 0, false);
+            }
+            if (!hasIntangibility && data.getBoolean("fiskheroes:intangible")) {
+                data.set("fiskheroes:intangible", false, true);
+            }
+            if (!hasWallCrawl && data.getBoolean("fiskheroes:wall_crawling")) {
+                data.set("fiskheroes:wall_crawling", false, true);
+            }
+            if (!hasSlowMo && data.getBoolean("fiskheroes:slow_motion")) {
+                data.set("fiskheroes:slow_motion", false, true);
+            }
+            if (!hasFrostWalk && data.getBoolean("fiskheroes:frost_walking")) {
+                data.set("fiskheroes:frost_walking", false, true);
             }
 
             applyHeroAttributes(player, hero, proxy, data);

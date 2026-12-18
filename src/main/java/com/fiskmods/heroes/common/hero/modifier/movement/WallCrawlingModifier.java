@@ -50,14 +50,16 @@ public class WallCrawlingModifier implements IHeroModifier {
             }
             entity.fallDistance = 0.0f;
 
-            Vec3 nextVel = computeWallClimbMotion(
-                    entity.getDeltaMovement(),
-                    entity.getXRot(),
-                    entity.zza,
-                    entity.isShiftKeyDown()
-            );
-            entity.setDeltaMovement(nextVel);
-            entity.hurtMarked = true;
+            if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
+                Vec3 nextVel = computeWallClimbMotion(
+                        entity.getDeltaMovement(),
+                        entity.getXRot(),
+                        entity.zza,
+                        entity.isShiftKeyDown()
+                );
+                entity.setDeltaMovement(nextVel);
+                entity.hurtMarked = true;
+            }
         } else if (data.getBoolean(DATA_WALL_CRAWLING)) {
             data.set(DATA_WALL_CRAWLING, false, true);
         }

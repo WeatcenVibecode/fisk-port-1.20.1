@@ -4,6 +4,8 @@ import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -94,6 +96,9 @@ public class WebZipModifier implements IHeroModifier {
         player.setDeltaMovement(launchVel);
         player.fallDistance = 0.0f;
         player.hurtMarked = true;
+        int steps = Math.min(28, Math.max(6, (int) (player.getEyePosition().distanceTo(target) * 1.5)));
+        CombatHelper.spawnParticleLine(player.level(), ParticleTypes.END_ROD,
+                player.getEyePosition().subtract(0.0, 0.25, 0.0), target, steps);
         MovementHelper.playSoundEvent(player, hero, entry, "SHOOT");
     }
 

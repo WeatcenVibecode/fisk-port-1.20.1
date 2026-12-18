@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,13 +27,14 @@ import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
  * Renders FiskHeroes script-driven 3D armor attachments: Tabula models, opening masks,
- * dynamic double-sided capes with lights, wings, curved shields/blades, booster flames,
- * mandalas/cannon energy lines, bound beams, and armor overlays.
+ * dynamic double-sided capes with lights, wings/wingsuits, curved shields/blades, booster flames,
+ * mandalas/cannon energy lines, bound beams, metal heat, vibration blur, chest/ears/antennae, and overlays.
  */
 public final class HeroEffectsRenderer {
     private static final ResourceLocation WHITE_TEX = new ResourceLocation("minecraft", "textures/misc/white.png");
@@ -53,9 +55,9 @@ public final class HeroEffectsRenderer {
     ) {
         List<RenderScriptObjects.EffectDrawCall> calls = heroRenderer.renderEffects(entityProxy, renderLayer, isFirstPersonArm);
         for (RenderScriptObjects.EffectDrawCall call : calls) {
-            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, call, timeTicks, false);
+            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false);
             if (call.mirror()) {
-                renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, call, timeTicks, true);
+                renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true);
             }
         }
     }
@@ -79,13 +81,13 @@ public final class HeroEffectsRenderer {
         }
 
         if (energyProj) {
-            renderBoundBeamProperty(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f);
         }
         if (chargedBeam) {
-            renderBoundBeamProperty(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f);
         }
         if (heatVision) {
-            renderBoundBeamProperty(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f);
         }
     }
 
@@ -93,6 +95,7 @@ public final class HeroEffectsRenderer {
             PoseStack poseStack,
             MultiBufferSource buffers,
             @Nullable HumanoidModel<?> model,
+            @Nullable LivingEntity entity,
             @Nullable RenderScriptObjects.RenderProperty prop,
             RenderEntityProxy entityProxy,
             boolean isFirstPersonArm,
@@ -105,6 +108,14 @@ public final class HeroEffectsRenderer {
         BeamModelDefinition beamDef = prop.beamRenderer != null ? prop.beamRenderer.definition : null;
         int rgb = prop.color.rgb;
         String defaultAnchor = prop.anchor.bone;
+
+        float effectiveLength = beamLength;
+        if (entity != null && entity.level() != null) {
+            net.minecraft.world.phys.HitResult hit = entity.pick(beamLength, 0.0f, false);
+            if (hit != null) {
+                effectiveLength = (float) Math.max(0.5, Math.min(beamLength, entity.getEyePosition().distanceTo(hit.getLocation())));
+            }
+        }
 
         for (Map<String, Object> entry : prop.constellation.beams) {
             String anchor = entry.get("anchor") instanceof String s ? s : defaultAnchor;
@@ -123,9 +134,9 @@ public final class HeroEffectsRenderer {
             }
             poseStack.translate(-off[0] / 16.0f, off[1] / 16.0f, off[2] / 16.0f);
             if ("rightArm".equals(anchor) || "leftArm".equals(anchor)) {
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
+                poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
             }
-            BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, beamLength, (float) size[0], (float) size[1], timeTicks);
+            BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, effectiveLength, (float) size[0], (float) size[1], timeTicks);
             poseStack.popPose();
         }
     }
@@ -137,6 +148,7 @@ public final class HeroEffectsRenderer {
             @Nullable HumanoidModel<?> model,
             HeroRenderer heroRenderer,
             RenderEntityProxy entityProxy,
+            String renderLayer,
             RenderScriptObjects.EffectDrawCall call,
             float timeTicks,
             boolean mirroredPass
@@ -154,6 +166,42 @@ public final class HeroEffectsRenderer {
 
         if (call.opacity() <= 0.005 || call.unfold() <= 0.005 || call.progress() <= 0.005) {
             return;
+        }
+
+        ResourceLocation baseTex = resolveAvailableTexture(heroRenderer, entityProxy, call.baseTextureKey());
+        ResourceLocation lightsTex = resolveAvailableTexture(heroRenderer, entityProxy, call.lightsTextureKey());
+        ResourceLocation layerTex = baseTex != null ? baseTex : resolveLayerTexture(heroRenderer, entityProxy, renderLayer);
+        float alpha = (float) Math.max(0.0, Math.min(1.0, call.opacity()));
+
+        // Full-body / part-space effects must render WITHOUT extra anchorPart.translateAndRotate
+        switch (call.type()) {
+            case "fiskheroes:overlay", "fiskheroes:glowerlay" -> {
+                if (!mirroredPass) {
+                    renderOverlayPass(poseStack, buffers, packedLight, model, baseTex, lightsTex, alpha,
+                            "fiskheroes:glowerlay".equals(call.type()));
+                }
+                return;
+            }
+            case "fiskheroes:arm_overlay" -> {
+                if (!mirroredPass) {
+                    renderArmOverlayPass(poseStack, buffers, packedLight, model, baseTex, lightsTex, call, alpha);
+                }
+                return;
+            }
+            case "fiskheroes:metal_heat" -> {
+                if (!mirroredPass) {
+                    renderMetalHeatPass(poseStack, buffers, model, layerTex, alpha);
+                }
+                return;
+            }
+            case "fiskheroes:vibration" -> {
+                if (!mirroredPass) {
+                    ResourceLocation vibLights = lightsTex != null ? lightsTex : resolveLayerLightsTexture(heroRenderer, entityProxy, renderLayer);
+                    renderVibrationPass(poseStack, buffers, packedLight, model, layerTex, vibLights, alpha, timeTicks);
+                }
+                return;
+            }
+            default -> {}
         }
 
         poseStack.pushPose();
@@ -185,24 +233,18 @@ public final class HeroEffectsRenderer {
             poseStack.scale(sx, sy, sz);
         }
 
-        ResourceLocation baseTex = resolveAvailableTexture(heroRenderer, entityProxy, call.baseTextureKey());
-        ResourceLocation lightsTex = resolveAvailableTexture(heroRenderer, entityProxy, call.lightsTextureKey());
-        float alpha = (float) Math.max(0.0, Math.min(1.0, call.opacity()));
-
         switch (call.type()) {
             case "fiskheroes:model" -> renderTabulaEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, entityProxy, alpha);
             case "fiskheroes:cape" -> renderCapeEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, entityProxy, alpha);
-            case "fiskheroes:wings", "fiskheroes:wingsuit" -> renderWingsEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
+            case "fiskheroes:wings", "fiskheroes:wingsuit" ->
+                    renderWingsEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha, "fiskheroes:wingsuit".equals(call.type()));
             case "fiskheroes:shield" -> renderShieldEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
-            case "fiskheroes:ears", "fiskheroes:antennae" ->
-                    renderPanelEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
+            case "fiskheroes:chest" -> renderChestEffect(poseStack, buffers, packedLight, layerTex, lightsTex, call, alpha);
+            case "fiskheroes:ears" -> renderEarsEffect(poseStack, buffers, packedLight, layerTex, lightsTex, call, alpha);
+            case "fiskheroes:antennae" -> renderAntennaeEffect(poseStack, buffers, packedLight, layerTex, lightsTex, call, alpha);
             case "fiskheroes:booster" -> renderBoosterEffect(poseStack, buffers, call, timeTicks, alpha);
             case "fiskheroes:lines" -> renderShapeLinesEffect(poseStack, buffers, call, alpha);
-            case "fiskheroes:overlay", "fiskheroes:glowerlay", "fiskheroes:arm_overlay", "fiskheroes:chest" ->
-                    renderOverlayPass(poseStack, buffers, packedLight, model, baseTex, lightsTex, alpha);
-            default -> {
-                // Other auxiliary effects (metal_heat, vibration) handled cleanly
-            }
+            default -> {}
         }
 
         poseStack.popPose();
@@ -222,6 +264,34 @@ public final class HeroEffectsRenderer {
         if (DynamicTxTextureManager.isGenerated(tex)) {
             return tex;
         }
+        ResourceManager rm = Minecraft.getInstance().getResourceManager();
+        return rm.getResource(tex).isPresent() ? tex : null;
+    }
+
+    @Nullable
+    private static ResourceLocation resolveLayerTexture(
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            String renderLayer
+    ) {
+        ResourceLocation tex = heroRenderer.resolveTexture(entityProxy, renderLayer);
+        if (tex == null) return null;
+        tex = DynamicTxTextureManager.resolve(tex, entityProxy);
+        if (DynamicTxTextureManager.isGenerated(tex)) return tex;
+        ResourceManager rm = Minecraft.getInstance().getResourceManager();
+        return rm.getResource(tex).isPresent() ? tex : null;
+    }
+
+    @Nullable
+    private static ResourceLocation resolveLayerLightsTexture(
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            String renderLayer
+    ) {
+        ResourceLocation tex = heroRenderer.resolveLightsTexture(entityProxy, renderLayer);
+        if (tex == null) return null;
+        tex = DynamicTxTextureManager.resolve(tex, entityProxy);
+        if (DynamicTxTextureManager.isGenerated(tex)) return tex;
         ResourceManager rm = Minecraft.getInstance().getResourceManager();
         return rm.getResource(tex).isPresent() ? tex : null;
     }
@@ -464,33 +534,56 @@ public final class HeroEffectsRenderer {
             @Nullable ResourceLocation baseTex,
             @Nullable ResourceLocation lightsTex,
             RenderScriptObjects.EffectDrawCall call,
-            float alpha
+            float alpha,
+            boolean isWingsuit
     ) {
         float unfold = (float) Math.max(0.0, Math.min(1.0, call.unfold()));
-        float span = 1.4f * unfold;
-        float height = 0.85f;
+        float span = (isWingsuit ? 0.45f : 1.4f) * unfold;
+        float height = isWingsuit ? 0.45f : 0.85f;
         ResourceLocation tex = baseTex != null ? baseTex : WHITE_TEX;
 
         for (int side : new int[]{-1, 1}) {
             poseStack.pushPose();
-            poseStack.translate(side * 0.12f, 0.1f, 0.16f);
-            poseStack.mulPose(Axis.YP.rotationDegrees(side * (15f - 10f * unfold)));
+            if (isWingsuit) {
+                poseStack.translate(side * 0.25f, 0.14f, 0.0f);
+                poseStack.mulPose(Axis.YP.rotationDegrees(side * 8.0f));
+            } else {
+                poseStack.translate(side * 0.12f, 0.1f, 0.16f);
+                poseStack.mulPose(Axis.YP.rotationDegrees(side * (15f - 10f * unfold)));
+            }
             Matrix4f mat = poseStack.last().pose();
+            float zOff = isWingsuit ? 0.0f : 0.12f;
+            float zBot = isWingsuit ? 0.0f : 0.08f;
+
             VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
             drawTexturedQuad(vc, mat,
                     0f, 0f, 0f,
                     0f, height, 0f,
-                    side * span, height * 0.9f, 0.12f,
-                    side * span, -0.05f, 0.08f,
+                    side * span, height * 0.9f, zOff,
+                    side * span, -0.05f, zBot,
                     0f, 0f, 1f, 1f, 1f, 1f, 1f, alpha, packedLight);
+            // Reverse winding for back face
+            drawTexturedQuad(vc, mat,
+                    side * span, -0.05f, zBot,
+                    side * span, height * 0.9f, zOff,
+                    0f, height, 0f,
+                    0f, 0f, 0f,
+                    1f, 0f, 0f, 1f, 1f, 1f, 1f, alpha, packedLight);
+
             if (lightsTex != null) {
                 VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
                 drawTexturedQuad(lvc, mat,
                         0f, 0f, 0.002f,
                         0f, height, 0.002f,
-                        side * span, height * 0.9f, 0.122f,
-                        side * span, -0.05f, 0.082f,
+                        side * span, height * 0.9f, zOff + 0.002f,
+                        side * span, -0.05f, zBot + 0.002f,
                         0f, 0f, 1f, 1f, 1f, 1f, 1f, alpha, 0xF000F0);
+                drawTexturedQuad(lvc, mat,
+                        side * span, -0.05f, zBot - 0.002f,
+                        side * span, height * 0.9f, zOff - 0.002f,
+                        0f, height, -0.002f,
+                        0f, 0f, -0.002f,
+                        1f, 0f, 0f, 1f, 1f, 1f, 1f, alpha, 0xF000F0);
             }
             poseStack.popPose();
         }
@@ -628,7 +721,7 @@ public final class HeroEffectsRenderer {
         }
     }
 
-    private static void renderPanelEffect(
+    private static void renderChestEffect(
             PoseStack poseStack,
             MultiBufferSource buffers,
             int packedLight,
@@ -637,18 +730,150 @@ public final class HeroEffectsRenderer {
             RenderScriptObjects.EffectDrawCall call,
             float alpha
     ) {
-        float w = (float) (call.large() ? 0.55f : 0.35f) * (float) call.unfold();
-        float h = (float) (call.large() ? 0.55f : 0.35f) * (float) call.unfold();
+        if (baseTex == null && lightsTex == null) {
+            return;
+        }
+        float hw = 4.0f / 16.0f;
+        float h = 4.0f / 16.0f;
+        float extrudeDepth = Math.max(0.5f, (float) call.extrude()) * 1.5f / 16.0f;
+        float u0 = 20.0f / 64.0f, u1 = 28.0f / 64.0f;
+        float v0 = 20.0f / 64.0f, v1 = 24.0f / 64.0f;
+
+        poseStack.pushPose();
+        poseStack.translate(0.0f, (float) ((call.yOffset() + 2.0) / 16.0), -2.0f / 16.0f);
+        poseStack.mulPose(Axis.XP.rotationDegrees(-28.0f));
         Matrix4f mat = poseStack.last().pose();
+
         if (baseTex != null) {
             VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
-            drawTexturedQuad(vc, mat, -w * 0.5f, -h * 0.5f, 0f, -w * 0.5f, h * 0.5f, 0f, w * 0.5f, h * 0.5f, 0f, w * 0.5f, -h * 0.5f, 0f,
-                    0f, 0f, 1f, 1f, 1f, 1f, 1f, alpha, packedLight);
+            drawChestPrism(vc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, packedLight, 0.0f);
         }
         if (lightsTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(lightsTex));
-            drawTexturedQuad(vc, mat, -w * 0.5f, -h * 0.5f, 0.002f, -w * 0.5f, h * 0.5f, 0.002f, w * 0.5f, h * 0.5f, 0.002f, w * 0.5f, -h * 0.5f, 0.002f,
-                    0f, 0f, 1f, 1f, 1f, 1f, 1f, alpha, 0xF000F0);
+            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            drawChestPrism(lvc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, 0xF000F0, 0.001f);
+        }
+        poseStack.popPose();
+    }
+
+    private static void drawChestPrism(
+            VertexConsumer vc,
+            Matrix4f mat,
+            float hw,
+            float h,
+            float d,
+            float u0,
+            float v0,
+            float u1,
+            float v1,
+            float alpha,
+            int light,
+            float bias
+    ) {
+        float zFront = -d - bias;
+        float zBack = bias;
+        // Front contoured face
+        drawTexturedQuad(vc, mat, -hw, 0f, zFront, -hw, h, zFront, hw, h, zFront, hw, 0f, zFront,
+                u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
+        // Back face
+        drawTexturedQuad(vc, mat, hw, 0f, zBack, hw, h, zBack, -hw, h, zBack, -hw, 0f, zBack,
+                u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
+        // Top & bottom caps
+        drawTexturedQuad(vc, mat, -hw, 0f, zBack, -hw, 0f, zFront, hw, 0f, zFront, hw, 0f, zBack,
+                u0, v0, u1, v0 + 0.01f, 1f, 1f, 1f, alpha, light);
+        drawTexturedQuad(vc, mat, -hw, h, zFront, -hw, h, zBack, hw, h, zBack, hw, h, zFront,
+                u0, v1 - 0.01f, u1, v1, 1f, 1f, 1f, alpha, light);
+        // Left & right sides
+        drawTexturedQuad(vc, mat, -hw, 0f, zBack, -hw, h, zBack, -hw, h, zFront, -hw, 0f, zFront,
+                u0, v0, u0 + 0.01f, v1, 1f, 1f, 1f, alpha, light);
+        drawTexturedQuad(vc, mat, hw, 0f, zFront, hw, h, zFront, hw, h, zBack, hw, 0f, zBack,
+                u1 - 0.01f, v0, u1, v1, 1f, 1f, 1f, alpha, light);
+    }
+
+    private static void renderEarsEffect(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable ResourceLocation baseTex,
+            @Nullable ResourceLocation lightsTex,
+            RenderScriptObjects.EffectDrawCall call,
+            float alpha
+    ) {
+        if (baseTex == null && lightsTex == null) {
+            return;
+        }
+        float w = 2.5f / 16.0f;
+        float h = 5.0f / 16.0f;
+        boolean customTex = call.baseTextureKey() != null;
+        float u0 = customTex ? 0.0f : (8.0f / 64.0f);
+        float u1 = customTex ? 1.0f : (16.0f / 64.0f);
+        float v0 = 0.0f;
+        float v1 = customTex ? 1.0f : (8.0f / 64.0f);
+
+        for (int side : new int[]{-1, 1}) {
+            poseStack.pushPose();
+            poseStack.translate(side * (4.0f / 16.0f - (float) call.inset()), -6.0f / 16.0f, 0.0f);
+            if (call.angle() != 0.0) {
+                poseStack.mulPose(Axis.ZP.rotationDegrees(side * (float) call.angle()));
+            }
+            Matrix4f mat = poseStack.last().pose();
+            if (baseTex != null) {
+                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
+                drawTexturedQuad(vc, mat, -w * 0.5f, -h, 0f, -w * 0.5f, 0f, 0f, w * 0.5f, 0f, 0f, w * 0.5f, -h, 0f,
+                        u0, v0, u1, v1, 1f, 1f, 1f, alpha, packedLight);
+                drawTexturedQuad(vc, mat, w * 0.5f, -h, 0f, w * 0.5f, 0f, 0f, -w * 0.5f, 0f, 0f, -w * 0.5f, -h, 0f,
+                        u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
+            }
+            if (lightsTex != null) {
+                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
+                        u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
+                drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,
+                        u1, v0, u0, v1, 1f, 1f, 1f, alpha, 0xF000F0);
+            }
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderAntennaeEffect(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable ResourceLocation baseTex,
+            @Nullable ResourceLocation lightsTex,
+            RenderScriptObjects.EffectDrawCall call,
+            float alpha
+    ) {
+        ResourceLocation tex = baseTex != null ? baseTex : WHITE_TEX;
+        float w = 0.8f / 16.0f;
+        float h = 5.5f / 16.0f * (float) call.unfold();
+        float tilt = call.angle() != 0.0 ? (float) call.angle() : 20.0f;
+        boolean customTex = call.baseTextureKey() != null;
+        float u0 = customTex ? 0.0f : (8.0f / 64.0f);
+        float u1 = customTex ? 1.0f : (10.0f / 64.0f);
+        float v0 = 0.0f;
+        float v1 = customTex ? 1.0f : (8.0f / 64.0f);
+
+        for (int side : new int[]{-1, 1}) {
+            poseStack.pushPose();
+            poseStack.translate(side * 2.5f / 16.0f, -8.0f / 16.0f, -2.5f / 16.0f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(tilt));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(side * 8.0f));
+            Matrix4f mat = poseStack.last().pose();
+
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
+            drawTexturedQuad(vc, mat, -w * 0.5f, -h, 0f, -w * 0.5f, 0f, 0f, w * 0.5f, 0f, 0f, w * 0.5f, -h, 0f,
+                    u0, v0, u1, v1, 1f, 1f, 1f, alpha, packedLight);
+            drawTexturedQuad(vc, mat, w * 0.5f, -h, 0f, w * 0.5f, 0f, 0f, -w * 0.5f, 0f, 0f, -w * 0.5f, -h, 0f,
+                    u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
+
+            if (lightsTex != null) {
+                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
+                        u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
+                drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,
+                        u1, v0, u0, v1, 1f, 1f, 1f, alpha, 0xF000F0);
+            }
+            poseStack.popPose();
         }
     }
 
@@ -676,33 +901,52 @@ public final class HeroEffectsRenderer {
             float alpha
     ) {
         if (call.shape() == null) return;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
+        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(WHITE_TEX));
         Matrix4f mat = poseStack.last().pose();
         int rgb = call.colorRgb();
         float r = ((rgb >> 16) & 0xFF) / 255f;
         float g = ((rgb >> 8) & 0xFF) / 255f;
         float b = (rgb & 0xFF) / 255f;
-        float prog = (float) call.progress();
+        float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
+        float maxScale = Math.max(0.5f, (float) Math.max(Math.abs(call.scaleX()), Math.abs(call.scaleY())));
+        float thick = 0.012f / maxScale;
 
         if (call.shape().definition != null) {
+            boolean isLines = "LINES".equalsIgnoreCase(call.shape().definition.getDataFormat());
             for (ShapeModelDefinition.ShapeEntry entry : call.shape().definition.getShapes()) {
-                int sides = Math.max(3, entry.sides());
-                float rad = entry.radius() * prog * 0.5f;
-                float thick = 0.015f;
-                for (int i = 0; i < sides; i++) {
-                    double a0 = 2.0 * Math.PI * i / sides;
-                    double a1 = 2.0 * Math.PI * (i + 1) / sides;
-                    float x0 = (float) (Math.cos(a0) * rad);
-                    float y0 = (float) (Math.sin(a0) * rad);
-                    float x1 = (float) (Math.cos(a1) * rad);
-                    float y1 = (float) (Math.sin(a1) * rad);
-                    drawTexturedQuad(vc, mat,
-                            x0, y0, -thick,
-                            x0, y0, thick,
-                            x1, y1, thick,
-                            x1, y1, -thick,
-                            0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+                poseStack.pushPose();
+                if (entry.rotX() != 0f) poseStack.mulPose(Axis.XP.rotationDegrees(entry.rotX()));
+                if (entry.rotY() != 0f) poseStack.mulPose(Axis.YP.rotationDegrees(entry.rotY()));
+                if (entry.rotZ() != 0f) poseStack.mulPose(Axis.ZP.rotationDegrees(entry.rotZ()));
+                Matrix4f entryMat = poseStack.last().pose();
+
+                float[] pts = entry.points();
+                if ((isLines || (pts != null && pts.length >= 6)) && pts != null && pts.length >= 6) {
+                    float unit = prog / 16.0f;
+                    for (int i = 0; i <= pts.length - 6; i += 3) {
+                        float x0 = pts[i] * unit;
+                        float y0 = pts[i + 1] * unit;
+                        float z0 = pts[i + 2] * unit;
+                        float x1 = pts[i + 3] * unit;
+                        float y1 = pts[i + 4] * unit;
+                        float z1 = pts[i + 5] * unit;
+                        drawShapeRibbonSegment(vc, entryMat, x0, y0, z0, x1, y1, z1, thick, r, g, b, alpha);
+                    }
+                } else if (entry.sides() >= 3 && entry.radius() > 0f) {
+                    int sides = entry.sides();
+                    float rad = entry.radius() * prog / 16.0f;
+                    double maxRad = Math.toRadians(call.shape().definition.getMaxAngle());
+                    for (int i = 0; i < sides; i++) {
+                        double a0 = maxRad * i / sides;
+                        double a1 = maxRad * (i + 1) / sides;
+                        float x0 = (float) (Math.sin(a0) * rad);
+                        float z0 = (float) (Math.cos(a0) * rad);
+                        float x1 = (float) (Math.sin(a1) * rad);
+                        float z1 = (float) (Math.cos(a1) * rad);
+                        drawShapeRibbonSegment(vc, entryMat, x0, 0f, z0, x1, 0f, z1, thick, r, g, b, alpha);
+                    }
                 }
+                poseStack.popPose();
             }
         }
 
@@ -716,14 +960,47 @@ public final class HeroEffectsRenderer {
             float ex = (float) (-end[0] * prog / 16.0);
             float ey = (float) (end[1] * prog / 16.0);
             float ez = (float) (end[2] * prog / 16.0);
-            float hw = (float) Math.max(0.01, size[0] * 0.025 * prog);
-            float hh = (float) Math.max(0.01, size[1] * 0.025 * prog);
+            float hw = (float) Math.max(0.008, (size[0] * 0.018 * prog) / maxScale);
+            float hh = (float) Math.max(0.008, (size[1] * 0.018 * prog) / maxScale);
+            float dx = ex - sx;
+            float dz = ez - sz;
+            float segLen = (float) Math.sqrt(dx * dx + dz * dz);
+            float px = segLen > 1e-4f ? (-dz / segLen) * hw : hw;
+            float pz = segLen > 1e-4f ? (dx / segLen) * hw : 0f;
 
             drawTexturedQuad(vc, mat, sx, sy - hh, sz, sx, sy + hh, sz, ex, ey + hh, ez, ex, ey - hh, ez,
                     0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-            drawTexturedQuad(vc, mat, sx - hw, sy, sz, sx + hw, sy, sz, ex + hw, ey, ez, ex - hw, ey, ez,
+            drawTexturedQuad(vc, mat, ex, ey - hh, ez, ex, ey + hh, ez, sx, sy + hh, sz, sx, sy - hh, sz,
+                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+            drawTexturedQuad(vc, mat, sx - px, sy, sz - pz, sx + px, sy, sz + pz, ex + px, ey, ez + pz, ex - px, ey, ez - pz,
+                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+            drawTexturedQuad(vc, mat, ex - px, ey, ez - pz, ex + px, ey, ez + pz, sx + px, sy, sz + pz, sx - px, sy, sz - pz,
                     0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
         }
+    }
+
+    private static void drawShapeRibbonSegment(
+            VertexConsumer vc,
+            Matrix4f mat,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float thick,
+            float r, float g, float b, float alpha
+    ) {
+        float dx = x1 - x0;
+        float dz = z1 - z0;
+        float segLen = (float) Math.sqrt(dx * dx + dz * dz);
+        float px = segLen > 1e-4f ? (-dz / segLen) * thick : thick;
+        float pz = segLen > 1e-4f ? (dx / segLen) * thick : 0f;
+
+        drawTexturedQuad(vc, mat, x0, y0 - thick, z0, x0, y0 + thick, z0, x1, y1 + thick, z1, x1, y1 - thick, z1,
+                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+        drawTexturedQuad(vc, mat, x1, y1 - thick, z1, x1, y1 + thick, z1, x0, y0 + thick, z0, x0, y0 - thick, z0,
+                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+        drawTexturedQuad(vc, mat, x0 - px, y0, z0 - pz, x0 + px, y0, z0 + pz, x1 + px, y1, z1 + pz, x1 - px, y1, z1 - pz,
+                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+        drawTexturedQuad(vc, mat, x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x0 + px, y0, z0 + pz, x0 - px, y0, z0 - pz,
+                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
     }
 
     private static double[] toDoubleTriple(@Nullable Object raw, double def) {
@@ -747,18 +1024,135 @@ public final class HeroEffectsRenderer {
             @Nullable HumanoidModel<?> model,
             @Nullable ResourceLocation baseTex,
             @Nullable ResourceLocation lightsTex,
-            float alpha
+            float alpha,
+            boolean emissiveBase
     ) {
         if (model == null) {
             return;
         }
+        poseStack.pushPose();
+        poseStack.scale(1.004f, 1.004f, 1.004f);
         if (baseTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
-            model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            RenderType rt = emissiveBase ? RenderType.eyes(baseTex) : RenderType.entityTranslucent(baseTex);
+            int light = emissiveBase ? 0xF000F0 : packedLight;
+            VertexConsumer vc = buffers.getBuffer(rt);
+            model.renderToBuffer(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
             VertexConsumer vc = buffers.getBuffer(RenderType.eyes(lightsTex));
             model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+        }
+        poseStack.popPose();
+    }
+
+    private static void renderArmOverlayPass(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable HumanoidModel<?> model,
+            @Nullable ResourceLocation baseTex,
+            @Nullable ResourceLocation lightsTex,
+            RenderScriptObjects.EffectDrawCall call,
+            float alpha
+    ) {
+        if (model == null || (baseTex == null && lightsTex == null)) {
+            return;
+        }
+        String sideUpper = call.side() != null ? call.side().toUpperCase(Locale.ROOT) : "BOTH";
+        boolean renderRight = "BOTH".equals(sideUpper) || "RIGHT".equals(sideUpper);
+        boolean renderLeft = "BOTH".equals(sideUpper) || "LEFT".equals(sideUpper);
+
+        poseStack.pushPose();
+        poseStack.scale(1.006f, 1.006f, 1.006f);
+        if (baseTex != null) {
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
+            renderSelectedArmParts(poseStack, vc, packedLight, model, renderRight, renderLeft, alpha);
+        }
+        if (lightsTex != null) {
+            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            renderSelectedArmParts(poseStack, lvc, 0xF000F0, model, renderRight, renderLeft, alpha);
+        }
+        poseStack.popPose();
+    }
+
+    private static void renderSelectedArmParts(
+            PoseStack poseStack,
+            VertexConsumer vc,
+            int light,
+            HumanoidModel<?> model,
+            boolean renderRight,
+            boolean renderLeft,
+            float alpha
+    ) {
+        if (renderRight) {
+            model.rightArm.render(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            if (model instanceof PlayerModel<?> pm && pm.rightSleeve.visible) {
+                pm.rightSleeve.render(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            }
+        }
+        if (renderLeft) {
+            model.leftArm.render(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            if (model instanceof PlayerModel<?> pm && pm.leftSleeve.visible) {
+                pm.leftSleeve.render(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            }
+        }
+    }
+
+    private static void renderMetalHeatPass(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            @Nullable HumanoidModel<?> model,
+            @Nullable ResourceLocation tex,
+            float alpha
+    ) {
+        if (model == null || alpha <= 0.005f) {
+            return;
+        }
+        ResourceLocation targetTex = tex != null ? tex : WHITE_TEX;
+        float r = 1.0f;
+        float g = 0.25f + 0.45f * alpha;
+        float b = 0.04f;
+        poseStack.pushPose();
+        poseStack.scale(1.006f, 1.006f, 1.006f);
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(targetTex));
+        model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, r, g, b, alpha);
+        poseStack.popPose();
+    }
+
+    private static void renderVibrationPass(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable HumanoidModel<?> model,
+            @Nullable ResourceLocation baseTex,
+            @Nullable ResourceLocation lightsTex,
+            float alpha,
+            float timeTicks
+    ) {
+        if (model == null || (baseTex == null && lightsTex == null)) {
+            return;
+        }
+        final int count = 5;
+        final float step = 0.2f;
+        final float amp = 0.075f;
+        final float freq = 18.0f;
+        final float ghostAlpha = Math.max(0.05f, (1.0f / count) * alpha);
+
+        for (int i = 0; i < count; i++) {
+            double t = (timeTicks - i * step) * freq;
+            double dx = Math.sin(t) * amp;
+            double dz = -Math.cos(t * 2.0) * amp * 0.5;
+            poseStack.pushPose();
+            poseStack.translate(dx, 0.0, dz);
+            if (baseTex != null) {
+                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
+                model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
+            }
+            if (lightsTex != null) {
+                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                model.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
+            }
+            poseStack.popPose();
         }
     }
 

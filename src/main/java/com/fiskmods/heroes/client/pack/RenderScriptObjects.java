@@ -337,6 +337,11 @@ public final class RenderScriptObjects {
             double rotZ,
             double curveX,
             double curveY,
+            double angle,
+            double inset,
+            double extrude,
+            double yOffset,
+            String side,
             boolean mirror,
             boolean large,
             boolean ignoreAnchor,
@@ -406,6 +411,11 @@ public final class RenderScriptObjects {
             if ("fiskheroes:cape".equals(type)) {
                 this.width = 10.0;
                 this.length = 24.0;
+                this.anchor.set("body");
+            } else if ("fiskheroes:ears".equals(type) || "fiskheroes:antennae".equals(type) || "fiskheroes:opening_mask".equals(type)) {
+                this.anchor.set("head");
+            } else if ("fiskheroes:chest".equals(type) || "fiskheroes:wings".equals(type) || "fiskheroes:wingsuit".equals(type)) {
+                this.anchor.set("body");
             }
         }
 
@@ -456,6 +466,7 @@ public final class RenderScriptObjects {
                         unfold, opacity, progress, length, width, height,
                         scaleX, scaleY, scaleZ, offsetX, offsetY, offsetZ,
                         rotX, rotY, rotZ, curveX, curveY,
+                        angle, inset, extrude, yOffset, side != null ? side : "BOTH",
                         mirror, large, ignoreAnchor || anchor.ignored,
                         model, mesh, shape, beamRenderer, icon, anims
                 ));

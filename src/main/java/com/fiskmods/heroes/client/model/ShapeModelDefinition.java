@@ -15,7 +15,11 @@ import java.util.List;
  */
 public final class ShapeModelDefinition {
 
-    public record ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ) {}
+    public record ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ, float[] points) {
+        public ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ) {
+            this(sides, radius, rotX, rotY, rotZ, new float[0]);
+        }
+    }
 
     private final ResourceLocation id;
     private final String dataFormat;
@@ -39,23 +43,38 @@ public final class ShapeModelDefinition {
         String dataFormat = root.has("dataFormat") ? root.get("dataFormat").getAsString() : "CIRCLES";
         float maxAngle = root.has("maxAngle") ? root.get("maxAngle").getAsFloat() : 360f;
         List<ShapeEntry> entries = new ArrayList<>();
+        boolean isLines = "LINES".equalsIgnoreCase(dataFormat);
         if (root.has("shapes") && root.get("shapes").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("shapes")) {
                 if (el.isJsonArray()) {
                     JsonArray arr = el.getAsJsonArray();
-                    if (arr.size() >= 2) {
+                    if (isLines) {
+                        float[] pts = new float[arr.size()];
+                        for (int i = 0; i < arr.size(); i++) {
+                            pts[i] = arr.get(i).getAsFloat();
+                        }
+                        entries.add(new ShapeEntry(0, 0f, 0f, 0f, 0f, pts));
+                    } else if (arr.size() >= 2) {
                         entries.add(new ShapeEntry(arr.get(0).getAsInt(), arr.get(1).getAsFloat(), 0f, 0f, 0f));
                     }
                 } else if (el.isJsonObject()) {
                     JsonObject obj = el.getAsJsonObject();
                     JsonArray data = obj.getAsJsonArray("data");
                     JsonArray rot = obj.getAsJsonArray("rotation");
-                    int sides = data != null && data.size() > 0 ? data.get(0).getAsInt() : 4;
-                    float radius = data != null && data.size() > 1 ? data.get(1).getAsFloat() : 1.0f;
                     float rx = rot != null && rot.size() > 0 ? rot.get(0).getAsFloat() : 0f;
                     float ry = rot != null && rot.size() > 1 ? rot.get(1).getAsFloat() : 0f;
                     float rz = rot != null && rot.size() > 2 ? rot.get(2).getAsFloat() : 0f;
-                    entries.add(new ShapeEntry(sides, radius, rx, ry, rz));
+                    if (isLines && data != null) {
+                        float[] pts = new float[data.size()];
+                        for (int i = 0; i < data.size(); i++) {
+                            pts[i] = data.get(i).getAsFloat();
+                        }
+                        entries.add(new ShapeEntry(0, 0f, rx, ry, rz, pts));
+                    } else {
+                        int sides = data != null && data.size() > 0 ? data.get(0).getAsInt() : 4;
+                        float radius = data != null && data.size() > 1 ? data.get(1).getAsFloat() : 1.0f;
+                        entries.add(new ShapeEntry(sides, radius, rx, ry, rz));
+                    }
                 }
             }
         }

@@ -78,13 +78,18 @@ public class HeroDataImpl implements IHeroData {
 
     @Override
     public void incrementData(String key, int ticksUp, int ticksDown, boolean condition) {
+        incrementData(key, (float) ticksUp, (float) ticksDown, condition, !condition);
+    }
+
+    @Override
+    public void incrementData(String key, float ticksUp, float ticksDown, boolean condUp, boolean condDown) {
         float current = getFloat(key);
-        float next;
-        if (condition) {
-            float step = ticksUp <= 0 ? 1.0f : (1.0f / ticksUp);
+        float next = current;
+        if (condUp) {
+            float step = ticksUp <= 0.0f ? 1.0f : (1.0f / ticksUp);
             next = Math.min(1.0f, current + step);
-        } else {
-            float step = ticksDown <= 0 ? 1.0f : (1.0f / ticksDown);
+        } else if (condDown) {
+            float step = ticksDown <= 0.0f ? 1.0f : (1.0f / ticksDown);
             next = Math.max(0.0f, current - step);
         }
         if (Math.abs(next - current) > 1e-6f || !values.containsKey(key)) {

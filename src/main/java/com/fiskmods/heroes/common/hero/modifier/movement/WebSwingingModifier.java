@@ -4,7 +4,10 @@ import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -98,6 +101,12 @@ public class WebSwingingModifier implements IHeroModifier {
         entity.setDeltaMovement(nextVel);
         entity.fallDistance = 0.0f;
         entity.hurtMarked = true;
+
+        if (entity.level() instanceof ServerLevel && entity.tickCount % 2 == 0) {
+            int steps = Math.min(24, Math.max(4, (int) (entity.position().distanceTo(anchor) * 1.5)));
+            CombatHelper.spawnParticleLine(entity.level(), ParticleTypes.END_ROD,
+                    entity.getEyePosition().subtract(0.0, 0.25, 0.0), anchor, steps);
+        }
     }
 
     @Override

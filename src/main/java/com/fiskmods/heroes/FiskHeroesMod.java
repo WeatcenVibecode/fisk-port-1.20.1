@@ -105,6 +105,12 @@ public class FiskHeroesMod {
             if (!shooter.level().isClientSide()) {
                 EnergyProjectileEntity proj = new EnergyProjectileEntity(shooter.level(), shooter, kind);
                 Vec3 spawnPos = origin.add(dir.scale(0.6));
+                if (kind == EnergyProjectileEntity.Kind.REPULSOR) {
+                    Vec3 right = dir.cross(new Vec3(0.0, 1.0, 0.0));
+                    if (right.lengthSqr() > 1e-4) {
+                        spawnPos = spawnPos.add(right.normalize().scale(0.28)).add(0.0, -0.15, 0.0);
+                    }
+                }
                 proj.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
                 proj.setDamage(CombatHelper.getFloat(cfg, "damage", kind.defaultDamage));
                 proj.setMaxRange(CombatHelper.getFloat(cfg, "range", kind.defaultRange));
