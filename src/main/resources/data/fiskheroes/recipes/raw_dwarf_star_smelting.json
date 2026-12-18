@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:raw_dwarf_star"
                    },
     "result":  "fiskheroes:dwarf_star_alloy",
     "cookingtime":  200,

@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:titanium_ore"
                    },
     "result":  "fiskheroes:titanium_ingot",
     "cookingtime":  100,

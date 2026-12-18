@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:deepslate_olivine_ore"
                    },
     "result":  "fiskheroes:olivine",
     "cookingtime":  200,

@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:deepslate_dwarf_star_ore"
                    },
     "result":  "fiskheroes:dwarf_star_alloy",
     "cookingtime":  100,

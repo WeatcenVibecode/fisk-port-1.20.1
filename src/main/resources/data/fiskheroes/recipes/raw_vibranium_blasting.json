@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:raw_vibranium"
                    },
     "result":  "fiskheroes:vibranium_ingot",
     "cookingtime":  100,

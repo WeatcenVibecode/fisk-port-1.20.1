@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:deepslate_eternium_ore"
                    },
     "result":  "fiskheroes:eternium_shard",
     "cookingtime":  200,

@@ -1,8 +1,6 @@
 {
     "ingredient":  {
-                       "item":  {
-                                    "Current":  null
-                                }
+                       "item":  "fiskheroes:tutridium_ore"
                    },
     "result":  "fiskheroes:tutridium_gem",
     "cookingtime":  200,
