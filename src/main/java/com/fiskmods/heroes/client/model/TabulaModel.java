@@ -99,9 +99,11 @@ public final class TabulaModel {
             addCubeToPart(root, cube, siblingCounts, uniqueToOriginal);
         }
         ModelPart rootPart = LayerDefinition.create(mesh, textureWidth, textureHeight).bakeRoot();
+        Map<ModelPart, float[]> scales = new LinkedHashMap<>();
+        applyCubeScales(rootPart, rootCubes, scales);
         Map<String, ModelPart> namedParts = new LinkedHashMap<>();
         collectParts(rootPart, uniqueToOriginal, namedParts);
-        return new BakedTabulaModel(this, rootPart, namedParts);
+        return new BakedTabulaModel(this, rootPart, namedParts, scales);
     }
 
     private static void addCubeToPart(
@@ -144,6 +146,34 @@ public final class TabulaModel {
         }
     }
 
+    /**
+     * Tabula cubes carry a per-cube {@code scale} (applied after translation/rotation about the rotation point,
+     * inherited by children). {@code PartPose} cannot hold it in 1.20.1, so it is set on the baked
+     * {@link ModelPart}s. Without this the Senor Cactus sombrero rings, the MK46 helmet and the scabbards were
+     * rendered at 1.0 scale (rings floating apart above the hat).
+     */
+    static void applyCubeScales(ModelPart parent, List<TabulaCube> cubes, Map<ModelPart, float[]> out) {
+        Map<String, Integer> siblingCounts = new HashMap<>();
+        for (TabulaCube cube : cubes) {
+            String baseName = cube.getName() == null || cube.getName().isEmpty() ? "cube" : cube.getName();
+            int idx = siblingCounts.getOrDefault(baseName, 0);
+            siblingCounts.put(baseName, idx + 1);
+            String uniqueName = idx == 0 ? baseName : baseName + "#" + idx;
+            if (!parent.hasChild(uniqueName)) {
+                continue;
+            }
+            ModelPart part = parent.getChild(uniqueName);
+            float[] sc = cube.getScale();
+            if (sc != null && sc.length >= 3) {
+                part.xScale = sc[0];
+                part.yScale = sc[1];
+                part.zScale = sc[2];
+                out.put(part, new float[]{sc[0], sc[1], sc[2]});
+            }
+            applyCubeScales(part, cube.getChildren(), out);
+        }
+    }
+
     private static void collectParts(
             ModelPart part,
             Map<String, String> uniqueToOriginal,
@@ -165,8 +195,11 @@ public final class TabulaModel {
         private final ModelPart root;
         private final Map<String, ModelPart> partsByName;
         private final Map<ModelPart, PartPose> defaultPoses = new LinkedHashMap<>();
+        private final Map<ModelPart, float[]> defaultScales;
 
-        public BakedTabulaModel(TabulaModel definition, ModelPart root, Map<String, ModelPart> partsByName) {
+        public BakedTabulaModel(TabulaModel definition, ModelPart root, Map<String, ModelPart> partsByName,
+                                Map<ModelPart, float[]> defaultScales) {
+            this.defaultScales = defaultScales;
             this.definition = definition;
             this.root = root;
             this.partsByName = Collections.unmodifiableMap(partsByName);
@@ -182,6 +215,14 @@ public final class TabulaModel {
         public void resetPoses() {
             for (Map.Entry<ModelPart, PartPose> entry : defaultPoses.entrySet()) {
                 entry.getKey().loadPose(entry.getValue());
+            }
+            // ModelPart.loadPose() resets the part scale to 1.0, so restore the Tabula cube scales.
+            for (Map.Entry<ModelPart, float[]> entry : defaultScales.entrySet()) {
+                ModelPart part = entry.getKey();
+                float[] sc = entry.getValue();
+                part.xScale = sc[0];
+                part.yScale = sc[1];
+                part.zScale = sc[2];
             }
         }
     }
