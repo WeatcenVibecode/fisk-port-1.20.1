@@ -1,0 +1,277 @@
+package com.fiskmods.heroes.common.event;
+
+import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.data.HeroDataManagerProxy;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
+import com.fiskmods.heroes.common.data.HeroEntityProxy;
+import com.fiskmods.heroes.common.data.IHeroData;
+import com.fiskmods.heroes.common.hero.AttributeEntry;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroAttribute;
+import com.fiskmods.heroes.common.hero.HeroHelper;
+import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
+import com.fiskmods.heroes.common.hero.modifier.ModifierRegistry;
+import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.network.SyncHeroDataPacket;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeMod;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+
+@Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class HeroEventHandler {
+    private static final UUID UUID_MAX_HEALTH = uuid("max_health");
+    private static final UUID UUID_PUNCH_DAMAGE = uuid("punch_damage");
+    private static final UUID UUID_MOVE_SPEED = uuid("move_speed");
+    private static final UUID UUID_STEP_HEIGHT = uuid("step_height");
+    private static final UUID UUID_KNOCKBACK = uuid("knockback");
+
+    private static final HeroDataManagerProxy MANAGER_PROXY = new HeroDataManagerProxy();
+
+    private HeroEventHandler() {}
+
+    private static UUID uuid(String name) {
+        return UUID.nameUUIDFromBytes(("fiskheroes:" + name).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @SubscribeEvent
+    public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
+        if (event.getObject() instanceof LivingEntity) {
+            HeroDataProvider provider = new HeroDataProvider();
+            event.addCapability(HeroDataProvider.CAPABILITY_ID, provider);
+            event.addListener(provider::invalidate);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        Player original = event.getOriginal();
+        Player clone = event.getEntity();
+        original.reviveCaps();
+        try {
+            HeroDataProvider.get(original).ifPresent(oldData ->
+                    HeroDataProvider.get(clone).ifPresent(newData -> newData.copyFrom(oldData)));
+        } finally {
+            original.invalidateCaps();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            HeroDataProvider.get(sp).ifPresent(data ->
+                    ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.serializeNBT())));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof LivingEntity target) {
+            HeroDataProvider.get(target).ifPresent(data -> {
+                CompoundTag full = data.serializeNBT();
+                if (!full.isEmpty()) {
+                    ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(target.getId(), full));
+                }
+            });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()) {
+            return;
+        }
+        Player player = event.player;
+        Hero hero = HeroHelper.getHero(player);
+
+        HeroDataProvider.get(player).ifPresent(data -> {
+            if (hero == null) {
+                clearHeroAttributes(player);
+                if (!player.isCreative() && !player.isSpectator() && player.getAbilities().mayfly && data.getBoolean("fiskheroes:flying")) {
+                    data.set("fiskheroes:flying", false, true);
+                    player.getAbilities().flying = false;
+                    player.getAbilities().mayfly = false;
+                    player.onUpdateAbilities();
+                }
+                if (data.isDirty()) {
+                    ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
+                }
+                return;
+            }
+
+            HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
+            if (hero.getTickHandler() != null) {
+                hero.getTickHandler().tick(proxy, MANAGER_PROXY);
+            }
+
+            List<ModifierEntry> activeModifiers = HeroHelper.getActiveModifiers(hero, proxy);
+            for (ModifierEntry entry : activeModifiers) {
+                IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
+                modifier.tick(player, hero, entry, data);
+            }
+
+            applyHeroAttributes(player, hero, proxy, data);
+
+            if (data.isDirty()) {
+                ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLivingFall(LivingFallEvent event) {
+        LivingEntity entity = event.getEntity();
+        Hero hero = HeroHelper.getHero(entity);
+        if (hero == null) return;
+
+        HeroDataProvider.get(entity).ifPresent(data -> {
+            if (data.getBoolean("fiskheroes:flying") || data.getBoolean("fiskheroes:gliding")) {
+                event.setCanceled(true);
+                return;
+            }
+            HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
+            double fallRes = getAttributeSum(hero.resolveAttributes(proxy), HeroAttribute.FALL_RESISTANCE);
+            if (fallRes > 0) {
+                event.setDistance(Math.max(0.0f, event.getDistance() - (float) fallRes));
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLivingJump(LivingEvent.LivingJumpEvent event) {
+        LivingEntity entity = event.getEntity();
+        Hero hero = HeroHelper.getHero(entity);
+        if (hero == null) return;
+
+        HeroDataProvider.get(entity).ifPresent(data -> {
+            HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
+            double jumpHeight = getAttributeSum(hero.resolveAttributes(proxy), HeroAttribute.JUMP_HEIGHT);
+            if (jumpHeight > 0) {
+                Vec3 vel = entity.getDeltaMovement();
+                entity.setDeltaMovement(vel.x, vel.y + jumpHeight * 0.1, vel.z);
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void onLivingHurt(LivingHurtEvent event) {
+        LivingEntity target = event.getEntity();
+        Hero hero = HeroHelper.getHero(target);
+        if (hero != null) {
+            HeroDataProvider.get(target).ifPresent(data -> {
+                HeroEntityProxy proxy = HeroHelper.createProxy(target, data);
+                float amount = event.getAmount();
+                for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                    IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
+                    amount = modifier.modifyIncomingDamage(target, hero, entry, data, event.getSource(), amount);
+                    if (amount <= 0.0f) {
+                        event.setCanceled(true);
+                        return;
+                    }
+                }
+                event.setAmount(amount);
+            });
+        }
+    }
+
+    private static void applyHeroAttributes(Player player, Hero hero, HeroEntityProxy proxy, IHeroData data) {
+        List<AttributeEntry> entries = hero.resolveAttributes(proxy);
+        double maxHealth = 0.0;
+        double punchDamage = 0.0;
+        double sprintSpeed = 0.0;
+        double baseSpeed = 0.0;
+        double stepHeight = 0.0;
+        double knockback = 0.0;
+
+        for (AttributeEntry entry : entries) {
+            switch (entry.attribute()) {
+                case MAX_HEALTH -> maxHealth += entry.amount();
+                case PUNCH_DAMAGE -> punchDamage += entry.amount();
+                case SPRINT_SPEED -> sprintSpeed += entry.amount();
+                case BASE_SPEED -> baseSpeed += entry.amount();
+                case STEP_HEIGHT -> stepHeight += entry.amount();
+                case KNOCKBACK -> knockback += entry.amount();
+                default -> {}
+            }
+        }
+
+        double speedBonus = 0.0;
+        if (player.isSprinting() && sprintSpeed != 0.0) {
+            speedBonus += sprintSpeed;
+        }
+        if (data.getBoolean("fiskheroes:speeding")) {
+            int speedLevel = Math.max(1, data.getInt("fiskheroes:speed"));
+            double perLevel = baseSpeed > 0 ? baseSpeed : 0.25;
+            speedBonus += perLevel * speedLevel;
+            stepHeight = Math.max(stepHeight, 0.5);
+        }
+
+        setTransientModifier(player, Attributes.MAX_HEALTH, UUID_MAX_HEALTH, "fiskheroes:max_health", maxHealth, AttributeModifier.Operation.ADDITION);
+        setTransientModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE, "fiskheroes:punch_damage", punchDamage, AttributeModifier.Operation.ADDITION);
+        setTransientModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED, "fiskheroes:move_speed", speedBonus, AttributeModifier.Operation.MULTIPLY_BASE);
+        setTransientModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT, "fiskheroes:step_height", stepHeight, AttributeModifier.Operation.ADDITION);
+        setTransientModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK, "fiskheroes:knockback", knockback, AttributeModifier.Operation.ADDITION);
+    }
+
+    private static void clearHeroAttributes(Player player) {
+        removeModifier(player, Attributes.MAX_HEALTH, UUID_MAX_HEALTH);
+        removeModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE);
+        removeModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED);
+        removeModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT);
+        removeModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK);
+    }
+
+    private static void setTransientModifier(LivingEntity entity, Attribute attribute, UUID uuid, String name, double value, AttributeModifier.Operation op) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+        if (instance == null) return;
+        AttributeModifier existing = instance.getModifier(uuid);
+        if (Math.abs(value) < 1e-6) {
+            if (existing != null) instance.removeModifier(uuid);
+            return;
+        }
+        if (existing != null && Math.abs(existing.getAmount() - value) < 1e-6 && existing.getOperation() == op) {
+            return;
+        }
+        if (existing != null) {
+            instance.removeModifier(uuid);
+        }
+        instance.addTransientModifier(new AttributeModifier(uuid, name, value, op));
+    }
+
+    private static void removeModifier(LivingEntity entity, Attribute attribute, UUID uuid) {
+        AttributeInstance instance = entity.getAttribute(attribute);
+        if (instance != null && instance.getModifier(uuid) != null) {
+            instance.removeModifier(uuid);
+        }
+    }
+
+    private static double getAttributeSum(List<AttributeEntry> entries, HeroAttribute target) {
+        double sum = 0.0;
+        for (AttributeEntry e : entries) {
+            if (e.attribute() == target) {
+                sum += e.amount();
+            }
+        }
+        return sum;
+    }
+}

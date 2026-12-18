@@ -1,0 +1,52 @@
+package com.fiskmods.heroes.client;
+
+import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroHelper;
+import com.fiskmods.heroes.common.network.HeroKeyBindPacket;
+import com.fiskmods.heroes.common.network.ModNetwork;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ClientEventHandler {
+    private static final boolean[] LAST_ABILITY_STATE = new boolean[5];
+
+    private ClientEventHandler() {}
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+
+        Hero hero = HeroHelper.getHero(mc.player);
+        if (hero == null) return;
+
+        for (int i = 0; i < ClientKeyBindings.ABILITY_KEYS.length; i++) {
+            KeyMapping key = ClientKeyBindings.ABILITY_KEYS[i];
+            boolean down = key.isDown();
+            if (down != LAST_ABILITY_STATE[i]) {
+                LAST_ABILITY_STATE[i] = down;
+                ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, i + 1, down));
+            }
+            while (key.consumeClick()) {
+                // Drain queued clicks cleanly
+            }
+        }
+
+        while (ClientKeyBindings.MASK_TOGGLE.consumeClick()) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.MASK_TOGGLE, 0, true));
+        }
+        while (ClientKeyBindings.SPEED_UP.consumeClick()) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA, 1, true));
+        }
+        while (ClientKeyBindings.SPEED_DOWN.consumeClick()) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA, -1, true));
+        }
+    }
+}

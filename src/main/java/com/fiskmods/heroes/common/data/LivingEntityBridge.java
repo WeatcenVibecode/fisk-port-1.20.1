@@ -1,0 +1,170 @@
+package com.fiskmods.heroes.common.data;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.level.block.state.BlockState;
+
+public class LivingEntityBridge implements IEntityBridge {
+    private final LivingEntity entity;
+    private final IHeroData heroData;
+
+    public LivingEntityBridge(LivingEntity entity, IHeroData heroData) {
+        this.entity = entity;
+        this.heroData = heroData;
+    }
+
+    @Override
+    public IHeroData getHeroData() {
+        return heroData;
+    }
+
+    @Override
+    public boolean isSprinting() {
+        return entity.isSprinting();
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return entity.isShiftKeyDown();
+    }
+
+    @Override
+    public boolean isOnGround() {
+        return entity.onGround();
+    }
+
+    @Override
+    public boolean isInWater() {
+        return entity.isInWater();
+    }
+
+    @Override
+    public boolean isWet() {
+        return entity.isInWaterOrRain();
+    }
+
+    @Override
+    public boolean isPunching() {
+        return entity.swinging;
+    }
+
+    @Override
+    public boolean isUsingItem() {
+        return entity.isUsingItem();
+    }
+
+    @Override
+    public double getMotionY() {
+        return entity.getDeltaMovement().y;
+    }
+
+    @Override
+    public double getX() {
+        return entity.getX();
+    }
+
+    @Override
+    public double getY() {
+        return entity.getY();
+    }
+
+    @Override
+    public double getZ() {
+        return entity.getZ();
+    }
+
+    @Override
+    public boolean isBlockSolidAt(int x, int y, int z) {
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockState state = entity.level().getBlockState(pos);
+        return !state.isAir() && state.blocksMotion();
+    }
+
+    @Override
+    public boolean hasStatusEffect(String effectId) {
+        if (effectId == null || effectId.isEmpty()) return false;
+        ResourceLocation rl = ResourceLocation.tryParse(effectId);
+        if (rl == null) return false;
+        MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(rl);
+        return effect != null && entity.hasEffect(effect);
+    }
+
+    @Override
+    public void playSound(String soundId, float volume, float pitch) {
+        if (entity.level().isClientSide() || soundId == null) return;
+        ResourceLocation rl = ResourceLocation.tryParse(soundId);
+        if (rl == null) return;
+        SoundEvent event = SoundEvent.createVariableRangeEvent(rl);
+        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                event, entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL, volume, pitch);
+    }
+
+    private ItemStack held() {
+        return entity.getItemInHand(InteractionHand.MAIN_HAND);
+    }
+
+    @Override
+    public String getHeldItemName() {
+        ItemStack stack = held();
+        if (stack.isEmpty()) return "";
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return key != null ? key.toString() : "";
+    }
+
+    @Override
+    public boolean isHeldItemEmpty() {
+        return held().isEmpty();
+    }
+
+    @Override
+    public boolean isHeldItemGun() {
+        ItemStack stack = held();
+        return stack.getItem() instanceof CrossbowItem;
+    }
+
+    @Override
+    public boolean isHeldItemWeapon() {
+        ItemStack stack = held();
+        return stack.getItem() instanceof SwordItem
+                || stack.getItem() instanceof BowItem
+                || stack.getItem() instanceof CrossbowItem
+                || stack.getItem() instanceof TridentItem;
+    }
+
+    @Override
+    public boolean doesHeldItemNeedTwoHands() {
+        ItemStack stack = held();
+        return stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem;
+    }
+
+    @Override
+    public boolean getHeldItemNbtBoolean(String key) {
+        CompoundTag tag = held().getTag();
+        return tag != null && tag.getBoolean(key);
+    }
+
+    @Override
+    public int getHeldItemNbtInt(String key) {
+        CompoundTag tag = held().getTag();
+        return tag != null ? tag.getInt(key) : 0;
+    }
+
+    @Override
+    public String getHeldItemNbtString(String key) {
+        CompoundTag tag = held().getTag();
+        return tag != null ? tag.getString(key) : "";
+    }
+}
