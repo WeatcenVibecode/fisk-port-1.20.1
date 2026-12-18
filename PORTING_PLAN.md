@@ -133,3 +133,22 @@
 - [ ] `heatwave` (T2 | `heat_resistance` | `HeatGun` + `equipment`)
 - [ ] `chronos` (T5 | `ChronosRifle` + `equipment`, шлем)
 - [ ] `rip_hunter` (T1 | `equipment` револьвер, плащ)
+
+---
+
+## Журнал сессий агентов
+*(Отдельного журнала раньше не было: ход работ фиксировался пометками `*(Итерация N)*` у чекбоксов выше, в сообщениях коммитов, в `SYNC_STATUS.json` и в `VISUAL_REPORT.md`. Новые записи добавляются сюда, по-русски, в конец раздела. `SYNC_STATUS.json` и `VISUAL_REPORT.md` не трогаются без смены хода (`turn`).)*
+
+### Сессия Claude — приёмка проекта, итерация 3 → 4 (код не менялся)
+- **Дата / база:** 2026-12-18, `main` = `b28c81e` («Porting visual check report»). Запись сделана в ветке `claude/funny-bell-8b3snv`, в `main` ничего не пушилось.
+- **Прочитано:** `PORTING_PLAN.md`, `VISUAL_REPORT.md`, `SYNC_STATUS.json`, `SWARM_ROADMAP.md`, `build.gradle`, `gradle.properties`, `settings.gradle`, вся история коммитов (28 коммитов до `b28c81e` включительно; единственная ветка на `origin` — `main`). Файлов-правил для агентов (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, `README`) в репозитории нет; правила — раздел «Ограничения и правила проекта» выше.
+- **Состояние на момент передачи (итерации 1–3 закрыты):**
+  - P0 (6 пунктов) — закрыт; P1 (все `StubModifier`, 9 шт.) и движение — закрыт; P2 (рендер, `.tx.json`, `.fsk`, лучи/HUD, автотест-харнесс) — закрыт.
+  - P3 — чеклист 67 костюмов по 9 группам: **выполнено 0 из 67** (все 67 пунктов `[ ]`).
+  - `SYNC_STATUS.json`: `turn = remote_dev`, `iteration = 3` — очередь снова у удалённого разработчика (после `VISUAL_REPORT.md` от `b28c81e`).
+  - Открытые визуальные баги из `VISUAL_REPORT.md` (Итерация 3), **в этой сессии не правились**: (1) MK85 `Repulsor Beams` — огромный белый полигон (`autotest_07`); (2) репульсор Iron Man слишком широкий и выбеленный (`autotest_03`; нужны тёпло-золотые `0xFFC462` / `0xFF9933`); (3) луч Mysterio не виден в `autotest_09` (проверить активацию и ракурс камеры).
+- **Проверка сборки (JDK 17.0.21, Gradle 8.8 через wrapper, `./gradlew build -Dorg.gradle.jvmargs=-Xmx4G --no-daemon`):** `BUILD SUCCESSFUL` за 2 мин 26 с. 84 теста `PASSED`, 0 `FAILED`, 0 `SKIPPED`; `HeroPackLoadingTest`/`MovementModifiersTest` логируют «Loaded 67 heroes, 97 powers, 67 augments, 102 fabricator nodes (0 errors)». Собраны `build/libs/fiskheroes-2.4.0-1.20.1-core.jar` (8 471 620 Б) и `…-core-all.jar` (9 809 919 Б; `dist/` JAR — 9 809 917 Б, побайтово не равен из-за метаданных сборки). Предупреждения компилятора: `[removal]` для `new ResourceLocation(String[, String])` — это штатный стиль проекта (правило OptiFine), не ошибка.
+- **Что НЕ проверено:** `runClient` / `-Dfiskheroes.autotest=true` (нужны дисплей и GPU; визуальную проверку делает локальная машина, см. `VISUAL_REPORT.md`), `runServer`, `runGameTestServer`. Визуальные баги выше поэтому подтверждены только по тексту отчёта, а не воспроизведены.
+- **Нюансы окружения (облачный контейнер Claude Code):** в контейнере по умолчанию только JDK 21, а проект требует JDK 17 → поставлен `openjdk-17-jdk-headless` через `apt`, сборка запускается с `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`. Первая попытка сборки падала на сети: прокси блокировал `maven.minecraftforge.net` и `repo.spongepowered.org` (HTTP 403), а Maven Central иногда отвечал 429 — после добавления хостов Forge/Sponge/Mojang в окружение и повтора сборка прошла. Это ограничение окружения, а не проекта.
+- **Правила, которые соблюдаются дальше:** `new ResourceLocation(ns, path)` вместо `ResourceLocation.fromNamespaceAndPath` (проверено: 0 вхождений в `src/`); в `com.fiskmods.heroes.mixin.*` — только `@Mixin`-классы; сборка/проверка на JDK 17; коммиты — в рабочую ветку, не в `main`; после каждой итерации — отметка `*(Итерация N)*` у чекбоксов, обновление `dist/` JAR и `SYNC_STATUS.json` (передача хода `local_test`); `VISUAL_REPORT.md` пишет локальный тестировщик, а не агент.
+- **Предлагаемый план итерации 4 (ждёт выбора пользователя):** (A) исправить три визуальных бага лучей и перегнать автотест; (B) начать P3 с Группы 1 (Iron Man/MK50/MK85) и Группы 2 (Mysterio/Doctor Strange) как с самых проработанных; (C) сначала расширить `-Dfiskheroes.autotest.suits` под группы P3, чтобы потом проверять костюмы пачками.
