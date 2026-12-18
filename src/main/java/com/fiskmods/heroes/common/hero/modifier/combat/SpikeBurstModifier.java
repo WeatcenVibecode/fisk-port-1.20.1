@@ -1,0 +1,84 @@
+package com.fiskmods.heroes.common.hero.modifier.combat;
+
+import com.fiskmods.heroes.common.data.IHeroData;
+import com.fiskmods.heroes.common.hero.DamageProfile;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.google.gson.JsonObject;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code fiskheroes:spike_burst} — Fires radial or aimed cactus spikes.
+ */
+public class SpikeBurstModifier extends AbstractProjectileAbilityModifier {
+    private static final int RADIAL_SPIKE_COUNT = 8;
+
+    public SpikeBurstModifier() {
+        super("spike_burst");
+    }
+
+    @Override
+    public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
+        tickCooldown(data);
+        updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
+    }
+
+    @Override
+    protected boolean executeShot(LivingEntity shooter, Hero hero, ModifierEntry entry, IHeroData data) {
+        JsonObject cfg = entry.getConfig();
+        DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
+        Vec3 origin = shooter.getEyePosition();
+
+        if (data.getBoolean("fiskheroes:aiming")) {
+            return super.executeShot(shooter, hero, entry, data);
+        }
+
+        CombatEntityHooks.ProjectileLauncher hook = CombatEntityHooks.getProjectileLauncher();
+        for (int i = 0; i < RADIAL_SPIKE_COUNT; i++) {
+            double angle = (2.0 * Math.PI * i) / RADIAL_SPIKE_COUNT;
+            Vec3 dir = new Vec3(Math.cos(angle), 0.05, Math.sin(angle)).normalize();
+            if (hook != null && hook.launch(shooter, id, profile, cfg, origin, dir)) {
+                continue;
+            }
+            CombatHelper.RaycastTarget hit = raycastDirection(shooter, origin, dir, 14.0, 0.25);
+            CombatHelper.spawnParticleLine(shooter.level(), shotParticle(), origin.add(dir.scale(0.5)), hit.hitPos(), 5);
+            if (hit.entity() != null) {
+                CombatHelper.applyDamageProfile(shooter, hit.entity(), profile, defaultDamage(), 1.0f, dir, 0.1f);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
+        if ("AIM".equals(keyBindId)) {
+            data.set("fiskheroes:aiming", pressed, true);
+        } else if (pressed && matchesKeyBind(entry, keyBindId, "SHOOT_SPIKES", "SPIKE_BURST")) {
+            tryFire(player, hero, entry, data);
+        }
+    }
+
+    @Override
+    protected int defaultCooldown() {
+        return 5;
+    }
+
+    @Override
+    protected double defaultRange() {
+        return 18.0;
+    }
+
+    @Override
+    protected float defaultDamage() {
+        return 1.5f;
+    }
+
+    @Override
+    protected ParticleOptions shotParticle() {
+        return ParticleTypes.CRIT;
+    }
+}

@@ -1,0 +1,180 @@
+package com.fiskmods.heroes.common.hero.modifier.combat;
+
+import com.fiskmods.heroes.common.data.IHeroData;
+import com.fiskmods.heroes.common.hero.DamageProfile;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.google.gson.JsonObject;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * {@code fiskheroes:tentacles} — Mechanical smart-arm tentacles supporting deploy/retract,
+ * tentacle jab, entity grab/release, charged heavy strike, glass breaking, and wall climbing boost.
+ */
+public class TentaclesModifier extends AbstractCombatModifier {
+    public static final String KEY_TENTACLES = "fiskheroes:tentacles";
+    public static final String KEY_TIMER = "fiskheroes:tentacles_timer";
+    public static final String KEY_GRAB_ID = "fiskheroes:tentacle_grab_id";
+    public static final String KEY_STRIKE_CHARGING = "fiskheroes:tentacle_strike_charging";
+    public static final String KEY_STRIKE_CHARGE = "fiskheroes:tentacle_strike_charge";
+
+    public TentaclesModifier() {
+        super("tentacles");
+    }
+
+    @Override
+    public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
+        tickCooldown(data);
+        boolean active = data.getBoolean(KEY_TENTACLES);
+        data.incrementData(KEY_TIMER, 5, 5, active);
+
+        if (!active) {
+            if (data.getInt(KEY_GRAB_ID) > -1) {
+                releaseGrab(entity, entry.getConfig(), data);
+            }
+            data.set(KEY_STRIKE_CHARGING, false, false);
+            data.set(KEY_STRIKE_CHARGE, 0.0f, false);
+            return;
+        }
+
+        JsonObject cfg = entry.getConfig();
+        // Maintain grabbed target position
+        int grabId = data.getInt(KEY_GRAB_ID);
+        if (grabId > -1 && entity != null && !entity.level().isClientSide()) {
+            Entity target = entity.level().getEntity(grabId);
+            if (target == null || !target.isAlive() || target.distanceToSqr(entity) > 144.0) {
+                releaseGrab(entity, cfg, data);
+            } else {
+                Vec3 holdPos = entity.getEyePosition().add(entity.getLookAngle().normalize().scale(3.5));
+                Vec3 delta = holdPos.subtract(target.position()).scale(0.4);
+                target.setDeltaMovement(delta);
+                target.fallDistance = 0.0f;
+                target.hurtMarked = true;
+            }
+        }
+
+        // Tentacle climbing boost when against a wall
+        JsonObject climbCfg = CombatHelper.getObject(cfg, "climbing");
+        if (climbCfg != null && entity != null && entity.horizontalCollision) {
+            double climbSpeed = CombatHelper.getDouble(climbCfg, "speed", 0.1);
+            Vec3 vel = entity.getDeltaMovement();
+            entity.setDeltaMovement(vel.x, Math.max(vel.y, climbSpeed * 2.5), vel.z);
+            entity.fallDistance = 0.0f;
+        }
+
+        // Charged strike progression
+        if (data.getBoolean(KEY_STRIKE_CHARGING)) {
+            JsonObject strikeCfg = CombatHelper.getObject(cfg, "tentacleStrike");
+            int chargeTime = Math.max(1, CombatHelper.getInt(strikeCfg, "chargeTime", 20));
+            float next = Math.min(1.0f, data.getFloat(KEY_STRIKE_CHARGE) + (1.0f / chargeTime));
+            data.set(KEY_STRIKE_CHARGE, next, false);
+            if (next >= 1.0f) {
+                CombatHelper.playConfiguredSound(entity, cfg, "STRIKE_CHARGED", 0.9f, 1.0f);
+            }
+        }
+    }
+
+    public boolean performJab(LivingEntity attacker, ModifierEntry entry, IHeroData data) {
+        if (!data.getBoolean(KEY_TENTACLES) || getCooldown(data) > 0) return false;
+        JsonObject cfg = entry.getConfig();
+        double range = CombatHelper.getDouble(cfg, "range", 8.0);
+        DamageProfile profile = CombatHelper.getDamageProfile(cfg, "tentacle_jab");
+
+        CombatHelper.playConfiguredSound(attacker, cfg, "JAB_START", 0.9f, 1.0f);
+        Vec3 dir = attacker.getLookAngle().normalize();
+        CombatHelper.RaycastTarget hit = CombatHelper.raycast(attacker, range, 0.3);
+        CombatHelper.spawnParticleLine(attacker.level(), ParticleTypes.CRIT, attacker.getEyePosition(), hit.hitPos(), 6);
+
+        if (hit.entity() != null) {
+            CombatHelper.applyDamageProfile(attacker, hit.entity(), profile, 8.0f, 1.0f, dir, 0.3f);
+        } else if (hit.blockPos() != null && CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
+            CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.0);
+        }
+        setCooldown(data, 6);
+        return true;
+    }
+
+    public boolean performStrike(LivingEntity attacker, ModifierEntry entry, IHeroData data) {
+        if (!data.getBoolean(KEY_TENTACLES)) return false;
+        JsonObject cfg = entry.getConfig();
+        JsonObject strikeCfg = CombatHelper.getObject(cfg, "tentacleStrike");
+        double range = CombatHelper.getDouble(cfg, "range", 8.0);
+        DamageProfile profile = strikeCfg != null
+                ? CombatHelper.getDamageProfile(strikeCfg, "tentacle_strike")
+                : CombatHelper.getDamageProfile(cfg, "tentacle_strike");
+
+        float charge = data.getFloat(KEY_STRIKE_CHARGE);
+        float scale = 0.5f + 0.5f * charge;
+        Vec3 dir = attacker.getLookAngle().normalize();
+        CombatHelper.RaycastTarget hit = CombatHelper.raycast(attacker, range + 1.5, 0.45);
+
+        if (hit.entity() != null) {
+            CombatHelper.applyDamageProfile(attacker, hit.entity(), profile, 17.0f, scale, dir, 0.8f * scale);
+        }
+        if (CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
+            CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.5);
+        }
+        data.set(KEY_STRIKE_CHARGING, false, false);
+        data.set(KEY_STRIKE_CHARGE, 0.0f, false);
+        setCooldown(data, 15);
+        return true;
+    }
+
+    public void toggleGrab(LivingEntity user, ModifierEntry entry, IHeroData data) {
+        if (!data.getBoolean(KEY_TENTACLES)) return;
+        JsonObject cfg = entry.getConfig();
+        int current = data.getInt(KEY_GRAB_ID);
+        if (current > -1) {
+            releaseGrab(user, cfg, data);
+            return;
+        }
+        double range = CombatHelper.getDouble(cfg, "range", 8.0);
+        CombatHelper.RaycastTarget hit = CombatHelper.raycast(user, range, 0.4);
+        if (hit.entity() != null) {
+            data.set(KEY_GRAB_ID, hit.entity().getId(), true);
+            CombatHelper.playConfiguredSound(user, cfg, "GRAB_START", 0.9f, 1.0f);
+        }
+    }
+
+    private void releaseGrab(LivingEntity user, JsonObject cfg, IHeroData data) {
+        data.set(KEY_GRAB_ID, -1, true);
+        CombatHelper.playConfiguredSound(user, cfg, "RELEASE", 0.8f, 1.0f);
+    }
+
+    @Override
+    public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
+        JsonObject cfg = entry.getConfig();
+        switch (keyBindId) {
+            case "TENTACLES" -> {
+                if (!pressed) return;
+                boolean next = !data.getBoolean(KEY_TENTACLES);
+                data.set(KEY_TENTACLES, next, true);
+                if (!next) {
+                    data.set(KEY_GRAB_ID, -1, true);
+                } else {
+                    data.set(KEY_GRAB_ID, -1, false);
+                }
+                CombatHelper.playConfiguredSound(player, cfg, next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
+            }
+            case "TENTACLE_JAB" -> {
+                if (pressed) performJab(player, entry, data);
+            }
+            case "TENTACLE_GRAB" -> {
+                if (pressed) toggleGrab(player, entry, data);
+            }
+            case "TENTACLE_STRIKE" -> {
+                if (pressed) {
+                    data.set(KEY_STRIKE_CHARGING, true, false);
+                    CombatHelper.playConfiguredSound(player, cfg, "STRIKE_START", 0.9f, 1.0f);
+                } else if (data.getBoolean(KEY_STRIKE_CHARGING)) {
+                    performStrike(player, entry, data);
+                }
+            }
+            default -> {}
+        }
+    }
+}
