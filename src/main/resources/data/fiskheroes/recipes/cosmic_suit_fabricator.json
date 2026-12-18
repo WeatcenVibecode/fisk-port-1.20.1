@@ -1,0 +1,29 @@
+{
+    "key":  {
+                "O":  {
+                          "item":  "fiskheroes:iridescent_gold"
+                      },
+                "E":  {
+                          "item":  "fiskheroes:eternium_shard"
+                      },
+                "D":  {
+                          "item":  "fiskheroes:dwarf_star_alloy"
+                      },
+                "F":  {
+                          "item":  "fiskheroes:suit_fabricator"
+                      },
+                "N":  {
+                          "item":  "fiskheroes:nexus_soil"
+                      }
+            },
+    "pattern":  [
+                    "EOE",
+                    "DFD",
+                    "ENE"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:cosmic_suit_fabricator"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

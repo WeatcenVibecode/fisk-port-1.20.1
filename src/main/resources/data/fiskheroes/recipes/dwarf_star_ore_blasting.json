@@ -1,0 +1,11 @@
+{
+    "ingredient":  {
+                       "item":  {
+                                    "Current":  null
+                                }
+                   },
+    "result":  "fiskheroes:dwarf_star_alloy",
+    "cookingtime":  100,
+    "experience":  1.5,
+    "type":  "minecraft:blasting"
+}

@@ -1,0 +1,23 @@
+{
+    "key":  {
+                "E":  {
+                          "item":  "fiskheroes:eternium_shard"
+                      },
+                "R":  {
+                          "item":  "fiskheroes:radiant_olivine_dust"
+                      },
+                "S":  {
+                          "item":  "fiskheroes:subatomic_battery"
+                      }
+            },
+    "pattern":  [
+                    "ERE",
+                    "RSR",
+                    "ERE"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:tachyon_battery"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

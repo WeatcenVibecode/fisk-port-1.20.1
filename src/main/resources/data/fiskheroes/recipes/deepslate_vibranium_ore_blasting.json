@@ -1,0 +1,11 @@
+{
+    "ingredient":  {
+                       "item":  {
+                                    "Current":  null
+                                }
+                   },
+    "result":  "fiskheroes:vibranium_ingot",
+    "cookingtime":  100,
+    "experience":  1.5,
+    "type":  "minecraft:blasting"
+}

@@ -1,0 +1,19 @@
+{
+    "variants":  {
+                     "facing=north":  {
+                                          "model":  "fiskheroes:block/suit_fabricator"
+                                      },
+                     "facing=south":  {
+                                          "model":  "fiskheroes:block/suit_fabricator",
+                                          "y":  180
+                                      },
+                     "facing=east":  {
+                                         "model":  "fiskheroes:block/suit_fabricator",
+                                         "y":  90
+                                     },
+                     "facing=west":  {
+                                         "model":  "fiskheroes:block/suit_fabricator",
+                                         "y":  270
+                                     }
+                 }
+}

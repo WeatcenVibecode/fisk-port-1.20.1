@@ -1,0 +1,17 @@
+{
+    "key":  {
+                "#":  {
+                          "item":  "fiskheroes:olivine"
+                      }
+            },
+    "pattern":  [
+                    "###",
+                    "###",
+                    "###"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:olivine_block"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

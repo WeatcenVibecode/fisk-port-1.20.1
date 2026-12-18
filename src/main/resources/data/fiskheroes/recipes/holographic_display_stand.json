@@ -1,0 +1,26 @@
+{
+    "key":  {
+                "O":  {
+                          "item":  "fiskheroes:olivine"
+                      },
+                "R":  {
+                          "item":  "fiskheroes:radiant_olivine_dust"
+                      },
+                "D":  {
+                          "item":  "fiskheroes:display_stand"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      }
+            },
+    "pattern":  [
+                    " R ",
+                    "ODO",
+                    "TTT"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:holographic_display_stand"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

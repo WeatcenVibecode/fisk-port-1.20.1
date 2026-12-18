@@ -1,0 +1,49 @@
+{
+    "pools":  [
+                  {
+                      "bonus_rolls":  0,
+                      "rolls":  1,
+                      "entries":  [
+                                      {
+                                          "type":  "minecraft:alternatives",
+                                          "children":  [
+                                                           {
+                                                               "conditions":  [
+                                                                                  {
+                                                                                      "condition":  "minecraft:match_tool",
+                                                                                      "predicate":  {
+                                                                                                        "enchantments":  [
+                                                                                                                             {
+                                                                                                                                 "levels":  {
+                                                                                                                                                "min":  1
+                                                                                                                                            },
+                                                                                                                                 "enchantment":  "minecraft:silk_touch"
+                                                                                                                             }
+                                                                                                                         ]
+                                                                                                    }
+                                                                                  }
+                                                                              ],
+                                                               "name":  "fiskheroes:deepslate_vibranium_ore",
+                                                               "type":  "minecraft:item"
+                                                           },
+                                                           {
+                                                               "functions":  [
+                                                                                 {
+                                                                                     "function":  "minecraft:apply_bonus",
+                                                                                     "formula":  "minecraft:ore_drops",
+                                                                                     "enchantment":  "minecraft:fortune"
+                                                                                 },
+                                                                                 {
+                                                                                     "function":  "minecraft:explosion_decay"
+                                                                                 }
+                                                                             ],
+                                                               "name":  "fiskheroes:raw_vibranium",
+                                                               "type":  "minecraft:item"
+                                                           }
+                                                       ]
+                                      }
+                                  ]
+                  }
+              ],
+    "type":  "minecraft:block"
+}

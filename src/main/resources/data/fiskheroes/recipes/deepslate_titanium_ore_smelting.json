@@ -1,0 +1,11 @@
+{
+    "ingredient":  {
+                       "item":  {
+                                    "Current":  null
+                                }
+                   },
+    "result":  "fiskheroes:titanium_ingot",
+    "cookingtime":  200,
+    "experience":  0.8,
+    "type":  "minecraft:smelting"
+}

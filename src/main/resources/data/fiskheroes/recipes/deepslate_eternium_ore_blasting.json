@@ -1,0 +1,11 @@
+{
+    "ingredient":  {
+                       "item":  {
+                                    "Current":  null
+                                }
+                   },
+    "result":  "fiskheroes:eternium_shard",
+    "cookingtime":  100,
+    "experience":  2,
+    "type":  "minecraft:blasting"
+}

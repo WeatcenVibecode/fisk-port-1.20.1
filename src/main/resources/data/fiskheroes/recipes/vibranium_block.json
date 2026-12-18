@@ -1,0 +1,17 @@
+{
+    "key":  {
+                "#":  {
+                          "item":  "fiskheroes:vibranium_ingot"
+                      }
+            },
+    "pattern":  [
+                    "###",
+                    "###",
+                    "###"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:vibranium_block"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

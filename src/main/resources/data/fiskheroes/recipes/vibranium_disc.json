@@ -1,0 +1,20 @@
+{
+    "key":  {
+                "V":  {
+                          "item":  "fiskheroes:vibranium_ingot"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      }
+            },
+    "pattern":  [
+                    " V ",
+                    "VTV",
+                    " V "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:vibranium_disc"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

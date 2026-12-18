@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "all":  "fiskheroes:block/tutridium_block"
+                 },
+    "parent":  "minecraft:block/cube_all"
+}

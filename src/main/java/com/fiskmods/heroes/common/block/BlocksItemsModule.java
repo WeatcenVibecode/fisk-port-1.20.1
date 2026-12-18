@@ -1,0 +1,282 @@
+package com.fiskmods.heroes.common.block;
+
+import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.client.gui.fabricator.FabricatorClientScreens;
+import com.fiskmods.heroes.common.container.DisplayStandMenu;
+import com.fiskmods.heroes.common.container.FabricatorActionPacket;
+import com.fiskmods.heroes.common.container.SuitFabricatorMenu;
+import com.fiskmods.heroes.common.item.weapons.BallisticGunItem;
+import com.fiskmods.heroes.common.item.weapons.CapsShieldItem;
+import com.fiskmods.heroes.common.item.weapons.ChronosRifleItem;
+import com.fiskmods.heroes.common.item.weapons.ColdGunItem;
+import com.fiskmods.heroes.common.item.weapons.CompoundBowItem;
+import com.fiskmods.heroes.common.item.weapons.DualWieldSwordItem;
+import com.fiskmods.heroes.common.item.weapons.FlashRingItem;
+import com.fiskmods.heroes.common.item.weapons.GrapplingGunItem;
+import com.fiskmods.heroes.common.item.weapons.HeatGunItem;
+import com.fiskmods.heroes.common.item.weapons.QuiverItem;
+import com.fiskmods.heroes.common.item.weapons.TacticalTonfaItem;
+import com.fiskmods.heroes.common.recipe.FabricatorRecipeRegistry;
+import com.fiskmods.heroes.common.recipe.SuitFabricatorRecipe;
+import com.fiskmods.heroes.common.tileentity.DisplayStandBlockEntity;
+import com.fiskmods.heroes.common.tileentity.SuitFabricatorBlockEntity;
+import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/**
+ * Central registration module for Workstream 3: blocks, ores, materials, weapons,
+ * block entities, container menus, custom fabricator recipes, and client screens.
+ */
+public final class BlocksItemsModule {
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, FiskHeroesMod.MOD_ID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, FiskHeroesMod.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, FiskHeroesMod.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, FiskHeroesMod.MOD_ID);
+    public static final DeferredRegister<RecipeType<?>> RECIPE_TYPES = DeferredRegister.create(ForgeRegistries.RECIPE_TYPES, FiskHeroesMod.MOD_ID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, FiskHeroesMod.MOD_ID);
+
+    // ===== Canonical Ores & Worldgen Blocks =====
+    public static final RegistryObject<Block> TUTRIDIUM_ORE = registerBlock("tutridium_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.STONE, SoundType.STONE, 4.0f, 6.0f, 0), UniformInt.of(3, 7)));
+    public static final RegistryObject<Block> DEEPSLATE_TUTRIDIUM_ORE = registerBlock("deepslate_tutridium_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 5.5f, 6.0f, 0), UniformInt.of(3, 7)));
+
+    public static final RegistryObject<Block> VIBRANIUM_ORE = registerBlock("vibranium_ore",
+            () -> new Block(oreProps(MapColor.STONE, SoundType.STONE, 5.0f, 12.0f, 0)));
+    public static final RegistryObject<Block> DEEPSLATE_VIBRANIUM_ORE = registerBlock("deepslate_vibranium_ore",
+            () -> new Block(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 6.5f, 12.0f, 0)));
+
+    public static final RegistryObject<Block> ETERNIUM_ORE = registerBlock("eternium_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.STONE, SoundType.STONE, 6.0f, 10.0f, 7), UniformInt.of(5, 10)));
+    public static final RegistryObject<Block> DEEPSLATE_ETERNIUM_ORE = registerBlock("deepslate_eternium_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 7.5f, 10.0f, 7), UniformInt.of(5, 10)));
+
+    public static final RegistryObject<Block> DWARF_STAR_ORE = registerBlock("dwarf_star_ore",
+            () -> new Block(oreProps(MapColor.STONE, SoundType.STONE, 5.5f, 10.0f, 0)));
+    public static final RegistryObject<Block> DEEPSLATE_DWARF_STAR_ORE = registerBlock("deepslate_dwarf_star_ore",
+            () -> new Block(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 7.0f, 10.0f, 0)));
+
+    public static final RegistryObject<Block> OLIVINE_ORE = registerBlock("olivine_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.STONE, SoundType.STONE, 3.0f, 4.5f, 0), UniformInt.of(2, 5)));
+    public static final RegistryObject<Block> DEEPSLATE_OLIVINE_ORE = registerBlock("deepslate_olivine_ore",
+            () -> new DropExperienceBlock(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 4.5f, 4.5f, 0), UniformInt.of(2, 5)));
+
+    public static final RegistryObject<Block> TITANIUM_ORE = registerBlock("titanium_ore",
+            () -> new Block(oreProps(MapColor.STONE, SoundType.STONE, 3.5f, 5.0f, 0)));
+    public static final RegistryObject<Block> DEEPSLATE_TITANIUM_ORE = registerBlock("deepslate_titanium_ore",
+            () -> new Block(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 5.0f, 5.0f, 0)));
+
+    public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
+
+    // ===== Storage & Special Blocks =====
+    public static final RegistryObject<Block> TUTRIDIUM_BLOCK = registerBlock("tutridium_block",
+            () -> new Block(metalBlockProps(MapColor.EMERALD, 6.0f, 10.0f, 0)));
+    public static final RegistryObject<Block> VIBRANIUM_BLOCK = registerBlock("vibranium_block",
+            () -> new Block(metalBlockProps(MapColor.COLOR_BLUE, 8.0f, 20.0f, 0)));
+    public static final RegistryObject<Block> ETERNIUM_BLOCK = registerBlock("eternium_block",
+            () -> new Block(metalBlockProps(MapColor.COLOR_LIGHT_BLUE, 8.0f, 15.0f, 9)));
+    public static final RegistryObject<Block> SUPERCHARGED_ETERNIUM = registerBlock("supercharged_eternium",
+            () -> new Block(metalBlockProps(MapColor.COLOR_CYAN, 10.0f, 20.0f, 15)));
+    public static final RegistryObject<Block> DWARF_STAR_BLOCK = registerBlock("dwarf_star_block",
+            () -> new Block(metalBlockProps(MapColor.COLOR_LIGHT_GRAY, 8.0f, 15.0f, 0)));
+    public static final RegistryObject<Block> OLIVINE_BLOCK = registerBlock("olivine_block",
+            () -> new Block(metalBlockProps(MapColor.COLOR_LIGHT_GREEN, 4.0f, 6.0f, 0)));
+    public static final RegistryObject<Block> RADIANT_OLIVINE_BLOCK = registerBlock("radiant_olivine_block",
+            () -> new Block(metalBlockProps(MapColor.COLOR_LIGHT_GREEN, 4.5f, 6.0f, 10)));
+    public static final RegistryObject<Block> TITANIUM_BLOCK = registerBlock("titanium_block",
+            () -> new Block(metalBlockProps(MapColor.METAL, 5.0f, 8.0f, 0)));
+    public static final RegistryObject<Block> GOLD_TITANIUM_BLOCK = registerBlock("gold_titanium_block",
+            () -> new Block(metalBlockProps(MapColor.GOLD, 5.5f, 9.0f, 0)));
+    public static final RegistryObject<Block> IRIDESCENT_GOLD_BLOCK = registerBlock("iridescent_gold_block",
+            () -> new Block(metalBlockProps(MapColor.GOLD, 6.0f, 10.0f, 6)));
+
+    // ===== Workstations & Display Blocks =====
+    public static final RegistryObject<Block> SUIT_FABRICATOR = registerBlock("suit_fabricator",
+            () -> new SuitFabricatorBlock(metalBlockProps(MapColor.METAL, 4.0f, 8.0f, 3).noOcclusion()));
+    public static final RegistryObject<Block> COSMIC_SUIT_FABRICATOR = registerBlock("cosmic_suit_fabricator",
+            () -> new CosmicSuitFabricatorBlock(metalBlockProps(MapColor.COLOR_PURPLE, 5.5f, 12.0f, 8).noOcclusion()));
+    public static final RegistryObject<Block> DISPLAY_STAND = registerBlock("display_stand",
+            () -> new DisplayStandBlock(metalBlockProps(MapColor.METAL, 2.5f, 5.0f, 0).noOcclusion(), false));
+    public static final RegistryObject<Block> DISPLAY_CASE = registerBlock("display_case",
+            () -> new DisplayCaseBlock(metalBlockProps(MapColor.QUARTZ, 2.5f, 5.0f, 2).noOcclusion()));
+    public static final RegistryObject<Block> HOLOGRAPHIC_DISPLAY_STAND = registerBlock("holographic_display_stand",
+            () -> new DisplayStandBlock(metalBlockProps(MapColor.COLOR_CYAN, 2.5f, 5.0f, 6).noOcclusion(), true));
+
+    // ===== Materials & Crafting Components =====
+    public static final RegistryObject<Item> TUTRIDIUM_GEM = registerItem("tutridium_gem", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RAW_TUTRIDIUM = registerItem("raw_tutrite", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ETERNIUM_SHARD = registerItem("eternium_shard", () -> new Item(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> DWARF_STAR_ALLOY = registerItem("dwarf_star_alloy", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RAW_DWARF_STAR = registerItem("raw_dwarf_star", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> OLIVINE = registerItem("olivine", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> OLIVINE_DUST = registerItem("olivine_dust", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RADIANT_OLIVINE_DUST = registerItem("radiant_olivine_dust", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TITANIUM_INGOT = registerItem("titanium_ingot", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TITANIUM_NUGGET = registerItem("titanium_nugget", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GOLD_TITANIUM_INGOT = registerItem("gold_titanium_ingot", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GOLD_TITANIUM_NUGGET = registerItem("gold_titanium_nugget", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> IRIDESCENT_GOLD = registerItem("iridescent_gold", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> SUIT_CORE = registerItem("suit_core", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SUBATOMIC_BATTERY = registerItem("subatomic_battery", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TACHYON_BATTERY = registerItem("tachyon_battery", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> HEART_SHAPED_HERB = registerItem("heart_shaped_herb", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> HANDLE = registerItem("handle", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GUN_BASE = registerItem("gun_base", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> RIFLE_BASE = registerItem("rifle_base", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VIBRANIUM_DISC = registerItem("vibranium_disc", () -> new Item(new Item.Properties()));
+
+    // ===== Primary Equipment Weapons =====
+    public static final RegistryObject<Item> CAPTAIN_AMERICAS_SHIELD = registerItem("captain_americas_shield",
+            () -> new CapsShieldItem(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> COMPOUND_BOW = registerItem("compound_bow",
+            () -> new CompoundBowItem(new Item.Properties()));
+    public static final RegistryObject<Item> QUIVER = registerItem("quiver",
+            () -> new QuiverItem(new Item.Properties()));
+    public static final RegistryObject<Item> GRAPPLING_GUN = registerItem("grappling_gun",
+            () -> new GrapplingGunItem(new Item.Properties()));
+    public static final RegistryObject<Item> COLD_GUN = registerItem("cold_gun",
+            () -> new ColdGunItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> HEAT_GUN = registerItem("heat_gun",
+            () -> new HeatGunItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> CHRONOS_RIFLE = registerItem("chronos_rifle",
+            () -> new ChronosRifleItem(new Item.Properties().rarity(Rarity.RARE), 32.0, 7.0f, true));
+    public static final RegistryObject<Item> RIP_HUNTERS_GUN = registerItem("rip_hunters_gun",
+            () -> new ChronosRifleItem(new Item.Properties().rarity(Rarity.UNCOMMON), 28.0, 6.0f, false));
+    public static final RegistryObject<Item> KATANA = registerItem("katana",
+            () -> new DualWieldSwordItem(Tiers.IRON, 4, -2.1f, new Item.Properties(), true, "item.katana.dual.name"));
+    public static final RegistryObject<Item> CHOKUTO = registerItem("chokuto",
+            () -> new DualWieldSwordItem(Tiers.IRON, 4, -2.0f, new Item.Properties(), true, "item.chokuto.dual.name"));
+    public static final RegistryObject<Item> BO_STAFF = registerItem("bo_staff",
+            () -> new DualWieldSwordItem(Tiers.IRON, 3, -2.0f, new Item.Properties(), false, null));
+    public static final RegistryObject<Item> SCIMITAR = registerItem("scimitar",
+            () -> new DualWieldSwordItem(Tiers.IRON, 4, -2.2f, new Item.Properties(), false, null));
+    public static final RegistryObject<Item> RUPTURES_SCYTHE = registerItem("ruptures_scythe",
+            () -> new DualWieldSwordItem(Tiers.DIAMOND, 5, -2.5f, new Item.Properties().rarity(Rarity.UNCOMMON), false, null));
+    public static final RegistryObject<Item> TACTICAL_TONFA = registerItem("tactical_tonfa",
+            () -> new TacticalTonfaItem(Tiers.IRON, 3, -1.9f, new Item.Properties()));
+    public static final RegistryObject<Item> DESERT_EAGLE = registerItem("desert_eagle",
+            () -> new BallisticGunItem(new Item.Properties(), 7, 7.0f, 36.0, 8, false, "item.desert_eagle.dual.name"));
+    public static final RegistryObject<Item> BERETTA_93R = registerItem("beretta_93r",
+            () -> new BallisticGunItem(new Item.Properties(), 15, 4.5f, 30.0, 5, true, "item.beretta_93r.dual.name"));
+    public static final RegistryObject<Item> FLASH_RING = registerItem("flash_ring",
+            () -> new FlashRingItem(new Item.Properties().rarity(Rarity.RARE)));
+
+    // ===== BlockEntities =====
+    @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<BlockEntityType<SuitFabricatorBlockEntity>> SUIT_FABRICATOR_BE =
+            BLOCK_ENTITIES.register("suit_fabricator", () -> BlockEntityType.Builder.of(
+                    SuitFabricatorBlockEntity::new,
+                    SUIT_FABRICATOR.get(),
+                    COSMIC_SUIT_FABRICATOR.get()
+            ).build(null));
+
+    @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<BlockEntityType<DisplayStandBlockEntity>> DISPLAY_STAND_BE =
+            BLOCK_ENTITIES.register("display_stand", () -> BlockEntityType.Builder.of(
+                    DisplayStandBlockEntity::new,
+                    DISPLAY_STAND.get(),
+                    DISPLAY_CASE.get(),
+                    HOLOGRAPHIC_DISPLAY_STAND.get()
+            ).build(null));
+
+    // ===== Menus =====
+    public static final RegistryObject<MenuType<SuitFabricatorMenu>> SUIT_FABRICATOR_MENU =
+            MENUS.register("suit_fabricator", () -> IForgeMenuType.create(SuitFabricatorMenu::new));
+
+    public static final RegistryObject<MenuType<DisplayStandMenu>> DISPLAY_STAND_MENU =
+            MENUS.register("display_stand", () -> IForgeMenuType.create(DisplayStandMenu::new));
+
+    // ===== Custom Recipe Types & Serializers =====
+    public static final RegistryObject<RecipeType<SuitFabricatorRecipe>> SUIT_FABRICATOR_RECIPE_TYPE =
+            RECIPE_TYPES.register("suit_fabricating", () -> SuitFabricatorRecipe.Type.INSTANCE);
+
+    public static final RegistryObject<RecipeSerializer<SuitFabricatorRecipe>> SUIT_FABRICATOR_RECIPE_SERIALIZER =
+            RECIPE_SERIALIZERS.register("suit_fabricating", () -> SuitFabricatorRecipe.Serializer.INSTANCE);
+
+    private BlocksItemsModule() {}
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
+        RECIPE_TYPES.register(modBus);
+        RECIPE_SERIALIZERS.register(modBus);
+        FabricatorRecipeRegistry.ensureLoaded();
+    }
+
+    public static void registerClientScreens() {
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> FabricatorClientScreens::register);
+    }
+
+    public static List<Item> getAllItems() {
+        return ITEMS.getEntries().stream()
+                .filter(RegistryObject::isPresent)
+                .map(RegistryObject::get)
+                .toList();
+    }
+
+    public static void registerPackets(SimpleChannel channel, IntSupplier nextId) {
+        channel.registerMessage(nextId.getAsInt(), FabricatorActionPacket.class,
+                FabricatorActionPacket::encode, FabricatorActionPacket::decode, FabricatorActionPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+
+    private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> supplier) {
+        RegistryObject<T> block = BLOCKS.register(name, supplier);
+        ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static <T extends Item> RegistryObject<T> registerItem(String name, Supplier<T> supplier) {
+        return ITEMS.register(name, supplier);
+    }
+
+    private static BlockBehaviour.Properties oreProps(MapColor color, SoundType sound, float hardness, float resistance, int light) {
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .sound(sound)
+                .strength(hardness, resistance)
+                .requiresCorrectToolForDrops();
+        return light > 0 ? props.lightLevel(s -> light) : props;
+    }
+
+    private static BlockBehaviour.Properties metalBlockProps(MapColor color, float hardness, float resistance, int light) {
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .sound(SoundType.METAL)
+                .strength(hardness, resistance)
+                .requiresCorrectToolForDrops();
+        return light > 0 ? props.lightLevel(s -> light) : props;
+    }
+}

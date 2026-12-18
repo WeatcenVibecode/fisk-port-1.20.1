@@ -1,0 +1,25 @@
+{
+    "key":  {
+                "G":  {
+                          "item":  "fiskheroes:gun_base"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      },
+                "I":  {
+                          "item":  "minecraft:iron_ingot"
+                      },
+                "H":  {
+                          "item":  "fiskheroes:handle"
+                      }
+            },
+    "pattern":  [
+                    "TTT",
+                    "GHI"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:rifle_base"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

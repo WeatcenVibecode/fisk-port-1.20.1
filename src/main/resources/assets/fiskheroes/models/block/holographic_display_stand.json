@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "fiskheroes:block/holographic_display_stand_bottom",
+                     "top":  "fiskheroes:block/holographic_display_stand_powered",
+                     "side":  "fiskheroes:block/holographic_display_stand"
+                 },
+    "parent":  "minecraft:block/cube_bottom_top"
+}
