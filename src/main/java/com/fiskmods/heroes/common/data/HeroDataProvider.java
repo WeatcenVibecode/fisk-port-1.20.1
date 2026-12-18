@@ -42,6 +42,13 @@ public class HeroDataProvider implements ICapabilitySerializable<CompoundTag> {
     }
 
     public static LazyOptional<IHeroData> get(LivingEntity entity) {
-        return entity.getCapability(HERO_DATA_CAP);
+        if (entity == null) {
+            return LazyOptional.empty();
+        }
+        try {
+            return entity.getCapability(HERO_DATA_CAP);
+        } catch (Exception e) {
+            return LazyOptional.empty();
+        }
     }
 }

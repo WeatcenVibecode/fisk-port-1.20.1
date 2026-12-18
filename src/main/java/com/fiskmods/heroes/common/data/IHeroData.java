@@ -1,10 +1,12 @@
 package com.fiskmods.heroes.common.data;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.common.capabilities.AutoRegisterCapability;
 
 import javax.annotation.Nullable;
 import java.util.Map;
 
+@AutoRegisterCapability
 public interface IHeroData {
 
     @Nullable

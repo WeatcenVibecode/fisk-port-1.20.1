@@ -3,6 +3,7 @@ package com.fiskmods.heroes;
 import com.fiskmods.fisktag.SideModulesBootstrap;
 import com.fiskmods.heroes.client.FiskHeroesClientInit;
 import com.fiskmods.heroes.common.block.BlocksItemsModule;
+import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.entity.EntitiesWorldModule;
 import com.fiskmods.heroes.common.entity.SentryEntity;
 import com.fiskmods.heroes.common.entity.ShadowDomeEntity;
@@ -22,6 +23,7 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
@@ -46,6 +48,7 @@ public class FiskHeroesMod {
         EntitiesWorldModule.register(modBus);
         SideModulesBootstrap.register(modBus);
         ModCreativeTabs.register(modBus);
+        modBus.addListener((RegisterCapabilitiesEvent event) -> event.register(IHeroData.class));
         modBus.addListener(this::onCommonSetup);
 
         MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);

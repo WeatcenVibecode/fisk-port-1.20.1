@@ -128,13 +128,17 @@ public final class MixinHooks {
         if (!(entity instanceof LivingEntity living)) {
             return DEFAULT_SCALE;
         }
-        IHeroData data = getHeroData(living);
-        if (data != null && data.getRaw(KEY_SCALE) instanceof Number n) {
-            return clampScale(n.floatValue());
-        }
-        Hero hero = HeroHelper.getHero(living);
-        if (hero != null && hero.getDefaultScale() > 0.0f) {
-            return clampScale(hero.getDefaultScale());
+        try {
+            IHeroData data = getHeroData(living);
+            if (data != null && data.getRaw(KEY_SCALE) instanceof Number n) {
+                return clampScale(n.floatValue());
+            }
+            Hero hero = HeroHelper.getHero(living);
+            if (hero != null && hero.getDefaultScale() > 0.0f) {
+                return clampScale(hero.getDefaultScale());
+            }
+        } catch (Exception e) {
+            return DEFAULT_SCALE;
         }
         return DEFAULT_SCALE;
     }
@@ -148,16 +152,20 @@ public final class MixinHooks {
     }
 
     public static boolean canWallClimb(@Nullable LivingEntity entity) {
-        if (entity == null || entity.isSpectator() || !isWallCrawling(entity)) {
+        if (entity == null || entity.level() == null || entity.isSpectator() || !isWallCrawling(entity)) {
             return false;
         }
         if (entity.horizontalCollision) {
             return true;
         }
-        AABB box = entity.getBoundingBox();
-        double yShrink = Math.min(0.05, box.getYsize() * 0.25);
-        AABB probe = box.inflate(0.06, -yShrink, 0.06);
-        return !entity.level().noCollision(entity, probe);
+        try {
+            AABB box = entity.getBoundingBox();
+            double yShrink = Math.min(0.05, box.getYsize() * 0.25);
+            AABB probe = box.inflate(0.06, -yShrink, 0.06);
+            return !entity.level().noCollision(entity, probe);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static boolean isSlowMotion(@Nullable IHeroData data) {
