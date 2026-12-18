@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.fiskmods.heroes.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "fiskheroes.refmap.json",
+  "mixins": [
+    "EntityIntangibilityMixin",
+    "LivingEntityIntangibilityMixin",
+    "BlockCollisionMixin",
+    "EntitySizeMixin",
+    "PlayerSizeMixin",
+    "LivingEntityWallCrawlMixin"
+  ],
+  "client": [
+    "client.LivingEntityRendererScaleMixin",
+    "client.CameraScaleMixin",
+    "client.HumanoidModelMixin",
+    "client.MinecraftTimerMixin",
+    "client.SoundEngineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
