@@ -1,0 +1,23 @@
+{
+    "key":  {
+                "D":  {
+                          "item":  "fiskheroes:dwarf_star_alloy"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      },
+                "R":  {
+                          "item":  "minecraft:redstone"
+                      }
+            },
+    "pattern":  [
+                    "TRT",
+                    "RDR",
+                    "TRT"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:subatomic_battery"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

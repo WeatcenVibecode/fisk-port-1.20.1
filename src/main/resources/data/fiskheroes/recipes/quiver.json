@@ -1,0 +1,23 @@
+{
+    "key":  {
+                "G":  {
+                          "item":  "minecraft:green_dye"
+                      },
+                "L":  {
+                          "item":  "minecraft:leather"
+                      },
+                "I":  {
+                          "item":  "minecraft:iron_ingot"
+                      }
+            },
+    "pattern":  [
+                    "LGL",
+                    "LIL",
+                    " L "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:quiver"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

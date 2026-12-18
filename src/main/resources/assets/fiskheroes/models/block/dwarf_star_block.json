@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "fiskheroes:block/dwarf_star_block",
+                     "top":  "fiskheroes:block/dwarf_star_block_top",
+                     "side":  "fiskheroes:block/dwarf_star_block"
+                 },
+    "parent":  "minecraft:block/cube_bottom_top"
+}

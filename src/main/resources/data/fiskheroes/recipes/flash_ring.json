@@ -1,0 +1,20 @@
+{
+    "key":  {
+                "T":  {
+                          "item":  "fiskheroes:tachyon_battery"
+                      },
+                "G":  {
+                          "item":  "fiskheroes:gold_titanium_ingot"
+                      }
+            },
+    "pattern":  [
+                    "GGG",
+                    "GTG",
+                    "GGG"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:flash_ring"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

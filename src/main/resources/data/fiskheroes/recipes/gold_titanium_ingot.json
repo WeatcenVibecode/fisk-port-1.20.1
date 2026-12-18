@@ -1,0 +1,15 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:gold_ingot"
+                        },
+                        {
+                            "item":  "fiskheroes:titanium_ingot"
+                        }
+                    ],
+    "result":  {
+                   "count":  2,
+                   "item":  "fiskheroes:gold_titanium_ingot"
+               },
+    "type":  "minecraft:crafting_shapeless"
+}

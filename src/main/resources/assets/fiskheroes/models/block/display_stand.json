@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "fiskheroes:block/titanium_block",
+                     "top":  "fiskheroes:block/holographic_display_stand",
+                     "side":  "fiskheroes:block/suit_augmentor_side"
+                 },
+    "parent":  "minecraft:block/cube_bottom_top"
+}

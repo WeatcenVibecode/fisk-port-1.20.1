@@ -1,0 +1,20 @@
+{
+    "key":  {
+                "S":  {
+                          "item":  "minecraft:string"
+                      },
+                "I":  {
+                          "item":  "minecraft:iron_ingot"
+                      }
+            },
+    "pattern":  [
+                    " IS",
+                    "I S",
+                    " IS"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:compound_bow"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

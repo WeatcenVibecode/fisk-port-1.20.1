@@ -1,0 +1,19 @@
+{
+    "variants":  {
+                     "facing=north":  {
+                                          "model":  "fiskheroes:block/display_case"
+                                      },
+                     "facing=south":  {
+                                          "model":  "fiskheroes:block/display_case",
+                                          "y":  180
+                                      },
+                     "facing=east":  {
+                                         "model":  "fiskheroes:block/display_case",
+                                         "y":  90
+                                     },
+                     "facing=west":  {
+                                         "model":  "fiskheroes:block/display_case",
+                                         "y":  270
+                                     }
+                 }
+}

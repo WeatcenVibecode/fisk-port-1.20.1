@@ -1,0 +1,20 @@
+{
+    "key":  {
+                "B":  {
+                          "item":  "fiskheroes:eternium_block"
+                      },
+                "E":  {
+                          "item":  "fiskheroes:eternium_shard"
+                      }
+            },
+    "pattern":  [
+                    " E ",
+                    "EBE",
+                    " E "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:supercharged_eternium"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

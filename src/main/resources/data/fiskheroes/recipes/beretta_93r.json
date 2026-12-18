@@ -1,0 +1,26 @@
+{
+    "key":  {
+                "G":  {
+                          "item":  "fiskheroes:gun_base"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      },
+                "I":  {
+                          "item":  "minecraft:iron_ingot"
+                      },
+                "H":  {
+                          "item":  "fiskheroes:handle"
+                      }
+            },
+    "pattern":  [
+                    "TI ",
+                    "GH ",
+                    "   "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:beretta_93r"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

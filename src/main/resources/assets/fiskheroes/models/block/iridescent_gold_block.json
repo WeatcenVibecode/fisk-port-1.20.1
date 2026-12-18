@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "all":  "fiskheroes:block/iridescent_gold_block"
+                 },
+    "parent":  "minecraft:block/cube_all"
+}

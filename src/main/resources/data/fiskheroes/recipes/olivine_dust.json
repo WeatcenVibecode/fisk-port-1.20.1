@@ -1,0 +1,12 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "fiskheroes:olivine"
+                        }
+                    ],
+    "result":  {
+                   "count":  2,
+                   "item":  "fiskheroes:olivine_dust"
+               },
+    "type":  "minecraft:crafting_shapeless"
+}

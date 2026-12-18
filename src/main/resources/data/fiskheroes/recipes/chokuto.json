@@ -1,0 +1,20 @@
+{
+    "key":  {
+                "H":  {
+                          "item":  "fiskheroes:handle"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:titanium_ingot"
+                      }
+            },
+    "pattern":  [
+                    " T ",
+                    " T ",
+                    " H "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:chokuto"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

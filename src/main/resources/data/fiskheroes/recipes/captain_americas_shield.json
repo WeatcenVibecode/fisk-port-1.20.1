@@ -1,0 +1,26 @@
+{
+    "key":  {
+                "D":  {
+                          "item":  "fiskheroes:vibranium_disc"
+                      },
+                "W":  {
+                          "item":  "minecraft:white_dye"
+                      },
+                "R":  {
+                          "item":  "minecraft:red_dye"
+                      },
+                "B":  {
+                          "item":  "minecraft:blue_dye"
+                      }
+            },
+    "pattern":  [
+                    " R ",
+                    "WDW",
+                    " B "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:captain_americas_shield"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

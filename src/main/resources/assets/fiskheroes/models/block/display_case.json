@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "fiskheroes:block/titanium_block",
+                     "top":  "fiskheroes:block/titanium_block",
+                     "side":  "minecraft:block/glass"
+                 },
+    "parent":  "minecraft:block/cube_bottom_top"
+}

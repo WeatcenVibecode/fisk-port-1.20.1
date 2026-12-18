@@ -1,0 +1,18 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "minecraft:gold_ingot"
+                        },
+                        {
+                            "item":  "fiskheroes:radiant_olivine_dust"
+                        },
+                        {
+                            "item":  "fiskheroes:tutridium_gem"
+                        }
+                    ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:iridescent_gold"
+               },
+    "type":  "minecraft:crafting_shapeless"
+}

@@ -1,0 +1,23 @@
+{
+    "key":  {
+                "G":  {
+                          "item":  "fiskheroes:gold_titanium_ingot"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:tachyon_battery"
+                      },
+                "B":  {
+                          "item":  "fiskheroes:gun_base"
+                      }
+            },
+    "pattern":  [
+                    "GT ",
+                    "BGT",
+                    "   "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:rip_hunters_gun"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

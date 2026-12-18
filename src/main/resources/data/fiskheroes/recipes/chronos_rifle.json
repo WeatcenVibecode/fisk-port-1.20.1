@@ -1,0 +1,29 @@
+{
+    "key":  {
+                "D":  {
+                          "item":  "fiskheroes:dwarf_star_alloy"
+                      },
+                "T":  {
+                          "item":  "fiskheroes:tachyon_battery"
+                      },
+                "G":  {
+                          "item":  "fiskheroes:gold_titanium_ingot"
+                      },
+                "B":  {
+                          "item":  "fiskheroes:rifle_base"
+                      },
+                "R":  {
+                          "item":  "fiskheroes:radiant_olivine_dust"
+                      }
+            },
+    "pattern":  [
+                    "DT ",
+                    "BRG",
+                    " T "
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "fiskheroes:chronos_rifle"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

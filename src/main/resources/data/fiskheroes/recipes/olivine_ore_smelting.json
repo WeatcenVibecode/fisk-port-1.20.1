@@ -1,0 +1,11 @@
+{
+    "ingredient":  {
+                       "item":  {
+                                    "Current":  null
+                                }
+                   },
+    "result":  "fiskheroes:olivine",
+    "cookingtime":  200,
+    "experience":  0.7,
+    "type":  "minecraft:smelting"
+}
