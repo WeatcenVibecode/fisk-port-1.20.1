@@ -12,6 +12,8 @@ import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.InteractionHand;
@@ -61,6 +63,7 @@ public final class ClientRenderModule {
         event.enqueueWork(() -> {
             Path externalDir = FMLPaths.GAMEDIR.get().resolve("fiskheroes").resolve("heropacks");
             RenderPackLoader.loadFromClasspathAndDirectory(externalDir);
+            HeroItemProperties.register();
         });
     }
 
@@ -68,8 +71,16 @@ public final class ClientRenderModule {
         for (String skin : new String[]{"default", "slim"}) {
             PlayerRenderer playerRenderer = event.getSkin(skin);
             if (playerRenderer != null) {
-                PlayerModel<AbstractClientPlayer> base = playerRenderer.getModel();
-                playerRenderer.addLayer(new HeroArmorLayer<>(playerRenderer, base));
+                boolean slim = "slim".equals(skin);
+                PlayerModel<AbstractClientPlayer> innerModel = new PlayerModel<>(
+                        LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(0.20f), slim), 64, 64).bakeRoot(),
+                        slim
+                );
+                PlayerModel<AbstractClientPlayer> outerModel = new PlayerModel<>(
+                        LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(0.35f), slim), 64, 64).bakeRoot(),
+                        slim
+                );
+                playerRenderer.addLayer(new HeroArmorLayer<>(playerRenderer, innerModel, outerModel));
             }
         }
     }

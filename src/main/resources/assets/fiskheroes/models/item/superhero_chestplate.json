@@ -2,5 +2,409 @@
     "parent":  "minecraft:item/generated",
     "textures":  {
                      "layer0":  "fiskheroes:item/heroes/superhero_chestplate"
-                 }
+                 },
+    "overrides":  [
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  1
+                                        },
+                          "model":  "fiskheroes:item/heroes/agent_liberty_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  2
+                                        },
+                          "model":  "fiskheroes:item/heroes/ant_man_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  3
+                                        },
+                          "model":  "fiskheroes:item/heroes/anti_monitor_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  4
+                                        },
+                          "model":  "fiskheroes:item/heroes/arrow_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  5
+                                        },
+                          "model":  "fiskheroes:item/heroes/arsenal_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  6
+                                        },
+                          "model":  "fiskheroes:item/heroes/atom_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  7
+                                        },
+                          "model":  "fiskheroes:item/heroes/atom_smasher_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  8
+                                        },
+                          "model":  "fiskheroes:item/heroes/august_heart_comics_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  9
+                                        },
+                          "model":  "fiskheroes:item/heroes/batman_dceu_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  10
+                                        },
+                          "model":  "fiskheroes:item/heroes/black_canary_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  11
+                                        },
+                          "model":  "fiskheroes:item/heroes/black_canary_dinah_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  12
+                                        },
+                          "model":  "fiskheroes:item/heroes/black_lightning_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  13
+                                        },
+                          "model":  "fiskheroes:item/heroes/black_manta_dceu_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  14
+                                        },
+                          "model":  "fiskheroes:item/heroes/black_panther_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  15
+                                        },
+                          "model":  "fiskheroes:item/heroes/captain_america_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  16
+                                        },
+                          "model":  "fiskheroes:item/heroes/captain_america_sam_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  17
+                                        },
+                          "model":  "fiskheroes:item/heroes/captain_cold_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  18
+                                        },
+                          "model":  "fiskheroes:item/heroes/chronos_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  19
+                                        },
+                          "model":  "fiskheroes:item/heroes/citizen_steel_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  20
+                                        },
+                          "model":  "fiskheroes:item/heroes/colossus_xmen_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  21
+                                        },
+                          "model":  "fiskheroes:item/heroes/crossbones_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  22
+                                        },
+                          "model":  "fiskheroes:item/heroes/dark_archer_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  23
+                                        },
+                          "model":  "fiskheroes:item/heroes/deadpool_xmen_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  24
+                                        },
+                          "model":  "fiskheroes:item/heroes/deathstroke_dceu_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  25
+                                        },
+                          "model":  "fiskheroes:item/heroes/doctor_octopus_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  26
+                                        },
+                          "model":  "fiskheroes:item/heroes/doctor_strange_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  27
+                                        },
+                          "model":  "fiskheroes:item/heroes/falcon_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  28
+                                        },
+                          "model":  "fiskheroes:item/heroes/firestorm_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  29
+                                        },
+                          "model":  "fiskheroes:item/heroes/firestorm_jax_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  30
+                                        },
+                          "model":  "fiskheroes:item/heroes/geomancer_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  31
+                                        },
+                          "model":  "fiskheroes:item/heroes/godspeed_comics_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  32
+                                        },
+                          "model":  "fiskheroes:item/heroes/green_arrow_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  33
+                                        },
+                          "model":  "fiskheroes:item/heroes/guardian_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  34
+                                        },
+                          "model":  "fiskheroes:item/heroes/harbinger_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  35
+                                        },
+                          "model":  "fiskheroes:item/heroes/heatwave_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  36
+                                        },
+                          "model":  "fiskheroes:item/heroes/iron_man_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  37
+                                        },
+                          "model":  "fiskheroes:item/heroes/iron_man_mk50_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  38
+                                        },
+                          "model":  "fiskheroes:item/heroes/iron_man_mk85_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  39
+                                        },
+                          "model":  "fiskheroes:item/heroes/kid_flash_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  40
+                                        },
+                          "model":  "fiskheroes:item/heroes/killer_frost_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  41
+                                        },
+                          "model":  "fiskheroes:item/heroes/martian_manhunter_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  42
+                                        },
+                          "model":  "fiskheroes:item/heroes/martian_manhunter_comics_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  43
+                                        },
+                          "model":  "fiskheroes:item/heroes/mysterio_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  44
+                                        },
+                          "model":  "fiskheroes:item/heroes/obsidian_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  45
+                                        },
+                          "model":  "fiskheroes:item/heroes/prometheus_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  46
+                                        },
+                          "model":  "fiskheroes:item/heroes/reverse_flash_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  47
+                                        },
+                          "model":  "fiskheroes:item/heroes/rip_hunter_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  48
+                                        },
+                          "model":  "fiskheroes:item/heroes/rupture_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  49
+                                        },
+                          "model":  "fiskheroes:item/heroes/savitar_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  50
+                                        },
+                          "model":  "fiskheroes:item/heroes/senor_cactus_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  51
+                                        },
+                          "model":  "fiskheroes:item/heroes/shazam_dceu_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  52
+                                        },
+                          "model":  "fiskheroes:item/heroes/spectre_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  53
+                                        },
+                          "model":  "fiskheroes:item/heroes/spider_man_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  54
+                                        },
+                          "model":  "fiskheroes:item/heroes/spider_man_ps4_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  55
+                                        },
+                          "model":  "fiskheroes:item/heroes/spider_man_raimi_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  56
+                                        },
+                          "model":  "fiskheroes:item/heroes/spider_man_webb_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  57
+                                        },
+                          "model":  "fiskheroes:item/heroes/spodermen_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  58
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_flash_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  59
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_flash_hunter_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  60
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_flash_jay_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  61
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_monitor_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  62
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_rival_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  63
+                                        },
+                          "model":  "fiskheroes:item/heroes/the_tick_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  64
+                                        },
+                          "model":  "fiskheroes:item/heroes/trajectory_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  65
+                                        },
+                          "model":  "fiskheroes:item/heroes/vision_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  66
+                                        },
+                          "model":  "fiskheroes:item/heroes/wild_dog_1"
+                      },
+                      {
+                          "predicate":  {
+                                            "fiskheroes:hero_index":  67
+                                        },
+                          "model":  "fiskheroes:item/heroes/zoom_1"
+                      }
+                  ]
 }

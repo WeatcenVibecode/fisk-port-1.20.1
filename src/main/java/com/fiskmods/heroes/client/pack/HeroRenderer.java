@@ -87,6 +87,9 @@ public final class HeroRenderer {
     @Nullable
     public ResourceLocation resolveTexture(RenderEntityProxy entity, String renderLayer) {
         if (textureSelector == null) {
+            if ("LEGGINGS".equals(renderLayer) && textures.containsKey("layer2")) {
+                return textures.get("layer2");
+            }
             return textures.get("layer1");
         }
         String key = textureSelector.apply(entity, renderLayer);
@@ -119,7 +122,16 @@ public final class HeroRenderer {
 
     public boolean isModelPartVisible(String renderLayer, String partName) {
         Set<String> parts = visibleModels.get(renderLayer);
-        return parts == null || parts.contains(partName);
+        if (parts != null) {
+            return parts.contains(partName);
+        }
+        return switch (renderLayer) {
+            case "HELMET" -> "head".equals(partName) || "headwear".equals(partName);
+            case "CHESTPLATE" -> "body".equals(partName) || "rightArm".equals(partName) || "leftArm".equals(partName);
+            case "LEGGINGS" -> "body".equals(partName) || "rightLeg".equals(partName) || "leftLeg".equals(partName);
+            case "BOOTS" -> "rightLeg".equals(partName) || "leftLeg".equals(partName);
+            default -> true;
+        };
     }
 
     public boolean hasFixedHatLayer(String renderLayer) {

@@ -13,7 +13,7 @@ public abstract class AbstractCombatModifier implements IHeroModifier {
     protected final ResourceLocation id;
 
     protected AbstractCombatModifier(String path) {
-        this.id = ResourceLocation.fromNamespaceAndPath("fiskheroes", path);
+        this.id = new ResourceLocation("fiskheroes", path);
     }
 
     @Override

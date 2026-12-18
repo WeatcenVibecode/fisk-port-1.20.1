@@ -6,6 +6,7 @@ import com.fiskmods.heroes.client.pack.HeroRenderer;
 import com.fiskmods.heroes.client.pack.HeroRendererRegistry;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
+import com.fiskmods.heroes.common.data.HeroDataImpl;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
@@ -13,27 +14,44 @@ import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * 1.20.1 {@link RenderLayer} responsible for rendering Rhino-scripted hero armor layers,
+ * 1.20.1 {@link RenderLayer} responsible for rendering Rhino-scripted 64x64 hero armor layers,
  * emissive light masks, {@code .fsk} pose overrides, Tabula attachments, capes, wings,
  * beams, and forcefields.
  */
 public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
-    private final M armorModel;
+    private static final HeroDataImpl FALLBACK_DATA = new HeroDataImpl();
+    private static final EquipmentSlot[] RENDER_SLOTS = new EquipmentSlot[]{
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.HEAD
+    };
+
+    private final M innerArmorModel;
+    private final M outerArmorModel;
 
     public HeroArmorLayer(RenderLayerParent<T, M> parent, M armorModel) {
+        this(parent, armorModel, armorModel);
+    }
+
+    public HeroArmorLayer(RenderLayerParent<T, M> parent, M innerArmorModel, M outerArmorModel) {
         super(parent);
-        this.armorModel = armorModel;
+        this.innerArmorModel = innerArmorModel;
+        this.outerArmorModel = outerArmorModel;
     }
 
     @Override
@@ -49,72 +67,109 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
             float netHeadYaw,
             float headPitch
     ) {
-        Hero hero = HeroHelper.getHero(entity);
-        if (hero == null) {
-            return;
+        boolean hasAnySuitPiece = false;
+        for (EquipmentSlot slot : RENDER_SLOTS) {
+            if (SuperheroArmorItem.getHero(entity.getItemBySlot(slot)) != null) {
+                hasAnySuitPiece = true;
+                break;
+            }
         }
-        HeroRenderer heroRenderer = HeroRendererRegistry.get(hero.getId());
-        if (heroRenderer == null) {
-            return;
-        }
-
-        IHeroData data = HeroDataProvider.get(entity).orElse(null);
-        if (data == null) {
+        if (!hasAnySuitPiece) {
             return;
         }
 
+        IHeroData data = HeroDataProvider.get(entity).orElse(FALLBACK_DATA);
         RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(entity, data, partialTick);
-        this.getParentModel().copyPropertiesTo(armorModel);
 
-        // Apply hero custom .fsk animations on top of vanilla humanoid pose
-        if (!heroRenderer.getCustomAnimations().isEmpty()) {
-            FskEvalContext ctx = new FskEvalContext();
-            HeroPoseEvaluator.seedHumanoidBones(ctx, armorModel);
-            ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
-            HeroPoseEvaluator.evaluateAnimations(heroRenderer.getCustomAnimations().values(), proxy, ctx);
-            HeroPoseEvaluator.applyToHumanoidModel(ctx, armorModel);
+        this.getParentModel().copyPropertiesTo(innerArmorModel);
+        if (outerArmorModel != innerArmorModel) {
+            this.getParentModel().copyPropertiesTo(outerArmorModel);
+        }
+
+        Hero fullHero = HeroHelper.getHero(entity);
+        HeroRenderer fullRenderer = fullHero != null ? HeroRendererRegistry.get(fullHero.getId()) : null;
+
+        // Apply hero custom .fsk animations on top of vanilla humanoid pose when full suit is worn
+        if (fullRenderer != null && !fullRenderer.getCustomAnimations().isEmpty()) {
+            applyAnimations(fullRenderer, outerArmorModel, entity, data, proxy, limbSwing, limbSwingAmount, partialTick);
+            if (innerArmorModel != outerArmorModel) {
+                applyAnimations(fullRenderer, innerArmorModel, entity, data, proxy, limbSwing, limbSwingAmount, partialTick);
+            }
         }
 
         float opacity = 1.0f;
-        RenderScriptObjects.RenderProperty opacityProp = heroRenderer.findProperty("fiskheroes:opacity");
-        if (opacityProp != null && opacityProp.isConditionMet(proxy)) {
-            opacity = (float) Math.max(0.0, Math.min(1.0, opacityProp.resolveOpacity(proxy, "CHESTPLATE")));
+        if (fullRenderer != null) {
+            RenderScriptObjects.RenderProperty opacityProp = fullRenderer.findProperty("fiskheroes:opacity");
+            if (opacityProp != null && opacityProp.isConditionMet(proxy)) {
+                opacity = (float) Math.max(0.0, Math.min(1.0, opacityProp.resolveOpacity(proxy, "CHESTPLATE")));
+            }
         }
 
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+        ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
+
+        for (EquipmentSlot slot : RENDER_SLOTS) {
             Hero slotHero = SuperheroArmorItem.getHero(entity.getItemBySlot(slot));
             if (slotHero == null) continue;
             HeroRenderer slotRenderer = HeroRendererRegistry.get(slotHero.getId());
-            if (slotRenderer == null) continue;
 
+            M slotModel = (slot == EquipmentSlot.LEGS) ? innerArmorModel : outerArmorModel;
             String layerName = toRenderLayerName(slot);
-            applySlotPartVisibility(armorModel, slotRenderer, layerName);
+
+            if (slotRenderer != null) {
+                applySlotPartVisibility(slotModel, slotRenderer, layerName);
+            } else {
+                applyDefaultSlotVisibility(slotModel, layerName);
+            }
 
             if (opacity > 0.01f) {
-                ResourceLocation tex = slotRenderer.resolveTexture(proxy, layerName);
-                if (tex != null) {
+                ResourceLocation tex = slotRenderer != null ? slotRenderer.resolveTexture(proxy, layerName) : null;
+                if (tex == null || resourceManager.getResource(tex).isEmpty()) {
+                    tex = SuperheroArmorItem.resolveFallbackHeroTexture(slotHero, slot);
+                }
+                if (tex != null && resourceManager.getResource(tex).isPresent()) {
                     VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
-                    armorModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+                    slotModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                 }
 
-                ResourceLocation lightsTex = slotRenderer.resolveLightsTexture(proxy, layerName);
-                if (lightsTex != null) {
+                ResourceLocation lightsTex = slotRenderer != null ? slotRenderer.resolveLightsTexture(proxy, layerName) : null;
+                if (lightsTex != null && resourceManager.getResource(lightsTex).isPresent()) {
                     VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
-                    armorModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+                    slotModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                 }
             }
 
-            HeroEffectsRenderer.renderEffects(poseStack, buffers, packedLight, armorModel, slotRenderer, proxy, layerName, false, ageInTicks);
+            if (slotRenderer != null) {
+                HeroEffectsRenderer.renderEffects(poseStack, buffers, packedLight, slotModel, slotRenderer, proxy, layerName, false, ageInTicks);
+            }
         }
 
-        // Render bound forcefields
-        RenderScriptObjects.RenderProperty ff = heroRenderer.findProperty("fiskheroes:forcefield");
-        if (ff != null && ff.isConditionMet(proxy) && ff.opacity > 0.01) {
-            poseStack.pushPose();
-            poseStack.translate(ff.offsetX / 16.0, ff.offsetY / 16.0, ff.offsetZ / 16.0);
-            BeamTrailRenderer.renderForceFieldSphere(poseStack, buffers, ff.color.rgb, (float) ff.opacity, (float) ff.scale, ff.shapeSlices, ff.shapeStacks);
-            poseStack.popPose();
+        // Render bound forcefields when full suit is active
+        if (fullRenderer != null) {
+            RenderScriptObjects.RenderProperty ff = fullRenderer.findProperty("fiskheroes:forcefield");
+            if (ff != null && ff.isConditionMet(proxy) && ff.opacity > 0.01) {
+                poseStack.pushPose();
+                poseStack.translate(ff.offsetX / 16.0, ff.offsetY / 16.0, ff.offsetZ / 16.0);
+                BeamTrailRenderer.renderForceFieldSphere(poseStack, buffers, ff.color.rgb, (float) ff.opacity, (float) ff.scale, ff.shapeSlices, ff.shapeStacks);
+                poseStack.popPose();
+            }
         }
+    }
+
+    private static <T extends LivingEntity, M extends HumanoidModel<T>> void applyAnimations(
+            HeroRenderer renderer,
+            M model,
+            T entity,
+            IHeroData data,
+            RenderEntityProxy proxy,
+            float limbSwing,
+            float limbSwingAmount,
+            float partialTick
+    ) {
+        FskEvalContext ctx = new FskEvalContext();
+        HeroPoseEvaluator.seedHumanoidBones(ctx, model);
+        ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
+        HeroPoseEvaluator.evaluateAnimations(renderer.getCustomAnimations().values(), proxy, ctx);
+        HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
     }
 
     private static void applySlotPartVisibility(HumanoidModel<?> model, HeroRenderer renderer, String layerName) {
@@ -126,6 +181,43 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         model.leftArm.visible = renderer.isModelPartVisible(layerName, "leftArm");
         model.rightLeg.visible = renderer.isModelPartVisible(layerName, "rightLeg");
         model.leftLeg.visible = renderer.isModelPartVisible(layerName, "leftLeg");
+        syncPlayerOuterLayers(model);
+    }
+
+    private static void applyDefaultSlotVisibility(HumanoidModel<?> model, String layerName) {
+        model.setAllVisible(false);
+        switch (layerName) {
+            case "HELMET" -> {
+                model.head.visible = true;
+                model.hat.visible = true;
+            }
+            case "CHESTPLATE" -> {
+                model.body.visible = true;
+                model.rightArm.visible = true;
+                model.leftArm.visible = true;
+            }
+            case "LEGGINGS" -> {
+                model.body.visible = true;
+                model.rightLeg.visible = true;
+                model.leftLeg.visible = true;
+            }
+            case "BOOTS" -> {
+                model.rightLeg.visible = true;
+                model.leftLeg.visible = true;
+            }
+            default -> model.setAllVisible(true);
+        }
+        syncPlayerOuterLayers(model);
+    }
+
+    private static void syncPlayerOuterLayers(HumanoidModel<?> model) {
+        if (model instanceof PlayerModel<?> pm) {
+            pm.jacket.visible = model.body.visible;
+            pm.rightSleeve.visible = model.rightArm.visible;
+            pm.leftSleeve.visible = model.leftArm.visible;
+            pm.rightPants.visible = model.rightLeg.visible;
+            pm.leftPants.visible = model.leftLeg.visible;
+        }
     }
 
     private static String toRenderLayerName(EquipmentSlot slot) {

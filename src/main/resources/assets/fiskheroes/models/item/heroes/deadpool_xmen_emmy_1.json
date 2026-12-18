@@ -1,0 +1,6 @@
+{
+    "parent":  "minecraft:item/generated",
+    "textures":  {
+                     "layer0":  "fiskheroes:item/heroes/deadpool_xmen_emmy_1"
+                 }
+}

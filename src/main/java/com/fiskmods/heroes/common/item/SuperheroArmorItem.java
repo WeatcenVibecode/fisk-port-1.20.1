@@ -97,7 +97,12 @@ public class SuperheroArmorItem extends ArmorItem {
 
     @Override
     public @Nullable String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
-        Hero hero = getHero(stack);
+        // Vanilla's HumanoidArmorLayer uses 64x32 armor UVs; FiskHeroes suits use 64x64 textures
+        // rendered cleanly by HeroArmorLayer, so return a 100% transparent texture here.
+        return "fiskheroes:textures/heroes/empty_armor.png";
+    }
+
+    public static ResourceLocation resolveFallbackHeroTexture(@Nullable Hero hero, EquipmentSlot slot) {
         if (hero != null) {
             String ns = hero.getId().getNamespace();
             String slug = hero.getId().getPath();
@@ -111,14 +116,16 @@ public class SuperheroArmorItem extends ArmorItem {
             };
             for (String candidate : candidates) {
                 if (HeroPackLoader.hasHeroTexture(candidate)) {
-                    // Convert assets/<ns>/... to <ns>:...
                     int secondSlash = candidate.indexOf('/', "assets/".length());
-                    return candidate.substring("assets/".length(), secondSlash) + ":" + candidate.substring(secondSlash + 1);
+                    return new ResourceLocation(
+                            candidate.substring("assets/".length(), secondSlash),
+                            candidate.substring(secondSlash + 1)
+                    );
                 }
             }
         }
-        return slot == EquipmentSlot.LEGS
-                ? "fiskheroes:textures/heroes/captain_america_layer2.png"
-                : "fiskheroes:textures/heroes/captain_america_layer1.png";
+        return new ResourceLocation("fiskheroes", slot == EquipmentSlot.LEGS
+                ? "textures/heroes/captain_america_layer2.png"
+                : "textures/heroes/captain_america_layer1.png");
     }
 }
