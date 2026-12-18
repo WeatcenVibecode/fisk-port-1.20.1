@@ -1,0 +1,38 @@
+{
+    "books":  [
+                  "assets/fiskheroes/books/en_US/cactus_journal.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/five.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/four.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/one.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/seven.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/six.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/three.json",
+                  "assets/fiskheroes/books/en_US/cactus_journal/two.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/abilities.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/archery.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/characters.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/items.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/powers.json",
+                  "assets/fiskheroes/books/en_US/metahuman_log/weaknesses.json"
+              ],
+    "rootBooks":  [
+                      "assets/fiskheroes/books/en_US/cactus_journal.json",
+                      "assets/fiskheroes/books/en_US/metahuman_log.json"
+                  ],
+    "chapters":  [
+                     "assets/fiskheroes/books/en_US/cactus_journal/five.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/four.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/one.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/seven.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/six.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/three.json",
+                     "assets/fiskheroes/books/en_US/cactus_journal/two.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/abilities.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/archery.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/characters.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/items.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/powers.json",
+                     "assets/fiskheroes/books/en_US/metahuman_log/weaknesses.json"
+                 ]
+}

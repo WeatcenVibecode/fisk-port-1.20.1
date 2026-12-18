@@ -1,0 +1,13 @@
+{swing} = sin(pi{data})
+
+{rightArm_rotX} @ 0.5 -> -pi / 5
+
+{rightArm_rotY} -= 20'{swing}
+{rightArm_rotZ} += 50'{swing}
+{rightArm_rotX} -= 30'{swing}
+
+out "firstPerson" (true)
+out "translate" (0, 0.1{swing}, -0.1{swing})
+out "rotate" (-50{swing}, 0, 1, 0)
+out "rotate" (-40{swing}, 1, 0, 0)
+out "rotate" (10{swing}, 0, 0, 1)

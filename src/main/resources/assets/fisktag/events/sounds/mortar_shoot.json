@@ -1,0 +1,5 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.mortar.shoot",
+  "pitch": "1.3 - Math.random() * 0.3"
+}

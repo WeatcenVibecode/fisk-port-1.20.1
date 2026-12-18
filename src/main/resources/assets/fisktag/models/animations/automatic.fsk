@@ -1,0 +1,8 @@
+; data_0 = aiming_timer
+; data_1 = weapon_animation_spin_timer
+
+{bone11_rotZ} += 30'(1 - curve({data_0}))
+
+{data_1} = pi({data_1} % 4) / 2
+{bone19_rotZ} += {data_1}
+{bone20_rotZ} -= {data_1}

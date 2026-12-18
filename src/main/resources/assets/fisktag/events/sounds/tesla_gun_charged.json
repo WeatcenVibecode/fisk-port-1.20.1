@@ -1,0 +1,7 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.teslagun.charged",
+  "condition": "entity.getHeldItem().name() == 'fisktag:weapon' && entity.getData('fiskheroes:recoil') < 1",
+  "volume": 0.5,
+  "pitch": "1.1 - Math.random() * 0.2"
+}
