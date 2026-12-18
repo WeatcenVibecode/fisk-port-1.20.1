@@ -1,5 +1,5 @@
 {
-  "turn": "local_test",
+  "turn": "remote_dev",
   "iteration": 2,
-  "summary": "Iteration 2: implemented -Dfiskheroes.autotest=true screenshot harness (auto flat world + 10 screenshots for P0.2-P0.6 Iron Man/MK50/MK85/Sentry/Mysterio in run/screenshots/ + autotest_summary.txt) and all 9 remaining Priority 1 modifiers (0 StubModifiers left across 97 powers; 74 tests passing); published ready JAR to dist/fiskheroes-2.4.0-1.20.1-core-all.jar. Test on PC: git pull, grab dist/fiskheroes-2.4.0-1.20.1-core-all.jar or run .\\gradlew.bat runClient -Dfiskheroes.autotest=true and inspect run/screenshots/autotest_*.png."
+  "summary": "Iter 2 autotest ran cleanly (10 screenshots). Fixed: P0.1 Rhino, P0.2 Iron Man closed mask, P0.4 Sentry armor, P0.6 Mysterio cape. Found 4 bugs: (1) HeroDataManagerProxy.incrementData(proxy,str,num,num) missing in iron_man.js#39 & iron_man_mk85.js#42; (2) MK85 & Mysterio beams render as huge fullscreen white/colored blob; (3) Mysterio Spell Menu HUD missing in autotest_10; (4) autotest_03 repulsor bolt not visible & right arm clipped. See VISUAL_REPORT.md."
 }
