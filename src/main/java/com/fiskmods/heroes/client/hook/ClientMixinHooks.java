@@ -1,6 +1,6 @@
-package com.fiskmods.heroes.mixin.client;
+package com.fiskmods.heroes.client.hook;
 
-import com.fiskmods.heroes.mixin.MixinHooks;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.client.Minecraft;
 
 /**

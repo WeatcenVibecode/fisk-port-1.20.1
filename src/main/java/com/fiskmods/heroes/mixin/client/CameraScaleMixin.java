@@ -1,6 +1,6 @@
 package com.fiskmods.heroes.mixin.client;
 
-import com.fiskmods.heroes.mixin.MixinHooks;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;

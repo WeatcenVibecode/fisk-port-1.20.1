@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.mixin.client;
 
+import com.fiskmods.heroes.client.hook.ClientMixinHooks;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.util.Mth;

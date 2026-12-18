@@ -41,7 +41,7 @@ public final class FiskShaders {
                     shader -> vibrationShader = shader
             );
             FiskHeroesMod.LOGGER.info("[FiskHeroes] Registered core shaders: force_field, vibration");
-        } catch (IOException e) {
+        } catch (Exception e) {
             FiskHeroesMod.LOGGER.error("[FiskHeroes] Failed registering 1.20.1 core shaders", e);
         }
     }

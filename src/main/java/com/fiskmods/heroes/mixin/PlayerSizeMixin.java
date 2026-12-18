@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.mixin;
 
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;

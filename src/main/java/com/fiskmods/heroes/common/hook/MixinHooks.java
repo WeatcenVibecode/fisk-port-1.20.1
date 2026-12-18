@@ -1,4 +1,4 @@
-package com.fiskmods.heroes.mixin;
+package com.fiskmods.heroes.common.hook;
 
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.common.data.HeroDataProvider;

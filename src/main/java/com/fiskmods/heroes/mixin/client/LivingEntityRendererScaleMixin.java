@@ -1,6 +1,6 @@
 package com.fiskmods.heroes.mixin.client;
 
-import com.fiskmods.heroes.mixin.MixinHooks;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;

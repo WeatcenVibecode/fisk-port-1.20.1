@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.mixin;
 
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;

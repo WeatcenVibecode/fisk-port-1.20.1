@@ -1,6 +1,6 @@
 package com.fiskmods.heroes.mixin.client;
 
-import com.fiskmods.heroes.mixin.MixinHooks;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;

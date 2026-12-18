@@ -1,6 +1,8 @@
 package com.fiskmods.heroes.mixin;
 
+import com.fiskmods.heroes.client.hook.ClientMixinHooks;
 import com.fiskmods.heroes.common.data.HeroDataImpl;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -54,6 +56,12 @@ class MixinConfigTest {
 
         assertTrue(root.has("injectors"), "injectors block must be configured");
         assertTrue(root.getAsJsonObject("injectors").get("defaultRequire").getAsInt() >= 1);
+    }
+
+    @Test
+    void nonMixinHelpersLiveOutsideMixinPackage() {
+        assertFalse(MixinHooks.class.getName().startsWith("com.fiskmods.heroes.mixin."));
+        assertFalse(ClientMixinHooks.class.getName().startsWith("com.fiskmods.heroes.mixin."));
     }
 
     @Test

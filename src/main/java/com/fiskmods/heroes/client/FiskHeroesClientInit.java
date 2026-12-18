@@ -13,7 +13,7 @@ import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.entity.EntitiesWorldModule;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
-import com.fiskmods.heroes.mixin.MixinHooks;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.client.event.EntityRenderersEvent;

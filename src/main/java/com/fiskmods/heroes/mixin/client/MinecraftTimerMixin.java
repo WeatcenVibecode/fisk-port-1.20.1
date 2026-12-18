@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.mixin.client;
 
+import com.fiskmods.heroes.client.hook.ClientMixinHooks;
 import net.minecraft.client.Timer;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
