@@ -1,5 +1,5 @@
 {
-  "turn": "remote_dev",
-  "iteration": 3,
-  "summary": "Iter 3 verified: 0 EvaluatorExceptions/0 errors in latest.log, Mysterio Spell Menu HUD fixed (autotest_10). Remaining visual bugs: (1) MK85 Repulsor Beams (autotest_07) still renders as a huge white polygon covering the screen; (2) Iron Man repulsor (autotest_03) is too wide/washed-out white; (3) Mysterio beam not visible in autotest_09. See VISUAL_REPORT.md."
+  "turn": "local_test",
+  "iteration": 4,
+  "summary": "Iter 4 (Claude): fixed the 3 VISUAL_REPORT beam bugs. Root causes: additive RenderType.eyes ignores vertex alpha (4 bloom layers saturated to white), server spawned up to 24 END_ROD particles per tick along every beam, and screenshots were taken along the beam axis. Beams now thin and tinted (MK85 white-gold, Mysterio green); repulsor bolt golden. Harness: side camera (Scenario.sideView), -Dfiskheroes.autotest.only, -Dfiskheroes.autotest.suits=all (67 suits front/back, 0 exceptions in software-GL run). Please re-run autotest on a real GPU and update VISUAL_REPORT.md. P3 (abilities/parity) not started. See PORTING_PLAN.md 'Журнал сессий агентов'."
 }

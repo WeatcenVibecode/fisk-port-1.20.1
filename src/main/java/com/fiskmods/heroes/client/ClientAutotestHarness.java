@@ -55,7 +55,8 @@ import java.util.function.BiConsumer;
 @Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientAutotestHarness {
     private static final Logger LOGGER = LoggerFactory.getLogger("FiskHeroes-Autotest");
-    private static final int MAX_TOTAL_TICKS = 2400;
+    private static final int BASE_MAX_TOTAL_TICKS = 2400;
+    private static int maxTotalTicks = BASE_MAX_TOTAL_TICKS;
 
     private enum Phase {
         IDLE,
@@ -135,7 +136,7 @@ public final class ClientAutotestHarness {
         totalTicks++;
         phaseTicks++;
 
-        if (totalTicks > MAX_TOTAL_TICKS) {
+        if (totalTicks > maxTotalTicks) {
             LOGGER.warn("[FiskHeroes-Autotest] Safety timeout reached after {} ticks. Writing summary and shutting down.", totalTicks);
             writeSummary(mc, "TIMEOUT");
             phase = Phase.DONE;
@@ -160,6 +161,8 @@ public final class ClientAutotestHarness {
                 }
                 if (mc.getOverlay() == null && mc.screen instanceof TitleScreen && phaseTicks >= 20) {
                     scenarios = buildScenarios();
+                    // Safety timeout scales with the number of scenarios (e.g. a 67-suit sweep is ~130 shots).
+                    maxTotalTicks = Math.max(BASE_MAX_TOTAL_TICKS, 1500 + scenarios.size() * 45);
                     scenarioIndex = 0;
                     scenarioArmed = false;
                     capturedFiles.clear();
@@ -470,6 +473,13 @@ public final class ClientAutotestHarness {
 
     private static List<Scenario> buildAllScenarios() {
         List<String> customSuits = parseSuitList(System.getProperty("fiskheroes.autotest.suits", ""));
+        if (customSuits.size() == 1 && "all".equalsIgnoreCase(customSuits.get(0))) {
+            // -Dfiskheroes.autotest.suits=all : front + back shot of every registered hero (P3 sweep).
+            customSuits = new ArrayList<>();
+            for (Hero h : HeroRegistry.getAll()) {
+                customSuits.add(h.getId().toString());
+            }
+        }
         if (!customSuits.isEmpty()) {
             List<Scenario> list = new ArrayList<>();
             int idx = 1;
