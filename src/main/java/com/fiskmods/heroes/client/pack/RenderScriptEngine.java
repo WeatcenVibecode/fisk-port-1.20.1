@@ -1,0 +1,242 @@
+package com.fiskmods.heroes.client.pack;
+
+import net.minecraft.resources.ResourceLocation;
+import org.mozilla.javascript.BaseFunction;
+import org.mozilla.javascript.Context;
+import org.mozilla.javascript.Function;
+import org.mozilla.javascript.NativeJavaObject;
+import org.mozilla.javascript.Scriptable;
+import org.mozilla.javascript.ScriptableObject;
+import org.mozilla.javascript.WrapFactory;
+
+import javax.annotation.Nullable;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Rhino JavaScript engine that compiles FiskHeroes {@code renderers/heroes/*.js} scripts,
+ * resolving {@code extend(...)}, {@code implement(...)}, {@code loadTextures(...)}, and {@code $SUIT_NAME}.
+ */
+public class RenderScriptEngine {
+
+    @FunctionalInterface
+    public interface ScriptSourceResolver {
+        @Nullable
+        String resolve(String resourcePath) throws IOException;
+    }
+
+    private final ScriptSourceResolver resolver;
+
+    public RenderScriptEngine(ScriptSourceResolver resolver) {
+        this.resolver = resolver;
+    }
+
+    public static Context enterContext() {
+        Context cx = Context.enter();
+        cx.setLanguageVersion(Context.VERSION_ES6);
+        cx.setOptimizationLevel(-1);
+        cx.setWrapFactory(new RenderWrapFactory());
+        return cx;
+    }
+
+    private static final class RenderWrapFactory extends WrapFactory {
+        RenderWrapFactory() {
+            setJavaPrimitiveWrap(false);
+        }
+
+        @Override
+        public Scriptable wrapAsJavaObject(Context cx, Scriptable scope, Object javaObject, Class<?> staticType) {
+            if (javaObject instanceof RenderScriptObjects.RenderEffect effect) {
+                return new NativeJavaObject(scope, effect, staticType) {
+                    @Override
+                    public void put(String name, Scriptable start, Object value) {
+                        if ("texture".equals(name) && value instanceof String s) {
+                            effect.texture.set(s);
+                            return;
+                        }
+                        super.put(name, start, value);
+                    }
+                };
+            }
+            return super.wrapAsJavaObject(cx, scope, javaObject, staticType);
+        }
+    }
+
+    public HeroRenderer loadRenderer(ResourceLocation id, String scriptSource) {
+        Context cx = enterContext();
+        try {
+            ScriptableObject baseScope = cx.initSafeStandardObjects();
+            List<ScriptableObject> chain = new ArrayList<>();
+            Map<String, String> mergedTextures = new LinkedHashMap<>();
+
+            ScriptableObject leafScope = evaluateRecursive(cx, baseScope, id, scriptSource, mergedTextures, chain, 0);
+
+            // Snapshot original lifecycle functions in each parent and route unqualified ancestor calls
+            // (e.g. hero_basic.init calling initEffects / initAnimations) to the leaf's final override.
+            Object leafInitEffects = ScriptableObject.getProperty(leafScope, "initEffects");
+            Object leafInitAnimations = ScriptableObject.getProperty(leafScope, "initAnimations");
+            for (int i = 0; i < chain.size() - 1; i++) {
+                ScriptableObject ancestor = chain.get(i);
+                if (leafInitEffects instanceof Function) {
+                    ancestor.put("initEffects", ancestor, leafInitEffects);
+                }
+                if (leafInitAnimations instanceof Function) {
+                    ancestor.put("initAnimations", ancestor, leafInitAnimations);
+                }
+            }
+
+            HeroRenderer.Builder builder = new HeroRenderer.Builder(id, leafScope);
+            builder.mergeTextures(mergedTextures);
+
+            Object initObj = ScriptableObject.getProperty(leafScope, "init");
+            if (initObj instanceof Function initFn) {
+                initFn.call(cx, leafScope, leafScope, new Object[]{Context.javaToJS(builder, leafScope)});
+            }
+
+            Object renderObj = ScriptableObject.getProperty(leafScope, "render");
+            Function renderFn = renderObj instanceof Function f ? f : null;
+            return builder.build(renderFn);
+        } finally {
+            Context.exit();
+        }
+    }
+
+    /**
+     * Evaluates an external utility module ({@code renderers/heroes/external/*.js}) in isolation
+     * to verify syntax and runtime validity.
+     */
+    public Scriptable loadExternalModule(ResourceLocation id, String scriptSource) {
+        Context cx = enterContext();
+        try {
+            ScriptableObject root = cx.initSafeStandardObjects();
+            injectGlobals(root, id, new LinkedHashMap<>(), new ArrayList<>(), 0);
+            cx.evaluateString(root, scriptSource, id + ".js", 1, null);
+            return root;
+        } finally {
+            Context.exit();
+        }
+    }
+
+    private ScriptableObject evaluateRecursive(
+            Context cx,
+            ScriptableObject baseScope,
+            ResourceLocation id,
+            String scriptSource,
+            Map<String, String> mergedTextures,
+            List<ScriptableObject> chain,
+            int depth
+    ) {
+        if (depth > 12) {
+            throw new IllegalStateException("Renderer extend() recursion exceeded depth 12 at " + id);
+        }
+
+        ScriptableObject scope = (ScriptableObject) cx.newObject(baseScope);
+        scope.setPrototype(baseScope);
+        scope.setParentScope(null);
+
+        injectGlobals(scope, id, mergedTextures, chain, depth);
+        cx.evaluateString(scope, scriptSource, id + ".js", 1, null);
+        chain.add(scope);
+        return scope;
+    }
+
+    private void injectGlobals(
+            ScriptableObject scope,
+            ResourceLocation suitId,
+            Map<String, String> mergedTextures,
+            List<ScriptableObject> chain,
+            int depth
+    ) {
+        ScriptableObject.putProperty(scope, "$SUIT_NAME", suitId.toString());
+
+        ScriptableObject.putProperty(scope, "extend", new BaseFunction() {
+            @Override
+            public Object call(Context callCx, Scriptable s, Scriptable thisObj, Object[] args) {
+                if (args.length < 1 || args[0] == null) {
+                    throw Context.reportRuntimeError("extend() requires a renderer id");
+                }
+                String parentRaw = Context.toString(args[0]);
+                ResourceLocation parentId = parseLocation(parentRaw);
+                String path = resolveRendererPath(parentId);
+                try {
+                    String parentSrc = resolver.resolve(path);
+                    if (parentSrc == null) {
+                        throw Context.reportRuntimeError("Parent renderer not found: " + path + " (from " + parentRaw + ")");
+                    }
+                    ScriptableObject parentScope = evaluateRecursive(callCx, (ScriptableObject) scope.getPrototype(), parentId, parentSrc, mergedTextures, chain, depth + 1);
+                    Scriptable parentView = snapshotLifecycle(callCx, parentScope);
+                    scope.setPrototype(parentScope);
+                    ScriptableObject.putProperty(scope, "parent", parentView);
+                    return parentView;
+                } catch (IOException e) {
+                    throw Context.reportRuntimeError("Failed reading parent renderer " + path + ": " + e.getMessage());
+                }
+            }
+        });
+
+        ScriptableObject.putProperty(scope, "implement", new BaseFunction() {
+            @Override
+            public Object call(Context callCx, Scriptable s, Scriptable thisObj, Object[] args) {
+                if (args.length < 1 || args[0] == null) {
+                    throw Context.reportRuntimeError("implement() requires a module id");
+                }
+                String modRaw = Context.toString(args[0]);
+                ResourceLocation modId = parseLocation(modRaw);
+                String path = resolveRendererPath(modId);
+                try {
+                    String extSrc = resolver.resolve(path);
+                    if (extSrc == null) {
+                        throw Context.reportRuntimeError("External renderer module not found: " + path + " (from " + modRaw + ")");
+                    }
+                    Scriptable extScope = callCx.newObject(scope);
+                    extScope.setPrototype(scope);
+                    extScope.setParentScope(null);
+                    callCx.evaluateString(extScope, extSrc, path, 1, null);
+                    return extScope;
+                } catch (IOException e) {
+                    throw Context.reportRuntimeError("Failed reading external renderer module " + path + ": " + e.getMessage());
+                }
+            }
+        });
+
+        ScriptableObject.putProperty(scope, "loadTextures", new BaseFunction() {
+            @Override
+            public Object call(Context callCx, Scriptable s, Scriptable thisObj, Object[] args) {
+                if (args.length >= 1 && args[0] instanceof Map<?, ?> map) {
+                    for (Map.Entry<?, ?> entry : map.entrySet()) {
+                        if (entry.getKey() != null && entry.getValue() != null) {
+                            mergedTextures.put(Context.toString(entry.getKey()), Context.toString(entry.getValue()));
+                        }
+                    }
+                }
+                return null;
+            }
+        });
+    }
+
+    private static Scriptable snapshotLifecycle(Context cx, ScriptableObject parentScope) {
+        Scriptable view = cx.newObject(parentScope);
+        for (String fnName : new String[]{"init", "initEffects", "initAnimations", "render", "addAnimation", "addAnimationWithData"}) {
+            Object val = ScriptableObject.getProperty(parentScope, fnName);
+            if (val != Scriptable.NOT_FOUND) {
+                view.put(fnName, view, val);
+            }
+        }
+        return view;
+    }
+
+    private static ResourceLocation parseLocation(String raw) {
+        return raw.contains(":") ? new ResourceLocation(raw) : new ResourceLocation("fiskheroes", raw);
+    }
+
+    private static String resolveRendererPath(ResourceLocation rl) {
+        String path = rl.getPath();
+        if (!path.endsWith(".js")) {
+            path = path + ".js";
+        }
+        return "assets/" + rl.getNamespace() + "/renderers/heroes/" + path;
+    }
+}
