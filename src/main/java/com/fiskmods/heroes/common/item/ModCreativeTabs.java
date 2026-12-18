@@ -1,6 +1,8 @@
 package com.fiskmods.heroes.common.item;
 
+import com.fiskmods.fisktag.SideModulesBootstrap;
 import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.block.BlocksItemsModule;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroRegistry;
 import net.minecraft.core.registries.Registries;
@@ -8,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -31,6 +34,12 @@ public final class ModCreativeTabs {
                             for (EquipmentSlot slot : hero.getRequiredSlots()) {
                                 output.accept(SuperheroArmorItem.createSuitPiece(hero, slot));
                             }
+                        }
+                        for (Item item : BlocksItemsModule.getAllItems()) {
+                            output.accept(item);
+                        }
+                        for (Item item : SideModulesBootstrap.getAllItems()) {
+                            output.accept(item);
                         }
                     })
                     .build()

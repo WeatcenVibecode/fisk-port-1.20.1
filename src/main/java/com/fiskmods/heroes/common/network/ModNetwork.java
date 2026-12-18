@@ -1,6 +1,7 @@
 package com.fiskmods.heroes.common.network;
 
 import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.block.BlocksItemsModule;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +33,8 @@ public final class ModNetwork {
         CHANNEL.registerMessage(packetId++, HeroKeyBindPacket.class,
                 HeroKeyBindPacket::encode, HeroKeyBindPacket::decode, HeroKeyBindPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
+        BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object packet) {

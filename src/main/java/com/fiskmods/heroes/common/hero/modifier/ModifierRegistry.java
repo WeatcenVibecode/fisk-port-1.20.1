@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.common.hero.modifier;
 
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatModifiers;
+import com.fiskmods.heroes.common.hero.modifier.movement.MovementModifiers;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Collection;
@@ -31,6 +33,8 @@ public final class ModifierRegistry {
         register(new InvisibilityModifier());
         register(new TransformationModifier());
         register(new CooldownModifier());
+        MovementModifiers.registerAll();
+        CombatModifiers.registerAll();
     }
 
     private ModifierRegistry() {}
