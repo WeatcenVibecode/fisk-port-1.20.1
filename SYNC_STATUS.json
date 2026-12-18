@@ -1,5 +1,5 @@
 {
-  "turn": "local_test",
+  "turn": "remote_dev",
   "iteration": 1,
-  "summary": "Iteration 1 (P0.1-P0.6): added minecraftLibrary rhino:1.7.15 for runClient; fixed Iron Man opening_mask & mk46_helmet STITCH + RenderScriptEngine override dispatch; fixed MK50/MK85 AIM/canAim, MASK_TOGGLE guard, detransform flight reset, ZYX rotations & cannon lines; fixed SentryRenderer/SentryEntity to render full Iron Man armor over empty_armor.png; changed Iron Man repulsor bolts to golden elongated laser (0xFFC462); fixed Mysterio AIM+EnergyProjection + 3D beams, Spell Menu HUD/WASD (B+WASD) & 16px double-sided glowing cape. Test on PC: ./gradlew runClient -> Iron Man mask/repulsor/Sentry Mode, MK50, MK85, Mysterio abilities & cape."
+  "summary": "Iter 1 verified: test build + runClient (P0.1 Rhino) launch with 0 errors/0 MissingTextureException; JAR copied to shared folder. P0.2-P0.6 need in-world visual check: please add -Dfiskheroes.autotest=true screenshot harness (run/screenshots/) + continue Priority 1."
 }
