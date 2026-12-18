@@ -1,0 +1,14 @@
+{aim} = curve {data_0}
+
+{rightArm_rotX} @ {aim} ->  - 89.95' + ( {pitch} * (pi/180) ) 
+{rightArm_rotY} @ {aim} -'>  ({yaw} * (pi/180))
+{rightArm_rotZ} @ {aim} ->  0
+
+{leftArm_rotX} @ {aim} ->   - 80'  + ( {pitch} * (pi/180)*1.1 ) 
+{leftArm_rotY} @ {aim} -'>  (clamp({yaw} * (pi/170),-80',80')+30' ) * (1 - abs(clamp(({pitch}')^2,-1, 1)))
+{leftArm_rotZ} @ {aim} ->    clamp({pitch}',-40' ,40')
+
+{rightArm_posX} @ {aim} ->  abs(clamp({yaw} * (pi/180)*4, 0, 2))+1                  -4
+{leftArm_posX} @ {aim} ->  (clamp(-{yaw} * (pi/180)*4, -2, 0)-2  ) * (1 - abs(clamp(({pitch}')^2,-1, 1)))                 +4 
+{rightArm_posZ} @ {aim} ->  clamp({yaw} * (pi/180)*4, 0, 4)
+{leftArm_posZ} @ {aim} ->  -abs(clamp(-{yaw} * (pi/180)*4, -3, -2)) + (clamp(-{pitch}'*2,0, 2))

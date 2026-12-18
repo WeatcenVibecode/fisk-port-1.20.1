@@ -1,0 +1,4 @@
+; data = weapon_animation_spin_timer
+{x} = {data} % 1
+{y} = if({x} == 0 || {x} == 1, {x}, 5.9^(-2.25{x}) * sin(2pi(2.25{x} - 0.75) / 3) + 1)
+{rotatingboi_rotX} -= 90'({data} - {x} + {y})

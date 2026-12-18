@@ -1,0 +1,9 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.railgun.start.loop",
+  "condition": "entity.getHeldItem().name() == 'fisktag:weapon' && entity.getData('fiskheroes:recoil') < 1 && entity.as('PLAYER').isUsingItem()",
+  "volume": "Math.min((Math.min(entity.getData('fiskheroes:weapon_animation_timer'), 1) * 2), 1)",
+  "pitch": "(Math.min(entity.getData('fiskheroes:weapon_animation_timer'), 1) * 1.1) - (Math.random() * 0.05)",
+  "loop": true,
+  "fadeOut": 10
+}

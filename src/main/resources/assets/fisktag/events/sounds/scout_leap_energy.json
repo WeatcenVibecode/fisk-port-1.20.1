@@ -1,0 +1,8 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:class.scout.leap.energy",
+  "condition": "!entity.isOnGround()",
+  "pitch": "1.1 - Math.random() * 0.3",
+  "fadeIn": 5,
+  "fadeOut": 10
+}

@@ -1,0 +1,19 @@
+; data_0 = aiming_timer
+; data_1 = weapon_animation_timer
+
+{bone14_rotZ} += 30'(1 - curve({data_0}))
+
+{x} = 2.70158{data_1}^3 - 1.70158{data_1}^2
+{bone9_rotX} -= 40'{x}
+{bone10_rotX} -= 40'{x}
+{bone11_rotX} -= 40'{x}
+
+{data_1} = curve {data_1}
+{bone4_posZ} += 6{data_1}
+{bone5_posZ} += 6{data_1}
+{bone7_posZ} += 6{data_1}
+{bone4_rotZ} -= 360'{data_1}
+{bone5_rotZ} -= 360'{data_1}
+{bone7_rotZ} -= 360'{data_1}
+
+{bone6_rotZ} += 360'{data_1}

@@ -1,0 +1,10 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.teslagun.start.loop",
+  "condition": "entity.getHeldItem().name() == 'fisktag:weapon' && entity.getData('fiskheroes:recoil') < 1 && (entity.as('PLAYER').isUsingItem() || entity.getData('fiskheroes:weapon_animation_timer') == 1)",
+  "volume": 0.5,
+  "pitch": "1.0 - Math.random() * 0.1",
+  "loop": true,
+  "fadeIn": 12,
+  "fadeOut": 5
+}

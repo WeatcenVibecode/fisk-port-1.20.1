@@ -1,0 +1,11 @@
+{
+  "name": "class.fisktag.infantry.name",
+  "modifiers": {
+    "fiskheroes:damage_immunity": {
+      "damageType": "SHARP",
+      "soundEvents": {
+        "APPLY": "fiskheroes:mk85_shield_deflect"
+      }
+    }
+  }
+}

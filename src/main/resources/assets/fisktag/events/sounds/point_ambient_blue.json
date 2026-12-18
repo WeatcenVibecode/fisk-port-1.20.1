@@ -1,0 +1,6 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:point.ambient.loop.blue",
+  "override": "fisktag:funcs/point_ambient",
+  "loop": true
+}

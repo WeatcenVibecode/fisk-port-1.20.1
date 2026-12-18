@@ -1,0 +1,8 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:point.capture",
+  "condition": {
+    "continue": "entity.as('PLAYER').isInControlPoint()"
+  },
+  "fadeOut": 5
+}

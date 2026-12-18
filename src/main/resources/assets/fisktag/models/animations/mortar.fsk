@@ -1,0 +1,2 @@
+; data = weapon_animation_spin_timer
+{bone3_rotZ} -= 45'{data}

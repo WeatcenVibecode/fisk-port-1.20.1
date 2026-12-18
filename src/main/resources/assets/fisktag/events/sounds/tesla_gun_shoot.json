@@ -1,0 +1,5 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.teslagun.shoot",
+  "pitch": "1.15 - Math.random() * 0.3"
+}

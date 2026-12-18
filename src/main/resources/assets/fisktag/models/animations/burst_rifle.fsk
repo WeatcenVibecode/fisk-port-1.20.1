@@ -1,0 +1,2 @@
+; data = weapon_animation_spin_timer
+{lever_posZ} -= 5abs sin(pi{data})

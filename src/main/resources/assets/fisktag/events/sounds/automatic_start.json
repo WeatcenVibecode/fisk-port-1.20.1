@@ -1,0 +1,8 @@
+{
+  "parent": "fiskheroes:sound_base",
+  "sound": "fisktag:weapon.automatic.start",
+  "condition": "entity.getHeldItem().name() == 'fisktag:weapon' && entity.as('PLAYER').isUsingItem()",
+  "volume": 0.8,
+  "pitch": "1.2 - Math.random() * 0.2",
+  "fadeOut": 10
+}
