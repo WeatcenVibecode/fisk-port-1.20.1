@@ -11,10 +11,12 @@ import com.fiskmods.heroes.common.hero.KeyBindDef;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
 import com.fiskmods.heroes.common.hero.modifier.ModifierRegistry;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 public class HeroKeyBindPacket {
@@ -59,8 +61,14 @@ public class HeroKeyBindPacket {
                 switch (pkt.action) {
                     case MASK_TOGGLE -> {
                         if (pkt.pressed) {
-                            boolean open = !data.getBoolean("fiskheroes:mask_open");
-                            data.set("fiskheroes:mask_open", open, true);
+                            boolean allowed = hero.getHasProperty() != null && hero.getHasProperty().test(proxy, "MASK_TOGGLE");
+                            if (allowed) {
+                                boolean open = !data.getBoolean("fiskheroes:mask_open");
+                                data.set("fiskheroes:mask_open", open, true);
+                                CombatHelper.playSound(player,
+                                        hero.getSoundEvents().get(open ? "MASK_OPEN" : "MASK_CLOSE") instanceof String s ? s : null,
+                                        0.85f, 1.0f);
+                            }
                         }
                     }
                     case EQUIP_ITEM -> {
@@ -90,19 +98,43 @@ public class HeroKeyBindPacket {
                         }
                     }
                     case ABILITY_SLOT -> {
+                        // Snapshot active modifiers before processing slot keybinds so dual-keybind slots (e.g. MK85 BLADE + SHIELD) both dispatch cleanly
+                        List<ModifierEntry> activeModifiers = HeroHelper.getActiveModifiers(hero, proxy);
+                        boolean anyAimDef = false;
+
                         for (KeyBindDef def : hero.getKeyBinds()) {
-                            if (def.slot() == pkt.value && hero.isKeyBindEnabled(proxy, def.id())) {
-                                // Check JS func_* action first
-                                Hero.KeyBindAction jsAction = hero.getKeyBindActions().get(def.id());
-                                if (jsAction != null && pkt.pressed) {
-                                    jsAction.onPress(proxy, new HeroDataManagerProxy());
-                                }
-                                // Dispatch to active modifiers
-                                for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
-                                    IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
-                                    mod.onKeyBind(player, hero, entry, data, def.id(), pkt.pressed);
+                            if (def.slot() != pkt.value) continue;
+                            boolean enabled = hero.isKeyBindEnabled(proxy, def.id());
+                            // Always deliver key release so hold abilities (AIM, SHIELD, CHARGED_BEAM, ENERGY_PROJECTION, SPELL_MENU) cannot get stuck
+                            if (!enabled && pkt.pressed) continue;
+
+                            if ("AIM".equals(def.id())) {
+                                anyAimDef = true;
+                                if (pkt.pressed) {
+                                    boolean canAim = true;
+                                    if (hero.getSuppliedFunctions().containsKey("canAim")) {
+                                        canAim = !Boolean.FALSE.equals(hero.getSuppliedFunctions().get("canAim").invoke(proxy));
+                                    }
+                                    if (!canAim) continue;
+                                    data.set("fiskheroes:aiming", true, true);
+                                    playHeroSound(player, hero, "AIM_START");
                                 }
                             }
+
+                            Hero.KeyBindAction jsAction = hero.getKeyBindActions().get(def.id());
+                            if (jsAction != null && pkt.pressed) {
+                                jsAction.onPress(proxy, new HeroDataManagerProxy());
+                            }
+
+                            for (ModifierEntry entry : activeModifiers) {
+                                IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
+                                mod.onKeyBind(player, hero, entry, data, def.id(), pkt.pressed);
+                            }
+                        }
+
+                        if (!pkt.pressed && anyAimDef && data.getBoolean("fiskheroes:aiming")) {
+                            data.set("fiskheroes:aiming", false, true);
+                            playHeroSound(player, hero, "AIM_STOP");
                         }
                     }
                 }
@@ -113,5 +145,17 @@ public class HeroKeyBindPacket {
             });
         });
         ctx.setPacketHandled(true);
+    }
+
+    private static void playHeroSound(ServerPlayer player, Hero hero, String key) {
+        Object val = hero.getSoundEvents().get(key);
+        if (val instanceof String s) {
+            CombatHelper.playSound(player, s, 0.85f, 1.0f);
+        } else if (val instanceof List<?> list && !list.isEmpty()) {
+            Object first = list.get(0);
+            if (first instanceof String s) {
+                CombatHelper.playSound(player, s, 0.85f, 1.0f);
+            }
+        }
     }
 }

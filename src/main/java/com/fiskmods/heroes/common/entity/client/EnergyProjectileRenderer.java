@@ -13,8 +13,8 @@ import net.minecraft.util.Mth;
 import javax.annotation.Nonnull;
 
 /**
- * 1.20.1 client renderer for {@link EnergyProjectileEntity} rendering a glowing
- * inner white core and tinted outer energy shell.
+ * 1.20.1 client renderer for {@link EnergyProjectileEntity}, rendering elongated glowing
+ * laser bolts for repulsors/beams/bolts and glowing energy cores for fireballs/icicles/blasts.
  */
 public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEntity> {
     public EnergyProjectileRenderer(EntityRendererProvider.Context context) {
@@ -35,14 +35,29 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
         poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
 
-        float length = (entity.getKind() == EnergyProjectileEntity.Kind.BEAM
-                || entity.getKind() == EnergyProjectileEntity.Kind.BOLT) ? 0.45f * scale : 0.22f * scale;
-        float radius = 0.14f * scale;
+        EnergyProjectileEntity.Kind kind = entity.getKind();
+        if (kind == EnergyProjectileEntity.Kind.REPULSOR
+                || kind == EnergyProjectileEntity.Kind.BEAM
+                || kind == EnergyProjectileEntity.Kind.BOLT) {
+            float halfLen = (kind == EnergyProjectileEntity.Kind.REPULSOR ? 0.85f : 0.65f) * scale;
+            float coreRad = 0.032f * scale;
+            float midRad = 0.068f * scale;
+            float outerRad = 0.115f * scale;
 
-        RendererHelper.drawColoredBox(poseStack, buffer, length * 0.65f, radius * 0.65f, radius * 0.65f,
-                0xFFFFFF, 245, LightTexture.FULL_BRIGHT);
-        RendererHelper.drawColoredBox(poseStack, buffer, length, radius, radius,
-                entity.getColor(), 170, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawColoredBox(poseStack, buffer, halfLen, coreRad, coreRad,
+                    0xFFFFFF, 255, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawColoredBox(poseStack, buffer, halfLen * 1.05f, midRad, midRad,
+                    entity.getColor(), 195, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawColoredBox(poseStack, buffer, halfLen * 1.12f, outerRad, outerRad,
+                    entity.getColor(), 85, LightTexture.FULL_BRIGHT);
+        } else {
+            float length = 0.22f * scale;
+            float radius = 0.14f * scale;
+            RendererHelper.drawColoredBox(poseStack, buffer, length * 0.65f, radius * 0.65f, radius * 0.65f,
+                    0xFFFFFF, 245, LightTexture.FULL_BRIGHT);
+            RendererHelper.drawColoredBox(poseStack, buffer, length, radius, radius,
+                    entity.getColor(), 170, LightTexture.FULL_BRIGHT);
+        }
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);

@@ -126,13 +126,15 @@ public final class MeshDefinition {
 
             int cols = Math.min(32, Math.max(1, res.width));
             int rows = Math.min(32, Math.max(1, res.length));
+            double halfWidthMeters = baseWidth / 32.0;
+            double lengthMeters = baseLength / 16.0;
             MeshVertex[][] grid = new MeshVertex[rows + 1][cols + 1];
 
             for (int r = 0; r <= rows; r++) {
                 double y = (double) r / rows;
                 for (int c = 0; c <= cols; c++) {
                     double x = ((double) c / cols) * 2.0 - 1.0; // [-1, 1] across cape width
-                    MeshVertex v = new MeshVertex(x * baseWidth, y * baseLength, 0.0);
+                    MeshVertex v = new MeshVertex(x * halfWidthMeters, y * lengthMeters, 0.0);
                     Object jsVert = null;
                     for (CompiledLayer layer : compiledLayers) {
                         if (layer.evaluate() != null) {
@@ -140,7 +142,7 @@ public final class MeshDefinition {
                                 jsVert = Context.javaToJS(v, layer.scope());
                             }
                             layer.evaluate().call(cx, layer.scope(), layer.scope(), new Object[]{
-                                    jsVert, x, y, baseWidth, baseLength
+                                    jsVert, x, y, halfWidthMeters, lengthMeters
                             });
                         }
                     }

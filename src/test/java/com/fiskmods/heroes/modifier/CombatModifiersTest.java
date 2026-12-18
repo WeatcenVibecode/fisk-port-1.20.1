@@ -48,7 +48,7 @@ class CombatModifiersTest {
     }
 
     private static ModifierEntry findModifier(String powerId, String modifierId) {
-        Power power = PowerRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", powerId));
+        Power power = PowerRegistry.get(new ResourceLocation("fiskheroes", powerId));
         assertNotNull(power, "Missing power: " + powerId);
         return power.getModifiers().stream()
                 .filter(m -> m.name().equals("fiskheroes:" + modifierId))
@@ -62,7 +62,7 @@ class CombatModifiersTest {
         assertEquals(31, CombatModifiers.all().size());
 
         for (String path : EXPECTED_IDS) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("fiskheroes", path);
+            ResourceLocation id = new ResourceLocation("fiskheroes", path);
             IHeroModifier modifier = ModifierRegistry.get(id);
             assertNotNull(modifier, "Missing modifier in registry: " + id);
             assertTrue(modifier.isImplemented(), "Modifier is still a StubModifier: " + id);
@@ -72,7 +72,7 @@ class CombatModifiersTest {
 
     @Test
     void chargedBeamChargeShootAndCooldownLifecycle() {
-        Hero mk85 = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "iron_man_mk85"));
+        Hero mk85 = HeroRegistry.get(new ResourceLocation("fiskheroes", "iron_man_mk85"));
         ModifierEntry entry = findModifier("mk85_nanites", "charged_beam");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -95,7 +95,7 @@ class CombatModifiersTest {
 
     @Test
     void beamTogglesAndTimersProgressSmoothly() {
-        Hero mmc = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "martian_manhunter_comics"));
+        Hero mmc = HeroRegistry.get(new ResourceLocation("fiskheroes", "martian_manhunter_comics"));
         ModifierEntry hvEntry = findModifier("martian_physiology_comics", "heat_vision");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -104,14 +104,14 @@ class CombatModifiersTest {
         CombatModifiers.HEAT_VISION.onKeyBind(null, mmc, hvEntry, data, "HEAT_VISION", true);
         assertFalse(data.getBoolean(HeatVisionModifier.KEY_ACTIVE));
 
-        Hero harbinger = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "harbinger"));
+        Hero harbinger = HeroRegistry.get(new ResourceLocation("fiskheroes", "harbinger"));
         ModifierEntry epEntry = findModifier("cosmic_empowerment", "energy_projection");
         CombatModifiers.ENERGY_PROJECTION.onKeyBind(null, harbinger, epEntry, data, "ENERGY_PROJECTION", true);
         assertTrue(data.getBoolean(EnergyProjectionModifier.KEY_ACTIVE));
         CombatModifiers.ENERGY_PROJECTION.onKeyBind(null, harbinger, epEntry, data, "ENERGY_PROJECTION", false);
         assertFalse(data.getBoolean(EnergyProjectionModifier.KEY_ACTIVE));
 
-        Hero canary = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "black_canary"));
+        Hero canary = HeroRegistry.get(new ResourceLocation("fiskheroes", "black_canary"));
         ModifierEntry swEntry = findModifier("canary_cry", "sonic_waves");
         CombatModifiers.SONIC_WAVES.onKeyBind(null, canary, swEntry, data, "SONIC_WAVES", true);
         assertTrue(data.getBoolean(SonicWavesModifier.KEY_ACTIVE));
@@ -121,7 +121,7 @@ class CombatModifiersTest {
 
     @Test
     void projectileBlastsEnforceCooldownsAndAimTimers() {
-        Hero mk50 = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "iron_man_mk50"));
+        Hero mk50 = HeroRegistry.get(new ResourceLocation("fiskheroes", "iron_man_mk50"));
         ModifierEntry boltEntry = findModifier("mk50_nanites", "energy_bolt");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -153,7 +153,7 @@ class CombatModifiersTest {
 
     @Test
     void shieldCoverageAbsorptionDisarmAndRegeneration() {
-        Hero strange = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "doctor_strange"));
+        Hero strange = HeroRegistry.get(new ResourceLocation("fiskheroes", "doctor_strange"));
         ModifierEntry shieldEntry = findModifier("eldritch_magic", "shield");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -190,7 +190,7 @@ class CombatModifiersTest {
 
     @Test
     void bladeChargedPunchAndCryoChargeTimers() {
-        Hero crossbones = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "crossbones"));
+        Hero crossbones = HeroRegistry.get(new ResourceLocation("fiskheroes", "crossbones"));
         ModifierEntry punchEntry = findModifier("charged_punch", "charged_punch");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -205,7 +205,7 @@ class CombatModifiersTest {
         assertFalse(data.getBoolean(ChargedPunchModifier.KEY_PUNCH_CHARGED));
 
         // Blade toggle & timer
-        Hero mk50 = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "iron_man_mk50"));
+        Hero mk50 = HeroRegistry.get(new ResourceLocation("fiskheroes", "iron_man_mk50"));
         ModifierEntry bladeEntry = findModifier("mk50_nanites", "blade");
         CombatModifiers.BLADE.onKeyBind(null, mk50, bladeEntry, data, "BLADE", true);
         assertTrue(data.getBoolean(BladeModifier.KEY_BLADE));
@@ -215,7 +215,7 @@ class CombatModifiersTest {
         assertEquals(1.0f, data.getFloat(BladeModifier.KEY_BLADE_TIMER), 1e-4f);
 
         // Cryo charge
-        Hero frost = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "killer_frost"));
+        Hero frost = HeroRegistry.get(new ResourceLocation("fiskheroes", "killer_frost"));
         ModifierEntry cryoEntry = findModifier("cryogenic_physiology", "cryo_charge");
         CombatModifiers.CRYO_CHARGE.onKeyBind(null, frost, cryoEntry, data, "CHARGE_ICE", true);
         for (int i = 0; i < 20; i++) {
@@ -226,7 +226,7 @@ class CombatModifiersTest {
 
     @Test
     void archeryAndUtilityBeltEquipmentCycleAndRecharge() {
-        Hero arrow = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "arrow"));
+        Hero arrow = HeroRegistry.get(new ResourceLocation("fiskheroes", "arrow"));
         ModifierEntry archeryEntry = findModifier("archery", "archery");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -236,7 +236,7 @@ class CombatModifiersTest {
         assertEquals(1, data.getInt(ArcheryModifier.KEY_QUIVER_SLOT));
 
         // Batman DCEU utility belt cycling
-        Hero batman = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "batman_dceu"));
+        Hero batman = HeroRegistry.get(new ResourceLocation("fiskheroes", "batman_dceu"));
         ModifierEntry equipEntry = findModifier("batsuit", "equipment");
         List<String> keys = CombatModifiers.EQUIPMENT.getEquipmentKeys(equipEntry.getConfig());
         assertEquals(List.of("fiskheroes:batarang", "fiskheroes:freeze_grenade", "fiskheroes:smoke_pellet"), keys);
@@ -254,7 +254,7 @@ class CombatModifiersTest {
 
     @Test
     void shadowformShadowdomeAndGravityManipulation() {
-        Hero obsidian = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "obsidian"));
+        Hero obsidian = HeroRegistry.get(new ResourceLocation("fiskheroes", "obsidian"));
         ModifierEntry sfEntry = findModifier("umbrakinesis", "shadowform");
         ModifierEntry sdEntry = findModifier("umbrakinesis", "shadowdome");
         HeroDataImpl data = new HeroDataImpl();
@@ -272,7 +272,7 @@ class CombatModifiersTest {
         assertEquals(1200, data.getInt(ShadowDomeModifier.KEY_DURATION_TICKS));
 
         // Gravity manipulation clamping & cycling
-        Hero harbinger = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "harbinger"));
+        Hero harbinger = HeroRegistry.get(new ResourceLocation("fiskheroes", "harbinger"));
         ModifierEntry gravEntry = findModifier("cosmic_empowerment", "gravity_manipulation");
         CombatModifiers.GRAVITY_MANIPULATION.onKeyBind(null, harbinger, gravEntry, data, "GRAVITY_MANIPULATION", true);
         assertTrue(data.getBoolean(GravityManipulationModifier.KEY_ACTIVE));
@@ -285,7 +285,7 @@ class CombatModifiersTest {
 
     @Test
     void spellcastingSequenceMatchingAndCooldowns() {
-        Hero strange = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "doctor_strange"));
+        Hero strange = HeroRegistry.get(new ResourceLocation("fiskheroes", "doctor_strange"));
         ModifierEntry spellEntry = findModifier("eldritch_magic", "spellcasting");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -314,7 +314,7 @@ class CombatModifiersTest {
 
     @Test
     void sentryModeTentaclesShapeShiftingAndEntityHooks() {
-        Hero ironMan = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "iron_man"));
+        Hero ironMan = HeroRegistry.get(new ResourceLocation("fiskheroes", "iron_man"));
         ModifierEntry sentryEntry = findModifier("iron_man_armor", "sentry_mode");
         HeroDataImpl data = new HeroDataImpl();
 
@@ -335,7 +335,7 @@ class CombatModifiersTest {
         assertEquals(1.0f, data.getFloat(SentryModeModifier.KEY_TIMER), 1e-4f);
 
         // Tentacles deploy/timer
-        Hero ock = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "doctor_octopus"));
+        Hero ock = HeroRegistry.get(new ResourceLocation("fiskheroes", "doctor_octopus"));
         ModifierEntry tentacleEntry = findModifier("mechanical_smart_arms", "tentacles");
         CombatModifiers.TENTACLES.onKeyBind(null, ock, tentacleEntry, data, "TENTACLES", true);
         assertTrue(data.getBoolean(TentaclesModifier.KEY_TENTACLES));
@@ -366,7 +366,7 @@ class CombatModifiersTest {
 
     @Test
     void aoeCooldownsTelekinesisAndHookIntegrationWork() {
-        Hero geomancer = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "geomancer"));
+        Hero geomancer = HeroRegistry.get(new ResourceLocation("fiskheroes", "geomancer"));
         ModifierEntry eqEntry = findModifier("geokinesis", "earthquake");
         ModifierEntry smashEntry = findModifier("geokinesis", "ground_smash");
         HeroDataImpl data = new HeroDataImpl();
@@ -385,7 +385,7 @@ class CombatModifiersTest {
         assertFalse(data.getBoolean(EarthquakeModifier.KEY_ACTIVE));
 
         // Telekinesis grab_id initialization
-        Hero monitor = HeroRegistry.get(ResourceLocation.fromNamespaceAndPath("fiskheroes", "the_monitor"));
+        Hero monitor = HeroRegistry.get(new ResourceLocation("fiskheroes", "the_monitor"));
         ModifierEntry tkEntry = findModifier("cosmic_physiology", "telekinesis");
         CombatModifiers.TELEKINESIS.tick(null, monitor, tkEntry, data);
         assertEquals(-1, data.getInt(TelekinesisModifier.KEY_GRAB_ID));

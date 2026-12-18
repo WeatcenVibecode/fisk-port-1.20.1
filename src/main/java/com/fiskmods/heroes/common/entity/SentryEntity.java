@@ -1,13 +1,18 @@
 package com.fiskmods.heroes.common.entity;
 
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroRegistry;
+import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -22,18 +27,20 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Autonomous Iron Man armor sentry summon that guards its owner, tracks hostile mobs,
- * and fires repulsor blasts.
+ * renders the owner's Iron Man suit armor, and fires golden repulsor blasts.
  */
 public class SentryEntity extends PathfinderMob {
     public enum SentryBehaviorMode {
@@ -42,6 +49,13 @@ public class SentryEntity extends PathfinderMob {
         PATROL,
         RETURN_TO_OWNER
     }
+
+    private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{
+            EquipmentSlot.HEAD,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET
+    };
 
     private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER_UUID =
             SynchedEntityData.defineId(SentryEntity.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -65,6 +79,7 @@ public class SentryEntity extends PathfinderMob {
             this.moveTo(owner.getX(), owner.getY(), owner.getZ(), owner.getYRot(), owner.getXRot());
         }
         setHeroId(heroId);
+        equipHeroArmor(getHeroId());
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -80,7 +95,7 @@ public class SentryEntity extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(DATA_OWNER_UUID, Optional.empty());
-        this.entityData.define(DATA_HERO_ID, "fiskheroes:iron_man_mk50");
+        this.entityData.define(DATA_HERO_ID, "fiskheroes:iron_man");
         this.entityData.define(DATA_BEHAVIOR_MODE, SentryBehaviorMode.GUARD_OWNER.ordinal());
         this.entityData.define(DATA_PRIMARY_COLOR, 0xB91C1C);
         this.entityData.define(DATA_ACCENT_COLOR, 0xFACC15);
@@ -106,6 +121,30 @@ public class SentryEntity extends PathfinderMob {
                 target -> !isAlliedTo(target)));
     }
 
+    public void equipHeroArmor(@Nullable String heroId) {
+        if (this.level().isClientSide()) {
+            return;
+        }
+        String resolvedId = (heroId == null || heroId.isBlank()) ? "fiskheroes:iron_man" : heroId;
+        ResourceLocation rl = ResourceLocation.tryParse(resolvedId);
+        Hero hero = rl != null ? HeroRegistry.get(rl) : null;
+        if (hero == null) {
+            hero = HeroRegistry.get(new ResourceLocation("fiskheroes", "iron_man"));
+        }
+        if (hero == null) {
+            return;
+        }
+        List<EquipmentSlot> required = hero.getRequiredSlots();
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            if (required.contains(slot)) {
+                this.setItemSlot(slot, SuperheroArmorItem.createSuitPiece(hero, slot));
+            } else {
+                this.setItemSlot(slot, ItemStack.EMPTY);
+            }
+            this.setDropChance(slot, 0.0f);
+        }
+    }
+
     @Nullable
     public UUID getOwnerUuid() {
         return this.entityData.get(DATA_OWNER_UUID).orElse(null);
@@ -126,7 +165,11 @@ public class SentryEntity extends PathfinderMob {
     }
 
     public void setHeroId(@Nullable String heroId) {
-        this.entityData.set(DATA_HERO_ID, (heroId == null || heroId.isBlank()) ? "fiskheroes:iron_man_mk50" : heroId);
+        String resolved = (heroId == null || heroId.isBlank()) ? "fiskheroes:iron_man" : heroId;
+        this.entityData.set(DATA_HERO_ID, resolved);
+        if (!this.level().isClientSide()) {
+            equipHeroArmor(resolved);
+        }
     }
 
     public SentryBehaviorMode getBehaviorMode() {
@@ -191,7 +234,7 @@ public class SentryEntity extends PathfinderMob {
         Vec3 dir = aim.normalize();
         EnergyProjectileEntity bolt = new EnergyProjectileEntity(this.level(), this, EnergyProjectileEntity.Kind.REPULSOR);
         bolt.setPos(origin.x + dir.x * 0.5, origin.y + dir.y * 0.5, origin.z + dir.z * 0.5);
-        bolt.setColor(0x38BDF8);
+        bolt.setColor(EnergyProjectileEntity.Kind.REPULSOR.defaultColor);
         bolt.setDamage(9.0f);
         bolt.setDeltaMovement(dir.scale(1.65));
         this.level().addFreshEntity(bolt);
@@ -219,6 +262,8 @@ public class SentryEntity extends PathfinderMob {
         }
         if (tag.contains("HeroId")) {
             setHeroId(tag.getString("HeroId"));
+        } else {
+            equipHeroArmor(getHeroId());
         }
         if (tag.contains("BehaviorMode")) {
             try {

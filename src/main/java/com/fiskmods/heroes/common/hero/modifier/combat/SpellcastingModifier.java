@@ -159,8 +159,15 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                 AABB area = caster.getBoundingBox().inflate(range);
                 List<LivingEntity> targets = caster.level().getEntitiesOfClass(LivingEntity.class, area,
                         e -> e != caster && e.isAlive() && e.distanceToSqr(caster) <= range * range);
+                if (caster.level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, caster.getX(), caster.getY() + 1.0, caster.getZ(), 18, 1.2, 0.8, 1.2, 0.05);
+                }
                 for (LivingEntity target : targets) {
                     target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0));
+                    if (caster.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getEyeY(), target.getZ(), 10, 0.4, 0.4, 0.4, 0.02);
+                        sl.sendParticles(ParticleTypes.SMOKE, target.getX(), target.getEyeY(), target.getZ(), 8, 0.4, 0.4, 0.4, 0.02);
+                    }
                 }
             }
             case "fiskheroes:drones" -> {
@@ -169,17 +176,49 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                     double range = CombatHelper.getDouble(spellCfg, "range", 24.0);
                     AABB area = caster.getBoundingBox().inflate(range);
                     List<LivingEntity> targets = caster.level().getEntitiesOfClass(LivingEntity.class, area,
-                            e -> e != caster && e.isAlive());
-                    for (int i = 0; i < Math.min(quantity, targets.size()); i++) {
-                        LivingEntity t = targets.get(i);
-                        CombatHelper.applyDamageProfile(caster, t, profile, 1.5f, 1.0f,
-                                t.position().subtract(caster.position()), 0.0f);
+                            e -> e != caster && e.isAlive() && e.distanceToSqr(caster) <= range * range);
+                    Vec3 right = look.cross(new Vec3(0, 1, 0));
+                    if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+                    right = right.normalize();
+
+                    for (int i = 0; i < quantity; i++) {
+                        double side = (i % 2 == 0 ? -1.4 : 1.4) * (1 + i / 2);
+                        Vec3 droneOrigin = caster.getEyePosition().add(right.scale(side)).add(0, 0.8, 0);
+                        if (caster.level() instanceof ServerLevel sl) {
+                            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, droneOrigin.x, droneOrigin.y, droneOrigin.z, 6, 0.15, 0.15, 0.15, 0.01);
+                        }
+                        if (!targets.isEmpty()) {
+                            LivingEntity t = targets.get(i % targets.size());
+                            CombatHelper.spawnParticleLine(caster.level(), ParticleTypes.HAPPY_VILLAGER, droneOrigin, t.getEyePosition(), 12);
+                            CombatHelper.applyDamageProfile(caster, t, profile, 1.5f, 1.0f,
+                                    t.position().subtract(caster.position()), 0.0f);
+                        } else {
+                            Vec3 beamEnd = droneOrigin.add(look.scale(10.0));
+                            CombatHelper.spawnParticleLine(caster.level(), ParticleTypes.HAPPY_VILLAGER, droneOrigin, beamEnd, 10);
+                        }
                     }
                 }
             }
             case "fiskheroes:duplication" -> {
                 int quantity = Math.max(1, CombatHelper.getInt(spellCfg, "quantity", 5));
                 data.set(KEY_DUPLICATION_COUNT, quantity, false);
+                caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false));
+                caster.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, false));
+                for (net.minecraft.world.entity.Mob mob : caster.level().getEntitiesOfClass(
+                        net.minecraft.world.entity.Mob.class, caster.getBoundingBox().inflate(16.0))) {
+                    if (mob.getTarget() == caster) {
+                        mob.setTarget(null);
+                    }
+                }
+                if (caster.level() instanceof ServerLevel sl) {
+                    for (int i = 0; i < quantity; i++) {
+                        double ang = (2.0 * Math.PI * i) / quantity;
+                        double dx = caster.getX() + Math.cos(ang) * 2.5;
+                        double dz = caster.getZ() + Math.sin(ang) * 2.5;
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, dx, caster.getY() + 1.0, dz, 14, 0.25, 0.7, 0.25, 0.02);
+                        sl.sendParticles(ParticleTypes.CLOUD, dx, caster.getY() + 0.9, dz, 8, 0.25, 0.5, 0.25, 0.01);
+                    }
+                }
                 if (summon != null && spellRl != null) {
                     summon.handleSummon(caster, spellRl, "CAST", spellCfg, caster.position());
                 }

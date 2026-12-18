@@ -151,7 +151,7 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
             }
         }
 
-        // Render bound forcefields when full suit is active
+        // Render bound forcefields & active beams when full suit is active
         if (fullRenderer != null) {
             RenderScriptObjects.RenderProperty ff = fullRenderer.findProperty("fiskheroes:forcefield");
             if (ff != null && ff.isConditionMet(proxy) && ff.opacity > 0.01) {
@@ -160,6 +160,7 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                 BeamTrailRenderer.renderForceFieldSphere(poseStack, buffers, ff.color.rgb, (float) ff.opacity, (float) ff.scale, ff.shapeSlices, ff.shapeStacks);
                 poseStack.popPose();
             }
+            HeroEffectsRenderer.renderActiveBeams(poseStack, buffers, outerArmorModel, fullRenderer, entity, data, proxy, false, ageInTicks);
         }
     }
 

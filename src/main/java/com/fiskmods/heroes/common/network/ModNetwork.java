@@ -34,6 +34,10 @@ public final class ModNetwork {
                 HeroKeyBindPacket::encode, HeroKeyBindPacket::decode, HeroKeyBindPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
+        CHANNEL.registerMessage(packetId++, SpellCastPacket.class,
+                SpellCastPacket::encode, SpellCastPacket::decode, SpellCastPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

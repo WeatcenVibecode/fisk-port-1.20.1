@@ -20,7 +20,9 @@ public class RepulsorBlastModifier extends AbstractProjectileAbilityModifier {
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         tickCooldown(data);
-        updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
+        if (entity == null) {
+            updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
+        }
     }
 
     @Override

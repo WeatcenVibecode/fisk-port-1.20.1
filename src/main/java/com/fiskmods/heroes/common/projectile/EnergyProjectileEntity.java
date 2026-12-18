@@ -35,7 +35,7 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
         BEAM(0xFF3B30, 7.0f, 0.0f, 0.25f, 0.0f, 32.0f, 0, 0),
         BOLT(0x00D4FF, 10.5f, 1.8f, 0.4f, 0.0f, 48.0f, 0, 0),
         BLAST(0xA855F7, 10.5f, 2.5f, 0.8f, 0.0f, 48.0f, 0, 0),
-        REPULSOR(0x38BDF8, 12.0f, 0.5f, 1.0f, 0.0f, 48.0f, 0, 0),
+        REPULSOR(0xFFC462, 12.0f, 0.5f, 1.0f, 0.0f, 48.0f, 0, 0),
         FIREBALL(0xFF6B00, 6.0f, 2.5f, 0.5f, 0.01f, 40.0f, 4, 0),
         ICICLE(0x7DD3FC, 4.0f, 0.0f, 0.2f, 0.02f, 36.0f, 0, 80),
         SONIC_WAVE(0xC084FC, 7.0f, 3.0f, 1.1f, 0.0f, 24.0f, 0, 0),
@@ -247,7 +247,8 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
         switch (kind) {
             case FIREBALL -> this.level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
             case ICICLE -> this.level().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
-            case LIGHTNING, REPULSOR, BOLT -> this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, 0, 0);
+            case LIGHTNING, BOLT -> this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, 0, 0);
+            case REPULSOR -> this.level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
             case SONIC_WAVE -> this.level().addParticle(ParticleTypes.SONIC_BOOM, getX(), getY(), getZ(), 0, 0, 0);
             default -> this.level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
         }

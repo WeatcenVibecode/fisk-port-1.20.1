@@ -51,6 +51,9 @@ public final class ClientRenderModule {
         modBus.addListener(FiskShaders::onRegisterShaders);
         modBus.addListener(ClientRenderModule::onAddLayers);
         modBus.addListener(ClientRenderModule::onRegisterOverlays);
+        modBus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) ->
+                e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm ->
+                        DynamicTxTextureManager.clearCache()));
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(ClientRenderModule::onClientTick);
@@ -146,6 +149,17 @@ public final class ClientRenderModule {
                 renderer,
                 proxy,
                 "CHESTPLATE",
+                true,
+                mc.player.tickCount + event.getPartialTick()
+        );
+        HeroEffectsRenderer.renderActiveBeams(
+                event.getPoseStack(),
+                event.getMultiBufferSource(),
+                null,
+                renderer,
+                mc.player,
+                data,
+                proxy,
                 true,
                 mc.player.tickCount + event.getPartialTick()
         );

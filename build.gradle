@@ -71,6 +71,7 @@ dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     implementation 'org.mozilla:rhino:1.7.15'
+    minecraftLibrary 'org.mozilla:rhino:1.7.15'
     jarJar(group: 'org.mozilla', name: 'rhino', version: '[1.7.15,1.8)') {
         jarJar.pin(it, '1.7.15')
     }

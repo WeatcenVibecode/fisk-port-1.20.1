@@ -75,16 +75,26 @@ public class RenderScriptEngine {
             ScriptableObject leafScope = evaluateRecursive(cx, baseScope, id, scriptSource, mergedTextures, chain, 0);
 
             // Snapshot original lifecycle functions in each parent and route unqualified ancestor calls
-            // (e.g. hero_basic.init calling initEffects / initAnimations) to the leaf's final override.
-            Object leafInitEffects = ScriptableObject.getProperty(leafScope, "initEffects");
-            Object leafInitAnimations = ScriptableObject.getProperty(leafScope, "initAnimations");
-            for (int i = 0; i < chain.size() - 1; i++) {
-                ScriptableObject ancestor = chain.get(i);
-                if (leafInitEffects instanceof Function) {
-                    ancestor.put("initEffects", ancestor, leafInitEffects);
+            // (e.g. hero_basic.init calling initEffects/initAnimations, or iron_man_base calling hasFoldingHelmet)
+            // to the most-derived override on leafScope.
+            java.util.Set<String> fnNames = new java.util.LinkedHashSet<>();
+            for (ScriptableObject scope : chain) {
+                for (Object idObj : scope.getIds()) {
+                    if (idObj instanceof String key
+                            && !"parent".equals(key) && !"extend".equals(key)
+                            && !"implement".equals(key) && !"loadTextures".equals(key)
+                            && !"init".equals(key) && !"$SUIT_NAME".equals(key)) {
+                        fnNames.add(key);
+                    }
                 }
-                if (leafInitAnimations instanceof Function) {
-                    ancestor.put("initAnimations", ancestor, leafInitAnimations);
+            }
+            for (String fnName : fnNames) {
+                Object resolved = ScriptableObject.getProperty(leafScope, fnName);
+                if (resolved instanceof Function) {
+                    for (int i = 0; i < chain.size() - 1; i++) {
+                        ScriptableObject ancestor = chain.get(i);
+                        ancestor.put(fnName, ancestor, resolved);
+                    }
                 }
             }
 
@@ -219,10 +229,15 @@ public class RenderScriptEngine {
 
     private static Scriptable snapshotLifecycle(Context cx, ScriptableObject parentScope) {
         Scriptable view = cx.newObject(parentScope);
-        for (String fnName : new String[]{"init", "initEffects", "initAnimations", "render", "addAnimation", "addAnimationWithData"}) {
-            Object val = ScriptableObject.getProperty(parentScope, fnName);
-            if (val != Scriptable.NOT_FOUND) {
-                view.put(fnName, view, val);
+        for (Object idObj : parentScope.getIds()) {
+            if (idObj instanceof String key
+                    && !"parent".equals(key) && !"extend".equals(key)
+                    && !"implement".equals(key) && !"loadTextures".equals(key)
+                    && !"$SUIT_NAME".equals(key)) {
+                Object val = parentScope.get(key, parentScope);
+                if (val != Scriptable.NOT_FOUND) {
+                    view.put(key, view, val);
+                }
             }
         }
         return view;

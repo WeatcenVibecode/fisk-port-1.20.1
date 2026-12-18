@@ -3,10 +3,12 @@ package com.fiskmods.heroes.common.hero.modifier;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class TransformationModifier implements IHeroModifier {
     private static final ResourceLocation ID = new ResourceLocation("fiskheroes", "transformation");
@@ -28,11 +30,19 @@ public class TransformationModifier implements IHeroModifier {
         data.incrementData(timerData, time, active);
 
         if (!active) {
+            if (entity instanceof Player player && !player.isCreative() && !player.isSpectator()
+                    && (player.getAbilities().mayfly || player.getAbilities().flying)
+                    && data.getBoolean("fiskheroes:flying")) {
+                player.getAbilities().flying = false;
+                player.getAbilities().mayfly = false;
+                player.onUpdateAbilities();
+            }
             data.set("fiskheroes:shield", false, false);
             data.set("fiskheroes:shield_blocking", false, false);
             data.set("fiskheroes:blade", false, false);
             data.set("fiskheroes:aiming", false, false);
             data.set("fiskheroes:beam_charging", false, false);
+            data.set("fiskheroes:beam_shooting", false, false);
             data.set("fiskheroes:flying", false, false);
             data.set("fiskheroes:mask_open", false, false);
             data.incrementData("fiskheroes:shield_timer", 4, false);
@@ -59,5 +69,6 @@ public class TransformationModifier implements IHeroModifier {
         }
         boolean next = !data.getBoolean(toggleData);
         data.set(toggleData, next, true);
+        CombatHelper.playConfiguredSound(player, entry.getConfig(), next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
     }
 }

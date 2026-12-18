@@ -118,6 +118,10 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:blade", false, false);
                 data.set("fiskheroes:aiming", false, false);
                 data.set("fiskheroes:beam_charging", false, false);
+                data.set("fiskheroes:beam_shooting", false, false);
+                data.set("fiskheroes:energy_projection", false, false);
+                data.set("fiskheroes:heat_vision", false, false);
+                data.set("fiskheroes:spell_menu", false, false);
                 data.set("fiskheroes:mask_open", false, false);
                 data.set("fiskheroes:shield_timer", 0.0f, false);
                 data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
@@ -125,6 +129,7 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:aiming_timer", 0.0f, false);
                 data.set("fiskheroes:aimed_timer", 0.0f, false);
                 data.set("fiskheroes:beam_charge", 0.0f, false);
+                data.set("fiskheroes:energy_projection_timer", 0.0f, false);
                 if (data.isDirty()) {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
                 }
@@ -134,8 +139,21 @@ public final class HeroEventHandler {
             boolean maskOpen = data.getBoolean("fiskheroes:mask_open");
             data.incrementData("fiskheroes:mask_open_timer", 5, maskOpen);
             data.incrementData("fiskheroes:mask_open_timer2", 20, maskOpen);
+            data.set("fiskheroes:time_since_damaged", Math.min(2000, data.getInt("fiskheroes:time_since_damaged") + 1), false);
 
             HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
+
+            boolean aiming = data.getBoolean("fiskheroes:aiming");
+            if (aiming && hero.getSuppliedFunctions().containsKey("canAim")) {
+                Object allowed = hero.getSuppliedFunctions().get("canAim").invoke(proxy);
+                if (Boolean.FALSE.equals(allowed)) {
+                    aiming = false;
+                    data.set("fiskheroes:aiming", false, true);
+                }
+            }
+            data.incrementData("fiskheroes:aiming_timer", 4, 4, aiming);
+            data.incrementData("fiskheroes:aimed_timer", 4, 2, aiming && data.getFloat("fiskheroes:aiming_timer") >= 1.0f);
+
             if (hero.getTickHandler() != null) {
                 hero.getTickHandler().tick(proxy, MANAGER_PROXY);
             }
@@ -144,11 +162,13 @@ public final class HeroEventHandler {
             boolean hasShield = false;
             boolean hasBlade = false;
             boolean hasChargedBeam = false;
+            boolean hasEnergyProj = false;
             for (ModifierEntry entry : activeModifiers) {
                 String modPath = entry.getBaseId().getPath();
                 if ("shield".equals(modPath)) hasShield = true;
                 else if ("blade".equals(modPath)) hasBlade = true;
                 else if ("charged_beam".equals(modPath)) hasChargedBeam = true;
+                else if ("energy_projection".equals(modPath)) hasEnergyProj = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
             }
@@ -165,7 +185,12 @@ public final class HeroEventHandler {
             }
             if (!hasChargedBeam) {
                 data.set("fiskheroes:beam_charging", false, false);
+                data.set("fiskheroes:beam_shooting", false, false);
                 data.incrementData("fiskheroes:beam_charge", 4, false);
+            }
+            if (!hasEnergyProj) {
+                data.set("fiskheroes:energy_projection", false, false);
+                data.incrementData("fiskheroes:energy_projection_timer", 4, false);
             }
 
             applyHeroAttributes(player, hero, proxy, data);
@@ -217,6 +242,7 @@ public final class HeroEventHandler {
         Hero hero = HeroHelper.getHero(target);
         if (hero != null) {
             HeroDataProvider.get(target).ifPresent(data -> {
+                data.set("fiskheroes:time_since_damaged", 0, false);
                 HeroEntityProxy proxy = HeroHelper.createProxy(target, data);
                 float amount = event.getAmount();
                 for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {

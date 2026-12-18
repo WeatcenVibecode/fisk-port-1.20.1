@@ -89,6 +89,10 @@ public class RenderEntityProxy {
         return (tickCount + partialTick) % period;
     }
 
+    public double ticksExisted() {
+        return tickCount + partialTick;
+    }
+
     public MotionVec motionInterpolated() {
         return new MotionVec(motionSpeed);
     }

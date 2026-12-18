@@ -1,6 +1,8 @@
 package com.fiskmods.heroes.client;
 
 import com.fiskmods.heroes.FiskHeroesMod;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
+import com.fiskmods.heroes.common.data.HeroEntityProxy;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.network.HeroKeyBindPacket;
@@ -22,10 +24,16 @@ public final class ClientEventHandler {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) return;
+        if (mc.player == null || mc.screen != null) {
+            ClientSpellMenuHandler.reset();
+            return;
+        }
 
         Hero hero = HeroHelper.getHero(mc.player);
-        if (hero == null) return;
+        if (hero == null) {
+            ClientSpellMenuHandler.reset();
+            return;
+        }
 
         for (int i = 0; i < ClientKeyBindings.ABILITY_KEYS.length; i++) {
             KeyMapping key = ClientKeyBindings.ABILITY_KEYS[i];
@@ -51,5 +59,10 @@ public final class ClientEventHandler {
         while (ClientKeyBindings.SPEED_DOWN.consumeClick()) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA, -1, true));
         }
+
+        HeroDataProvider.get(mc.player).ifPresent(data -> {
+            HeroEntityProxy proxy = HeroHelper.createProxy(mc.player, data);
+            ClientSpellMenuHandler.tick(mc, hero, proxy, data);
+        });
     }
 }

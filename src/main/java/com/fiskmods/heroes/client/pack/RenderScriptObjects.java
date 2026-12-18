@@ -403,6 +403,10 @@ public final class RenderScriptObjects {
         public RenderEffect(String type, Scriptable scope) {
             this.type = type;
             this.scope = scope;
+            if ("fiskheroes:cape".equals(type)) {
+                this.width = 10.0;
+                this.length = 24.0;
+            }
         }
 
         public RenderEffect setModel(ModelResource model) { this.model = model; return this; }
