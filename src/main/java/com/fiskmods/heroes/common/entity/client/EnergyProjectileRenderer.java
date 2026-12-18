@@ -17,6 +17,21 @@ import javax.annotation.Nonnull;
  * laser bolts for repulsors/beams/bolts and glowing energy cores for fireballs/icicles/blasts.
  */
 public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEntity> {
+    // Iteration 4: radii/alphas reduced (bolt was ~0.23 blocks thick and washed out to white).
+    static final float CORE_RADIUS = 0.02f;
+    static final float MID_RADIUS = 0.045f;
+    static final float OUTER_RADIUS = 0.075f;
+    static final float CORE_WHITE_MIX = 0.4f;
+    static final int MID_ALPHA = 190;
+    static final int OUTER_ALPHA = 110;
+
+    static int mixWhite(int rgb, float whiteAmount) {
+        int r = Math.round(((rgb >> 16) & 0xFF) * (1f - whiteAmount) + 255f * whiteAmount);
+        int g = Math.round(((rgb >> 8) & 0xFF) * (1f - whiteAmount) + 255f * whiteAmount);
+        int b = Math.round((rgb & 0xFF) * (1f - whiteAmount) + 255f * whiteAmount);
+        return (r << 16) | (g << 8) | b;
+    }
+
     public EnergyProjectileRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
@@ -40,16 +55,17 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
                 || kind == EnergyProjectileEntity.Kind.BEAM
                 || kind == EnergyProjectileEntity.Kind.BOLT) {
             float halfLen = (kind == EnergyProjectileEntity.Kind.REPULSOR ? 0.85f : 0.65f) * scale;
-            float coreRad = 0.032f * scale;
-            float midRad = 0.068f * scale;
-            float outerRad = 0.115f * scale;
+            float coreRad = CORE_RADIUS * scale;
+            float midRad = MID_RADIUS * scale;
+            float outerRad = OUTER_RADIUS * scale;
 
+            // Core is white-hot but tinted, so stacked additive layers keep the bolt's own (golden) hue.
             RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen, coreRad, coreRad,
-                    0xFFFFFF, 255, false);
+                    mixWhite(entity.getColor(), CORE_WHITE_MIX), 255, false);
             RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen * 1.05f, midRad, midRad,
-                    entity.getColor(), 225, true);
+                    entity.getColor(), MID_ALPHA, false);
             RendererHelper.drawEmissiveBox(poseStack, buffer, halfLen * 1.12f, outerRad, outerRad,
-                    entity.getColor(), 135, true);
+                    entity.getColor(), OUTER_ALPHA, false);
         } else {
             float length = 0.22f * scale;
             float radius = 0.14f * scale;

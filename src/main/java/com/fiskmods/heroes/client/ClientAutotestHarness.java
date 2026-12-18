@@ -74,8 +74,19 @@ public final class ClientAutotestHarness {
             float playerYaw,
             float playerPitch,
             int settleTicks,
-            @Nullable BiConsumer<ServerPlayer, IHeroData> setup
-    ) {}
+            @Nullable BiConsumer<ServerPlayer, IHeroData> setup,
+            boolean sideView
+    ) {
+        /**
+         * {@code sideView}: the screenshot is taken from an invisible marker entity standing 6 blocks to the player's
+         * side and looking at the player. A beam travelling along the normal third-person camera axis collapses to a
+         * point (behind) or fills the whole screen (in front), so beams must be judged from the side.
+         */
+        Scenario(String fileName, String heroId, CameraType cameraType, float playerYaw, float playerPitch,
+                 int settleTicks, @Nullable BiConsumer<ServerPlayer, IHeroData> setup) {
+            this(fileName, heroId, cameraType, playerYaw, playerPitch, settleTicks, setup, false);
+        }
+    }
 
     private static Phase phase = Phase.IDLE;
     private static int totalTicks = 0;
@@ -140,6 +151,13 @@ public final class ClientAutotestHarness {
             case IDLE -> phase = Phase.WAIT_TITLE;
             case WAIT_TITLE -> {
                 mc.options.pauseOnLostFocus = false;
+                // A fresh run/ directory shows the first-launch accessibility onboarding screen instead of
+                // the title screen, which used to stall the whole harness until the safety timeout.
+                if (mc.getOverlay() == null && mc.screen != null && !(mc.screen instanceof TitleScreen)) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                }
                 if (mc.getOverlay() == null && mc.screen instanceof TitleScreen && phaseTicks >= 20) {
                     scenarios = buildScenarios();
                     scenarioIndex = 0;
@@ -205,11 +223,22 @@ public final class ClientAutotestHarness {
                     break;
                 }
                 Scenario scenario = scenarios.get(scenarioIndex);
+                if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null) {
+                    Entity marker = mc.level.getEntity(cameraMarkerId);
+                    if (marker != null && mc.getCameraEntity() != marker) {
+                        mc.options.setCameraType(CameraType.FIRST_PERSON);
+                        mc.setCameraEntity(marker);
+                        mc.gameRenderer.setRenderHand(false);
+                    }
+                }
                 if (!scenarioArmed) {
                     scenarioArmed = true;
                     phaseTicks = 0;
                     armScenario(mc, scenario);
+                } else if (phaseTicks == Math.max(6, scenario.settleTicks() - 8)) {
+                    reapplyScenarioData(mc, scenario);
                 } else if (phaseTicks >= scenario.settleTicks()) {
+                    logClientState(mc, scenario);
                     pendingCaptureFileName = scenario.fileName();
                     phase = Phase.WAIT_CAPTURE;
                     phaseTicks = 0;
@@ -257,7 +286,38 @@ public final class ClientAutotestHarness {
         });
     }
 
+    /** Logs the client-side hero data that drives poses/beams, so a bad screenshot can be explained from latest.log. */
+    private static void logClientState(Minecraft mc, Scenario scenario) {
+        if (mc.player == null) {
+            return;
+        }
+        if (mc.level != null) {
+            int projectiles = 0;
+            for (Entity e : mc.level.entitiesForRendering()) {
+                if (e instanceof EnergyProjectileEntity) {
+                    projectiles++;
+                }
+            }
+            LOGGER.info("[FiskHeroes-Autotest] {} energy projectile entities in view of the client level", projectiles);
+        }
+        HeroDataProvider.get(mc.player).ifPresent(d -> LOGGER.info(
+                "[FiskHeroes-Autotest] state {} hero={} aiming={} aiming_timer={} aimed_timer={} energy_projection={} "
+                        + "beam_shooting={} beam_charge={} nanites={} nanite_timer={} shield={} blade={}",
+                scenario.fileName(), scenario.heroId(),
+                d.getBoolean("fiskheroes:aiming"), d.getFloat("fiskheroes:aiming_timer"), d.getFloat("fiskheroes:aimed_timer"),
+                d.getBoolean("fiskheroes:energy_projection"), d.getBoolean("fiskheroes:beam_shooting"),
+                d.getFloat("fiskheroes:beam_charge"), d.getBoolean("fiskheroes:dyn/nanites"),
+                d.getFloat("fiskheroes:dyn/nanite_timer"), d.getBoolean("fiskheroes:shield"), d.getBoolean("fiskheroes:blade")));
+    }
+
+    private static volatile int cameraMarkerId = -1;
+
     private static void armScenario(Minecraft mc, Scenario scenario) {
+        cameraMarkerId = -1;
+        mc.gameRenderer.setRenderHand(true);
+        if (mc.player != null) {
+            mc.setCameraEntity(mc.player);
+        }
         mc.options.setCameraType(scenario.cameraType());
         mc.options.hideGui = false;
         if (mc.player != null) {
@@ -289,6 +349,21 @@ public final class ClientAutotestHarness {
 
             sp.teleportTo(sl, 0.5, -60.0, 0.5, scenario.playerYaw(), scenario.playerPitch());
 
+            if (scenario.sideView()) {
+                // Player faces +Z (yaw 0); the marker stands at +X looking west (yaw 90) at roughly chest height.
+                net.minecraft.world.entity.decoration.ArmorStand marker =
+                        new net.minecraft.world.entity.decoration.ArmorStand(sl, 6.5, -60.4, 0.5);
+                marker.setInvisible(true);
+                marker.setNoGravity(true);
+                marker.setSilent(true);
+                marker.moveTo(6.5, -60.4, 0.5, 90.0f, 0.0f);
+                marker.setYHeadRot(90.0f);
+                if (sl.addFreshEntity(marker)) {
+                    spawnedEntityIds.add(marker.getId());
+                    cameraMarkerId = marker.getId();
+                }
+            }
+
             Hero hero = HeroRegistry.findByNameOrAlias(scenario.heroId());
             if (hero == null) {
                 LOGGER.warn("[FiskHeroes-Autotest] Unknown hero '{}'", scenario.heroId());
@@ -303,13 +378,48 @@ public final class ClientAutotestHarness {
                 sp.setItemSlot(slot, SuperheroArmorItem.createSuitPiece(hero, slot));
             }
 
-            HeroDataProvider.get(sp).ifPresent(data -> {
-                resetHeroState(data);
-                if (scenario.setup() != null) {
-                    scenario.setup().accept(sp, data);
-                }
-                ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.serializeNBT()));
-            });
+            applyScenarioData(sp, scenario, true);
+        });
+    }
+
+    private static void applyScenarioData(ServerPlayer sp, Scenario scenario, boolean runSetup) {
+        HeroDataProvider.get(sp).ifPresent(data -> {
+            resetHeroState(data);
+            if (scenario.setup() != null && runSetup) {
+                scenario.setup().accept(sp, data);
+            }
+            ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.serializeNBT()));
+        });
+    }
+
+    /**
+     * Server-side re-application of a scenario's hero data a few ticks before the screenshot. Without it the first
+     * scenario of a run could end up with its data (e.g. {@code aiming}) wiped by the post-join sync, producing a
+     * screenshot of an idle hero (seen as "Mysterio beam not visible").
+     */
+    private static void reapplyScenarioData(Minecraft mc, Scenario scenario) {
+        IntegratedServer server = mc.getSingleplayerServer();
+        if (server == null) {
+            return;
+        }
+        server.execute(() -> {
+            List<ServerPlayer> players = server.getPlayerList().getPlayers();
+            if (!players.isEmpty()) {
+                ServerPlayer sp = players.get(0);
+                // setup() may spawn entities (bolt, sentry); drop them first so they are not duplicated.
+                ServerLevel sl = sp.serverLevel();
+                spawnedEntityIds.removeIf(id -> {
+                    if (id == cameraMarkerId) {
+                        return false;
+                    }
+                    Entity existing = sl.getEntity(id);
+                    if (existing != null) {
+                        existing.discard();
+                    }
+                    return true;
+                });
+                applyScenarioData(sp, scenario, true);
+            }
         });
     }
 
@@ -339,7 +449,26 @@ public final class ClientAutotestHarness {
         data.set("fiskheroes:dyn/nanite_cooldown", 0.0f, true);
     }
 
+    /** Optional {@code -Dfiskheroes.autotest.only=03,07} filter: keep scenarios whose file name contains any token. */
     private static List<Scenario> buildScenarios() {
+        List<Scenario> all = buildAllScenarios();
+        List<String> only = parseSuitList(System.getProperty("fiskheroes.autotest.only", ""));
+        if (only.isEmpty()) {
+            return all;
+        }
+        List<Scenario> filtered = new ArrayList<>();
+        for (Scenario sc : all) {
+            for (String token : only) {
+                if (sc.fileName().contains(token)) {
+                    filtered.add(sc);
+                    break;
+                }
+            }
+        }
+        return filtered;
+    }
+
+    private static List<Scenario> buildAllScenarios() {
         List<String> customSuits = parseSuitList(System.getProperty("fiskheroes.autotest.suits", ""));
         if (!customSuits.isEmpty()) {
             List<Scenario> list = new ArrayList<>();
@@ -432,7 +561,7 @@ public final class ClientAutotestHarness {
                 }));
 
         list.add(new Scenario("autotest_07_mk85_nanites_front.png", "fiskheroes:iron_man_mk85",
-                CameraType.THIRD_PERSON_FRONT, 0.0f, 22.0f, 20,
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 0.0f, 24,
                 (sp, data) -> {
                     data.set("fiskheroes:dyn/nanites", true, true);
                     data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
@@ -444,20 +573,21 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:beam_shooting", true, true);
                     data.set("fiskheroes:beam_shoot_ticks", 40, true);
                     data.set("fiskheroes:beam_charge", 1.0f, true);
-                }));
+                }, true));
 
         list.add(new Scenario("autotest_08_mysterio_cape_back.png", "fiskheroes:mysterio",
                 CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 18, null));
 
+        // Side-on view (see Scenario.sideView): arm beams must be judged from the side, not along the camera axis.
         list.add(new Scenario("autotest_09_mysterio_beam_front.png", "fiskheroes:mysterio",
-                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18,
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 24,
                 (sp, data) -> {
                     data.set("fiskheroes:aiming", true, true);
                     data.set("fiskheroes:aiming_timer", 1.0f, true);
                     data.set("fiskheroes:aimed_timer", 1.0f, true);
                     data.set("fiskheroes:energy_projection", true, true);
                     data.set("fiskheroes:energy_projection_timer", 1.0f, true);
-                }));
+                }, true));
 
         list.add(new Scenario("autotest_10_mysterio_spellmenu_hud.png", "fiskheroes:mysterio",
                 CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18,

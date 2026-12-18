@@ -248,7 +248,12 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
             case FIREBALL -> this.level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
             case ICICLE -> this.level().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
             case LIGHTNING, BOLT -> this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, 0, 0);
-            case REPULSOR -> this.level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
+            case REPULSOR -> {
+                // Only while actually travelling, and sparsely: a parked bolt used to pile up white END_ROD sprites.
+                if (this.tickCount % 3 == 0 && getDeltaMovement().lengthSqr() > 0.01) {
+                    this.level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
+                }
+            }
             case SONIC_WAVE -> this.level().addParticle(ParticleTypes.SONIC_BOOM, getX(), getY(), getZ(), 0, 0, 0);
             default -> this.level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
         }

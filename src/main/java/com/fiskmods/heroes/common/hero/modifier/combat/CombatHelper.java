@@ -379,6 +379,12 @@ public final class CombatHelper {
         }
     }
 
+    /** A few particles at one point (beam impact), instead of a dense line along the whole beam. */
+    public static void spawnImpactParticles(Level level, ParticleOptions particle, Vec3 pos, int count) {
+        if (!(level instanceof ServerLevel serverLevel) || count <= 0) return;
+        serverLevel.sendParticles(particle, pos.x, pos.y, pos.z, count, 0.06, 0.06, 0.06, 0.01);
+    }
+
     public static double parseNumericProperty(@Nullable Object raw, double def) {
         if (raw == null) return def;
         if (raw instanceof Number n) return n.doubleValue();

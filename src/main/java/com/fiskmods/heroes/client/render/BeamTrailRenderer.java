@@ -13,6 +13,7 @@ import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.Map;
@@ -105,21 +106,71 @@ public final class BeamTrailRenderer {
         float hw = Math.max(0.01f, width * PIXEL * 0.5f * aspectScale * pulseMod);
         float hh = Math.max(0.01f, height * PIXEL * 0.5f * aspectScale * pulseMod);
 
+        // Core: white-hot (mixed slightly with the tint so it never washes out to pure white);
+        // coreless beams (e.g. Mysterio) draw a solid tinted body instead of relying on bloom only.
+        VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
         if (hasCore) {
-            VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
-            drawBeamBox(coreVc, mat, hw, hh, length, coreRgb, alpha);
+            drawBeamBox(coreVc, mat, hw, hh, length, mixRgb(coreRgb, tintRgb, CORE_TINT_MIX), alpha);
+        } else {
+            drawBeamBox(coreVc, mat, hw, hh, length, tintRgb, Math.max(0.55f, alpha));
         }
 
         VertexConsumer bloomVc = buffers.getBuffer(RenderType.eyes(WHITE_TEX));
         float sizeFactor = bloomScaleToSize ? Math.min(width, height) : 1.0f;
-        for (int i = 1; i <= 4; i++) {
-            float t = i / 4.0f;
-            float spreadPx = (float) Math.pow(t, Math.max(0.5f, bloomDropoff)) * Math.min(bloomSpread, 10.0f) * sizeFactor;
-            float bhw = hw + spreadPx * PIXEL * 0.5f;
-            float bhh = hh + spreadPx * PIXEL * 0.5f;
-            float shellAlpha = Math.max(0.03f, Math.min(0.28f, alpha * Math.max(0.25f, bloomStrength) * (1.15f - t * 0.75f) / 4.0f));
-            drawBeamBox(bloomVc, mat, bhw, bhh, length, tintRgb, shellAlpha);
+        for (BloomShell shell : computeBloomShells(hw, hh, alpha, bloomStrength, bloomSpread, bloomDropoff, sizeFactor)) {
+            // RenderType.eyes() blends additively as (ONE, ONE) and ignores vertex alpha, so the glow intensity has
+            // to be baked into the colour; stacking full-colour shells always saturated to white.
+            drawBeamBox(bloomVc, mat, shell.halfWidth(), shell.halfHeight(), length,
+                    scaleRgb(tintRgb, shell.alpha() * GLOW_GAIN), 1.0f);
         }
+    }
+
+    /** Fraction of the beam tint blended into the (usually white) core colour. */
+    static final float CORE_TINT_MIX = 0.3f;
+    /** Hard cap (in blocks) on how far the glow may extend past the beam body on each side. */
+    public static final float MAX_GLOW_BLOCKS = 0.12f;
+    public static final int BLOOM_SHELLS = 4;
+
+    public record BloomShell(float halfWidth, float halfHeight, float alpha) {}
+
+    /**
+     * Additive glow shells around a beam of half-extents {@code hw}/{@code hh} (blocks).
+     * The legacy {@code bloom.spread} is in 1/16-block pixels, but the 1.7.10 shader faded it out quickly,
+     * so here it is scaled down and clamped, and the summed shell alpha is bounded so that stacked additive
+     * layers cannot saturate to a white blob (Iteration 3 visual bugs 1 and 2). {@code alpha} is the shell intensity.
+     */
+    public static java.util.List<BloomShell> computeBloomShells(
+            float hw, float hh, float alpha, float bloomStrength, float bloomSpread, float bloomDropoff, float sizeFactor
+    ) {
+        final float PIXEL = 1.0f / 16.0f;
+        float glow = Math.min(Math.min(bloomSpread, 10.0f) * sizeFactor * PIXEL * 0.15f, MAX_GLOW_BLOCKS);
+        float strength = Math.max(0.15f, Math.min(1.0f, bloomStrength));
+        java.util.List<BloomShell> shells = new ArrayList<>(BLOOM_SHELLS);
+        for (int i = 1; i <= BLOOM_SHELLS; i++) {
+            float t = i / (float) BLOOM_SHELLS;
+            float reach = (float) Math.pow(t, 1.0 / Math.max(0.5f, bloomDropoff)) * glow;
+            float shellAlpha = Math.min(0.10f, alpha * strength * 0.12f * (1.15f - t * 0.8f));
+            shells.add(new BloomShell(hw + reach, hh + reach, Math.max(0.02f, shellAlpha)));
+        }
+        return shells;
+    }
+
+    /** Brightness multiplier applied to the (alpha-weighted) bloom shell colours. */
+    static final float GLOW_GAIN = 2.0f;
+
+    static int scaleRgb(int rgb, float factor) {
+        float f = Math.max(0f, Math.min(1f, factor));
+        int r = Math.round(((rgb >> 16) & 0xFF) * f);
+        int g = Math.round(((rgb >> 8) & 0xFF) * f);
+        int b = Math.round((rgb & 0xFF) * f);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    static int mixRgb(int base, int tint, float tintAmount) {
+        int r = Math.round(((base >> 16) & 0xFF) * (1f - tintAmount) + ((tint >> 16) & 0xFF) * tintAmount);
+        int g = Math.round(((base >> 8) & 0xFF) * (1f - tintAmount) + ((tint >> 8) & 0xFF) * tintAmount);
+        int b = Math.round((base & 0xFF) * (1f - tintAmount) + (tint & 0xFF) * tintAmount);
+        return (r << 16) | (g << 8) | b;
     }
 
     private static void drawBeamBox(VertexConsumer vc, Matrix4f mat, float hw, float hh, float len, int rgb, float alpha) {
@@ -128,11 +179,26 @@ public final class BeamTrailRenderer {
         int b = rgb & 0xFF;
         int a = Math.max(1, Math.min(255, (int) (alpha * 255f)));
 
-        // Four sides along -Z forward axis
-        quad(vc, mat, -hw, -hh, 0, -hw, hh, 0, -hw, hh, -len, -hw, -hh, -len, r, g, b, a);
-        quad(vc, mat, hw, hh, 0, hw, -hh, 0, hw, -hh, -len, hw, hh, -len, r, g, b, a);
-        quad(vc, mat, -hw, hh, 0, hw, hh, 0, hw, hh, -len, -hw, hh, -len, r, g, b, a);
-        quad(vc, mat, hw, -hh, 0, -hw, -hh, 0, -hw, -hh, -len, hw, -hh, -len, r, g, b, a);
+        // Four sides along -Z forward axis. Vertex order is wound so that each face is front-facing when seen from
+        // OUTSIDE the beam: previously it was inverted, so a beam was only visible from inside (camera sitting on
+        // the beam axis -> a screen-filling white wall) and invisible from the side/back (Iteration 3 bugs 1 and 3).
+        quadOutward(vc, mat, -hw, -hh, 0, -hw, hh, 0, -hw, hh, -len, -hw, -hh, -len, r, g, b, a);
+        quadOutward(vc, mat, hw, hh, 0, hw, -hh, 0, hw, -hh, -len, hw, hh, -len, r, g, b, a);
+        quadOutward(vc, mat, -hw, hh, 0, hw, hh, 0, hw, hh, -len, -hw, hh, -len, r, g, b, a);
+        quadOutward(vc, mat, hw, -hh, 0, -hw, -hh, 0, -hw, -hh, -len, hw, -hh, -len, r, g, b, a);
+    }
+
+    /** Same corners as {@link #quad}, emitted in reverse order (flips the front face). */
+    private static void quadOutward(
+            VertexConsumer vc,
+            Matrix4f mat,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float x2, float y2, float z2,
+            float x3, float y3, float z3,
+            int r, int g, int b, int a
+    ) {
+        quad(vc, mat, x3, y3, z3, x2, y2, z2, x1, y1, z1, x0, y0, z0, r, g, b, a);
     }
 
     public static void renderSpeedsterTrail(

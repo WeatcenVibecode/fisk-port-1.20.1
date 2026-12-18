@@ -24,6 +24,8 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
         super(path);
     }
 
+    public static final int IMPACT_PARTICLES_PER_TICK = 2;
+
     protected CombatHelper.RaycastTarget fireBeamTick(LivingEntity entity, ModifierEntry entry, IHeroData data,
                                                        ParticleOptions particle, boolean canHeatBlocks) {
         JsonObject cfg = entry.getConfig();
@@ -41,8 +43,10 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
         }
 
         CombatHelper.RaycastTarget hit = CombatHelper.raycast(entity, range, radius);
-        CombatHelper.spawnParticleLine(entity.level(), particle, start.add(look.scale(0.6)), hit.hitPos(),
-                Math.max(4, (int) Math.min(24, start.distanceTo(hit.hitPos()) * 1.5)));
+        // The 3D beam itself is drawn client-side (BeamTrailRenderer). Spraying up to 24 particles per tick along
+        // the whole beam piled up into an opaque white cloud around the camera (Iteration 3 visual bug 1), so only
+        // a small impact puff is spawned at the hit point now.
+        CombatHelper.spawnImpactParticles(entity.level(), particle, hit.hitPos(), IMPACT_PARTICLES_PER_TICK);
 
         if (hit.entity() != null) {
             CombatHelper.applyDamageProfile(entity, hit.entity(), profile, defaultDamage(), 1.0f, look, defaultKnockback(cfg));
