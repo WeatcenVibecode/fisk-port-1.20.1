@@ -142,7 +142,7 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                     lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
                 }
                 if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || resourceManager.getResource(lightsTex).isPresent())) {
-                    VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                    VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                     slotModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                 }
             }

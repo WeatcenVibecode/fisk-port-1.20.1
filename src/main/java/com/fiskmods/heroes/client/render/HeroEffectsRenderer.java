@@ -361,7 +361,7 @@ public final class HeroEffectsRenderer {
                 }
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 anchorPart.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
                 if (outerPart != null) {
                     outerPart.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
@@ -418,7 +418,7 @@ public final class HeroEffectsRenderer {
             baked.getRoot().render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
             baked.getRoot().render(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
     }
@@ -457,7 +457,7 @@ public final class HeroEffectsRenderer {
             drawCapePass(vc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, packedLight, 0.0f);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
             drawCapePass(lvc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, 0xF000F0, 0.001f);
         }
         poseStack.popPose();
@@ -571,7 +571,7 @@ public final class HeroEffectsRenderer {
                     1f, 0f, 0f, 1f, 1f, 1f, 1f, alpha, packedLight);
 
             if (lightsTex != null) {
-                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 drawTexturedQuad(lvc, mat,
                         0f, 0f, 0.002f,
                         0f, height, 0.002f,
@@ -678,7 +678,7 @@ public final class HeroEffectsRenderer {
             drawCurvedShieldGrid(vc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, packedLight, 0.0f);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
             drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f);
         }
         poseStack.popPose();
@@ -749,7 +749,7 @@ public final class HeroEffectsRenderer {
             drawChestPrism(vc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, packedLight, 0.0f);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
             drawChestPrism(lvc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, 0xF000F0, 0.001f);
         }
         poseStack.popPose();
@@ -824,7 +824,7 @@ public final class HeroEffectsRenderer {
                         u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
                         u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
                 drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,
@@ -867,7 +867,7 @@ public final class HeroEffectsRenderer {
                     u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
 
             if (lightsTex != null) {
-                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
                         u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
                 drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,
@@ -901,7 +901,7 @@ public final class HeroEffectsRenderer {
             float alpha
     ) {
         if (call.shape() == null) return;
-        VertexConsumer vc = buffers.getBuffer(RenderType.eyes(WHITE_TEX));
+        VertexConsumer vc = AdditiveVertexConsumer.of(buffers, WHITE_TEX);
         Matrix4f mat = poseStack.last().pose();
         int rgb = call.colorRgb();
         float r = ((rgb >> 16) & 0xFF) / 255f;
@@ -1033,13 +1033,14 @@ public final class HeroEffectsRenderer {
         poseStack.pushPose();
         poseStack.scale(1.004f, 1.004f, 1.004f);
         if (baseTex != null) {
-            RenderType rt = emissiveBase ? RenderType.eyes(baseTex) : RenderType.entityTranslucent(baseTex);
             int light = emissiveBase ? 0xF000F0 : packedLight;
-            VertexConsumer vc = buffers.getBuffer(rt);
+            VertexConsumer vc = emissiveBase
+                    ? AdditiveVertexConsumer.of(buffers, baseTex)
+                    : buffers.getBuffer(RenderType.entityTranslucent(baseTex));
             model.renderToBuffer(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
             model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         poseStack.popPose();
@@ -1069,7 +1070,7 @@ public final class HeroEffectsRenderer {
             renderSelectedArmParts(poseStack, vc, packedLight, model, renderRight, renderLeft, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
             renderSelectedArmParts(poseStack, lvc, 0xF000F0, model, renderRight, renderLeft, alpha);
         }
         poseStack.popPose();
@@ -1149,7 +1150,7 @@ public final class HeroEffectsRenderer {
                 model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = buffers.getBuffer(RenderType.eyes(lightsTex));
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 model.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
             }
             poseStack.popPose();
