@@ -357,6 +357,12 @@ public final class ClientAutotestHarness {
                 }
             }
             spawnedEntityIds.clear();
+            // Entities spawned by abilities themselves (sentries, projectiles) must not leak into the next shot.
+            for (Entity e : sl.getAllEntities()) {
+                if (e instanceof SentryEntity || e instanceof EnergyProjectileEntity) {
+                    e.discard();
+                }
+            }
 
             sp.teleportTo(sl, 0.5, -60.0, 0.5, scenario.playerYaw(), scenario.playerPitch());
 
