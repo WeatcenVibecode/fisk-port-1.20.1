@@ -108,12 +108,7 @@ public final class HeroEventHandler {
         HeroDataProvider.get(player).ifPresent(data -> {
             if (hero == null) {
                 clearHeroAttributes(player);
-                if (!player.isCreative() && !player.isSpectator() && player.getAbilities().mayfly && data.getBoolean("fiskheroes:flying")) {
-                    data.set("fiskheroes:flying", false, true);
-                    player.getAbilities().flying = false;
-                    player.getAbilities().mayfly = false;
-                    player.onUpdateAbilities();
-                }
+                com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);
                 float prevScale = data.getRaw("fiskheroes:scale") instanceof Number n ? n.floatValue() : 1.0f;
                 if (Math.abs(prevScale - 1.0f) > 1e-4f) {
                     data.set("fiskheroes:scale", 1.0f, true);
@@ -184,8 +179,11 @@ public final class HeroEventHandler {
             boolean hasWallCrawl = false;
             boolean hasSlowMo = false;
             boolean hasFrostWalk = false;
+            boolean hasAnyFlight = false;
             for (ModifierEntry entry : activeModifiers) {
                 String modPath = entry.getBaseId().getPath();
+                if ("controlled_flight".equals(modPath) || "flight".equals(modPath) || "hover".equals(modPath)
+                        || "propelled_flight".equals(modPath)) hasAnyFlight = true;
                 if ("shield".equals(modPath)) hasShield = true;
                 else if ("blade".equals(modPath)) hasBlade = true;
                 else if ("charged_beam".equals(modPath)) hasChargedBeam = true;
@@ -197,6 +195,10 @@ public final class HeroEventHandler {
                 else if ("frost_walking".equals(modPath)) hasFrostWalk = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
+            }
+
+            if (!hasAnyFlight) {
+                com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);
             }
 
             if (!hasShield) {
@@ -255,7 +257,7 @@ public final class HeroEventHandler {
         if (hero == null) return;
 
         HeroDataProvider.get(entity).ifPresent(data -> {
-            if (data.getBoolean("fiskheroes:flying") || data.getBoolean("fiskheroes:gliding")) {
+            if (data.getBoolean("fiskheroes:gliding")) {
                 event.setCanceled(true);
                 return;
             }

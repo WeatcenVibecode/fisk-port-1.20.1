@@ -234,6 +234,9 @@ public final class ClientAutotestHarness {
                     break;
                 }
                 Scenario scenario = scenarios.get(scenarioIndex);
+                if (scenarioArmed && FlightAutotestScript.enabled()) {
+                    FlightAutotestScript.tick(mc, phaseTicks);
+                }
                 if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null) {
                     Entity marker = mc.level.getEntity(cameraMarkerId);
                     if (marker != null && mc.getCameraEntity() != marker) {
@@ -499,6 +502,10 @@ public final class ClientAutotestHarness {
 
     /** Optional {@code -Dfiskheroes.autotest.only=03,07} filter: keep scenarios whose file name contains any token. */
     private static List<Scenario> buildScenarios() {
+        if (FlightAutotestScript.enabled()) {
+            return List.of(new Scenario("flight_" + FlightAutotestScript.hero() + ".png", FlightAutotestScript.hero(),
+                    CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
+        }
         List<Scenario> all = buildAllScenarios();
         List<String> only = parseSuitList(System.getProperty("fiskheroes.autotest.only", ""));
         if (only.isEmpty()) {

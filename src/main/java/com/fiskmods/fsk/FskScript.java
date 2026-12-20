@@ -51,21 +51,29 @@ public final class FskScript {
             switch (type) {
                 case "firstPerson" -> out.firstPerson = !args.isEmpty() && args.get(0).eval(ctx) != 0.0;
                 case "pivot" -> {
+                    out.ops.add(new FskEvalContext.BodyOp(FskEvalContext.BodyOp.Kind.PIVOT,
+                            (float) evalArg(0, ctx), (float) evalArg(1, ctx), (float) evalArg(2, ctx), 0f, out.firstPerson));
                     out.pivotX += (float) evalArg(0, ctx);
                     out.pivotY += (float) evalArg(1, ctx);
                     out.pivotZ += (float) evalArg(2, ctx);
                 }
                 case "translate" -> {
+                    out.ops.add(new FskEvalContext.BodyOp(FskEvalContext.BodyOp.Kind.TRANSLATE,
+                            (float) evalArg(0, ctx), (float) evalArg(1, ctx), (float) evalArg(2, ctx), 0f, out.firstPerson));
                     out.translateX += (float) evalArg(0, ctx);
                     out.translateY += (float) evalArg(1, ctx);
                     out.translateZ += (float) evalArg(2, ctx);
                 }
-                case "rotate" -> out.rotations.add(new FskEvalContext.RotateOp(
+                case "rotate" -> {
+                    out.ops.add(new FskEvalContext.BodyOp(FskEvalContext.BodyOp.Kind.ROTATE,
+                            (float) evalArg(1, ctx), (float) evalArg(2, ctx), (float) evalArg(3, ctx), (float) evalArg(0, ctx), out.firstPerson));
+                    out.rotations.add(new FskEvalContext.RotateOp(
                         (float) evalArg(0, ctx),
                         (float) evalArg(1, ctx),
                         (float) evalArg(2, ctx),
                         (float) evalArg(3, ctx)
                 ));
+                }
                 default -> {
                     // Ignore unknown out directives safely
                 }

@@ -92,7 +92,9 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
         ctx.set("motY", delta.y);
         ctx.set("motZ", delta.z);
         ctx.set("lookX", look.x);
+        ctx.set("lookY", look.y);
         ctx.set("lookZ", look.z);
+        ctx.set("ticks", entity.tickCount + partialTick);
         ctx.set("yaw", yaw);
         ctx.set("bodyYaw", bodyYaw);
         ctx.set("pitch", pitch);

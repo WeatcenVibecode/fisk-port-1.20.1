@@ -32,6 +32,15 @@ public final class FskEvalContext {
 
     public record RotateOp(float angleDeg, float axisX, float axisY, float axisZ) {}
 
+    /**
+     * One ordered {@code out} directive (original {@code BodyAnimation.listen}): {@code PIVOT} sets the pivot (x,y,z),
+     * {@code ROTATE} turns by {@code angle} degrees around (x,y,z) about the pivot, {@code TRANSLATE} moves by (x,y,z).
+     * {@code firstPerson} is the value of the script's {@code out "firstPerson"} flag when the directive ran.
+     */
+    public record BodyOp(Kind kind, float x, float y, float z, float angle, boolean firstPerson) {
+        public enum Kind { PIVOT, ROTATE, TRANSLATE }
+    }
+
     public static final class OutTransform {
         public boolean firstPerson;
         public float pivotX;
@@ -41,8 +50,10 @@ public final class FskEvalContext {
         public float translateY;
         public float translateZ;
         public final List<RotateOp> rotations = new ArrayList<>();
+        public final List<BodyOp> ops = new ArrayList<>();
 
         public void reset() {
+            ops.clear();
             firstPerson = false;
             pivotX = pivotY = pivotZ = 0f;
             translateX = translateY = translateZ = 0f;

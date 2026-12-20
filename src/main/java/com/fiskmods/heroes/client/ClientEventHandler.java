@@ -37,6 +37,8 @@ public final class ClientEventHandler {
             return;
         }
 
+        HeroDataProvider.get(mc.player).ifPresent(data -> ControlledFlightClient.tick(mc, mc.player, data));
+
         for (int i = 0; i < ClientKeyBindings.ABILITY_KEYS.length; i++) {
             KeyMapping key = ClientKeyBindings.ABILITY_KEYS[i];
             boolean down = key.isDown();

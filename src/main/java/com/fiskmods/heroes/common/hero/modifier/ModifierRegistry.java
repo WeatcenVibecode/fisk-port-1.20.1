@@ -16,7 +16,7 @@ public final class ModifierRegistry {
     private static final Set<ResourceLocation> UNPORTED_SEEN = ConcurrentHashMap.newKeySet();
 
     static {
-        register(new FlightModifier(new ResourceLocation("fiskheroes", "controlled_flight")));
+        register(new ControlledFlightModifier(new ResourceLocation("fiskheroes", "controlled_flight")));
         register(new FlightModifier(new ResourceLocation("fiskheroes", "flight")));
         register(new FlightModifier(new ResourceLocation("fiskheroes", "hover")));
         register(new FlightModifier(new ResourceLocation("fiskheroes", "propelled_flight")));

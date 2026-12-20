@@ -38,6 +38,10 @@ public final class ModNetwork {
                 SpellCastPacket::encode, SpellCastPacket::decode, SpellCastPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
+        CHANNEL.registerMessage(packetId++, ControlledFlightPacket.class,
+                ControlledFlightPacket::encode, ControlledFlightPacket::decode, ControlledFlightPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

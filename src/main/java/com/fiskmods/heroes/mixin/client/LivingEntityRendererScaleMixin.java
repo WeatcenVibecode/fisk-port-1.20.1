@@ -36,4 +36,25 @@ public abstract class LivingEntityRendererScaleMixin<T extends LivingEntity, M e
             poseStack.scale(scale, scale, scale);
         }
     }
+
+    /** Original {@code ModelHelper.rotateCorpse} hook: after the yaw rotation, before the model flip (feet origin, Y up). */
+    @Inject(
+            method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V",
+                    shift = At.Shift.AFTER
+            )
+    )
+    private void fiskheroes$onRotateCorpse(
+            T entity,
+            float entityYaw,
+            float partialTicks,
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            int packedLight,
+            CallbackInfo ci
+    ) {
+        com.fiskmods.heroes.client.render.BodyTransformHook.apply(entity, partialTicks, poseStack);
+    }
 }

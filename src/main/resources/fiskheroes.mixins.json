@@ -10,7 +10,9 @@
     "BlockCollisionMixin",
     "EntitySizeMixin",
     "PlayerSizeMixin",
-    "LivingEntityWallCrawlMixin"
+    "LivingEntityWallCrawlMixin",
+    "LivingEntityFlightMixin",
+    "ServerGamePacketListenerAccess"
   ],
   "client": [
     "client.LivingEntityRendererScaleMixin",
