@@ -6,6 +6,8 @@ import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.entity.SentryEntity;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroRegistry;
+import com.fiskmods.heroes.common.hero.KeyBindDef;
+import com.fiskmods.heroes.common.network.HeroKeyBindPacket;
 import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import com.fiskmods.heroes.common.network.ModNetwork;
 import com.fiskmods.heroes.common.network.SyncHeroDataPacket;
@@ -76,7 +78,8 @@ public final class ClientAutotestHarness {
             float playerPitch,
             int settleTicks,
             @Nullable BiConsumer<ServerPlayer, IHeroData> setup,
-            boolean sideView
+            boolean sideView,
+            boolean reapply
     ) {
         /**
          * {@code sideView}: the screenshot is taken from an invisible marker entity standing 6 blocks to the player's
@@ -85,7 +88,12 @@ public final class ClientAutotestHarness {
          */
         Scenario(String fileName, String heroId, CameraType cameraType, float playerYaw, float playerPitch,
                  int settleTicks, @Nullable BiConsumer<ServerPlayer, IHeroData> setup) {
-            this(fileName, heroId, cameraType, playerYaw, playerPitch, settleTicks, setup, false);
+            this(fileName, heroId, cameraType, playerYaw, playerPitch, settleTicks, setup, false, true);
+        }
+
+        Scenario(String fileName, String heroId, CameraType cameraType, float playerYaw, float playerPitch,
+                 int settleTicks, @Nullable BiConsumer<ServerPlayer, IHeroData> setup, boolean sideView) {
+            this(fileName, heroId, cameraType, playerYaw, playerPitch, settleTicks, setup, sideView, true);
         }
     }
 
@@ -238,7 +246,7 @@ public final class ClientAutotestHarness {
                     scenarioArmed = true;
                     phaseTicks = 0;
                     armScenario(mc, scenario);
-                } else if (phaseTicks == Math.max(6, scenario.settleTicks() - 8)) {
+                } else if (scenario.reapply() && phaseTicks == Math.max(6, scenario.settleTicks() - 8)) {
                     reapplyScenarioData(mc, scenario);
                 } else if (phaseTicks >= scenario.settleTicks()) {
                     logClientState(mc, scenario);
@@ -471,7 +479,60 @@ public final class ClientAutotestHarness {
         return filtered;
     }
 
+    /**
+     * {@code -Dfiskheroes.autotest.abilities=all|hero1,hero2}: for every hero and every key-bind slot one side-view
+     * screenshot taken while that slot is held (simulated through {@link HeroKeyBindPacket#apply}). Any exception in
+     * a modifier tick/key handler crashes the integrated server, so a clean run is a smoke test of all abilities.
+     */
+    private static List<Scenario> buildAbilityScenarios(List<String> heroes) {
+        List<String> ids = new ArrayList<>();
+        if (heroes.size() == 1 && "all".equalsIgnoreCase(heroes.get(0))) {
+            for (Hero h : HeroRegistry.getAll()) {
+                ids.add(h.getId().toString());
+            }
+        } else {
+            ids.addAll(heroes);
+        }
+        List<Scenario> list = new ArrayList<>();
+        int idx = 1;
+        for (String id : ids) {
+            Hero hero = HeroRegistry.findByNameOrAlias(id);
+            if (hero == null) {
+                LOGGER.warn("[FiskHeroes-Autotest] Unknown hero '{}' for abilities mode", id);
+                continue;
+            }
+            java.util.TreeMap<Integer, List<String>> bySlot = new java.util.TreeMap<>();
+            for (KeyBindDef def : hero.getKeyBinds()) {
+                bySlot.computeIfAbsent(def.slot(), k -> new ArrayList<>()).add(def.id());
+            }
+            boolean naniteSuit = id.contains("mk50") || id.contains("mk85");
+            for (var entry : bySlot.entrySet()) {
+                int slot = entry.getKey();
+                String label = String.join("+", entry.getValue()).toLowerCase(java.util.Locale.ROOT)
+                        .replaceAll("[^a-z0-9_+]", "_");
+                String fileName = String.format("autotest_%03d_%s_slot%d_%s.png", idx++,
+                        hero.getId().getPath(), slot, label);
+                list.add(new Scenario(fileName, hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 34,
+                        (sp, data) -> {
+                            if (naniteSuit) {
+                                data.set("fiskheroes:dyn/nanites", true, true);
+                                data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                            }
+                            for (int k = 0; k <= 9; k++) {
+                                HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, k, false));
+                            }
+                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, slot, true));
+                        }, true, false));
+            }
+        }
+        return list;
+    }
+
     private static List<Scenario> buildAllScenarios() {
+        List<String> abilityHeroes = parseSuitList(System.getProperty("fiskheroes.autotest.abilities", ""));
+        if (!abilityHeroes.isEmpty()) {
+            return buildAbilityScenarios(abilityHeroes);
+        }
         List<String> customSuits = parseSuitList(System.getProperty("fiskheroes.autotest.suits", ""));
         if (customSuits.size() == 1 && "all".equalsIgnoreCase(customSuits.get(0))) {
             // -Dfiskheroes.autotest.suits=all : front + back shot of every registered hero (P3 sweep).

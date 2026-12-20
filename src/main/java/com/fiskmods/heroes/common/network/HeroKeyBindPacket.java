@@ -52,6 +52,14 @@ public class HeroKeyBindPacket {
         ctx.enqueueWork(() -> {
             ServerPlayer player = ctx.getSender();
             if (player == null) return;
+            apply(player, pkt);
+        });
+        ctx.setPacketHandled(true);
+    }
+
+    /** Server-side handling of a key press/release; also used by the autotest harness to simulate input. */
+    public static void apply(ServerPlayer player, HeroKeyBindPacket pkt) {
+        {
             Hero hero = HeroHelper.getHero(player);
             if (hero == null) return;
 
@@ -143,8 +151,7 @@ public class HeroKeyBindPacket {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
                 }
             });
-        });
-        ctx.setPacketHandled(true);
+        }
     }
 
     private static void playHeroSound(ServerPlayer player, Hero hero, String key) {
