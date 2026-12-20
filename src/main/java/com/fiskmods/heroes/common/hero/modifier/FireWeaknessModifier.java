@@ -79,8 +79,17 @@ public class FireWeaknessModifier implements IHeroModifier {
             @Nullable DamageSource source,
             float amount
     ) {
-        boolean isFire = source != null && source.is(DamageTypeTags.IS_FIRE);
-        return scaleFireDamage(amount, isFire);
+        return amount; // the weakness acts on the tier reduction, see modifyDamageReduction
+    }
+
+    @Override
+    public float modifyDamageReduction(LivingEntity entity, Hero hero, ModifierEntry entry, DamageSource source, float reduction) {
+        return scaleFireReduction(reduction, source != null && source.is(DamageTypeTags.IS_FIRE));
+    }
+
+    /** Original {@code ModifierFireWeakness.damageReduction}: fire damage halves the protection. */
+    public static float scaleFireReduction(float reduction, boolean isFireDamage) {
+        return isFireDamage ? reduction / 2.0f : reduction;
     }
 
     public static float scaleFireDamage(float amount, boolean isFireDamage) {

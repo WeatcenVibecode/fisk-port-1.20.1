@@ -118,8 +118,8 @@ class PriorityOneModifiersTest {
         data.set(EterniumWeaknessModifier.KEY_WEAK, true, false);
         assertEquals(10.0f, weakness.modifyIncomingDamage(null, shazam, eterniumWeakness, data, null, 5.0f), 1e-5f);
 
-        assertEquals(10.0f, FireWeaknessModifier.scaleFireDamage(5.0f, true), 1e-5f);
-        assertEquals(5.0f, FireWeaknessModifier.scaleFireDamage(5.0f, false), 1e-5f);
+        assertEquals(0.4f, FireWeaknessModifier.scaleFireReduction(0.8f, true), 1e-5f);
+        assertEquals(0.8f, FireWeaknessModifier.scaleFireReduction(0.8f, false), 1e-5f);
         assertEquals(5.0f, ThornsModifier.computeReflectedDamage(10.0f, 0.5f), 1e-5f);
         assertEquals(1.0f, ThornsModifier.computeReflectedDamage(0.5f, 0.5f), 1e-5f);
     }

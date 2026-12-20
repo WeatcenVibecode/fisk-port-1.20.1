@@ -558,6 +558,21 @@ public final class ClientAutotestHarness {
                                 data.set("fiskheroes:dyn/nanites", true, true);
                                 data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
                             }
+                            if (slot == bySlot.firstKey()) {
+                                // Tier protection check: 10 points of generic damage should arrive as 10 * (1 - protection).
+                                sp.setHealth(sp.getMaxHealth());
+                                sp.invulnerableTime = 0;
+                                net.minecraft.world.level.GameType mode = sp.gameMode.getGameModeForPlayer();
+                                sp.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                                float before = sp.getHealth();
+                                sp.hurt(sp.damageSources().cactus(), 10.0f); // generic damage bypasses armor (and tiers) in both versions
+                                sp.setGameMode(mode);
+                                LOGGER.info("[FiskHeroes-Autotest] TIERCHECK hero={} tier={} taken={} expected={}",
+                                        hero.getId().getPath(), hero.getTier(), before - sp.getHealth(),
+                                        10.0f * (1.0f - (float) com.fiskmods.heroes.common.hero.TierProtection.protection(hero.getTier())));
+                                sp.setHealth(sp.getMaxHealth());
+                                sp.invulnerableTime = 0;
+                            }
                             // Aim/reload need the weapon in hand (canAim checks the held item); everyone else holds nothing.
                             sp.setItemSlot(EquipmentSlot.MAINHAND, heldItemId == null
                                     ? net.minecraft.world.item.ItemStack.EMPTY

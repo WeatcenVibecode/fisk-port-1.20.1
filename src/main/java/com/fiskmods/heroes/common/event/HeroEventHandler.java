@@ -9,6 +9,7 @@ import com.fiskmods.heroes.common.hero.AttributeEntry;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroAttribute;
 import com.fiskmods.heroes.common.hero.HeroHelper;
+import com.fiskmods.heroes.common.hero.TierProtection;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
 import com.fiskmods.heroes.common.hero.modifier.ModifierRegistry;
@@ -323,6 +324,16 @@ public final class HeroEventHandler {
                         }
                         return;
                     }
+                }
+                // Tier protection (original CommonSuitHandler.onLivingHurt): amount *= 1 - damageReduction(1 - mult).
+                float reduction = TierProtection.reductionFor(
+                        TierProtection.protection(hero.resolveTier(proxy)), event.getSource());
+                if (reduction > 0.0f) {
+                    for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                        reduction = ModifierRegistry.get(entry.getBaseId())
+                                .modifyDamageReduction(target, hero, entry, event.getSource(), reduction);
+                    }
+                    amount *= 1.0f - reduction;
                 }
                 event.setAmount(amount);
                 if (data.isDirty() && !target.level().isClientSide()) {

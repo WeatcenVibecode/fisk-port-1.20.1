@@ -18,6 +18,14 @@ public interface IHeroModifier {
     default void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
     }
 
+    /**
+     * Adjusts the tier damage reduction (a fraction 0..1) before it is applied; original
+     * {@code Modifier.damageReduction}, e.g. fire weakness halves it against fire.
+     */
+    default float modifyDamageReduction(LivingEntity entity, Hero hero, ModifierEntry entry, DamageSource source, float reduction) {
+        return reduction;
+    }
+
     default float modifyIncomingDamage(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data, DamageSource source, float amount) {
         return amount;
     }

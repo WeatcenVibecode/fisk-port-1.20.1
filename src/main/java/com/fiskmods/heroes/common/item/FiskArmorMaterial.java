@@ -10,7 +10,11 @@ import net.minecraft.world.item.crafting.Ingredient;
 public class FiskArmorMaterial implements ArmorMaterial {
     public static final FiskArmorMaterial INSTANCE = new FiskArmorMaterial();
 
-    private static final int[] DEFENSE = new int[]{3, 6, 8, 3};
+    /**
+     * The original suits have no vanilla armor points ({@code addArmorMaterial("FISKHEROES", 125, new int[4], 0)} and
+     * {@code ArmorProperties(0, 0.01, ..)}): all protection comes from the tier, see {@code TierProtection}.
+     */
+    private static final int[] DEFENSE = new int[]{0, 0, 0, 0};
 
     @Override
     public int getDurabilityForType(ArmorItem.Type type) {
@@ -49,11 +53,11 @@ public class FiskArmorMaterial implements ArmorMaterial {
 
     @Override
     public float getToughness() {
-        return 2.0f;
+        return 0.0f;
     }
 
     @Override
     public float getKnockbackResistance() {
-        return 0.1f;
+        return 0.0f;
     }
 }
