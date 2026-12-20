@@ -319,12 +319,22 @@ public final class ClientAutotestHarness {
                 d.getBoolean("fiskheroes:energy_projection"), d.getBoolean("fiskheroes:beam_shooting"),
                 d.getFloat("fiskheroes:beam_charge"), d.getBoolean("fiskheroes:dyn/nanites"),
                 d.getFloat("fiskheroes:dyn/nanite_timer"), d.getBoolean("fiskheroes:shield"), d.getBoolean("fiskheroes:blade")));
+        HeroDataProvider.get(mc.player).ifPresent(d -> LOGGER.info(
+                "[FiskHeroes-Autotest] tentacles {} on={} timer={} grab_id={} grab_timer={} jab_timer={} strike_charge={} strike_timer={}",
+                scenario.fileName(), d.getBoolean("fiskheroes:tentacles"), d.getFloat("fiskheroes:tentacles_timer"),
+                d.getRaw("fiskheroes:tentacle_grab_id"), d.getFloat("fiskheroes:tentacle_grab_timer"),
+                d.getFloat("fiskheroes:tentacle_jab_timer"), d.getFloat("fiskheroes:tentacle_strike_charge"),
+                d.getFloat("fiskheroes:tentacle_strike_timer")));
     }
 
     private static volatile int cameraMarkerId = -1;
 
     private static void armScenario(Minecraft mc, Scenario scenario) {
         cameraMarkerId = -1;
+        // Long-lived particles of the previous scenario (Geomancer's earthquake smoke) must not leak into this frame.
+        if (mc.level != null) {
+            mc.particleEngine.setLevel(mc.level); // drops all live particles
+        }
         mc.gameRenderer.setRenderHand(true);
         if (mc.player != null) {
             mc.setCameraEntity(mc.player);
@@ -556,6 +566,9 @@ public final class ClientAutotestHarness {
                             if (shieldPrerequisite) {
                                 data.set("fiskheroes:shield", true, true);
                             }
+                            if (tentaclesPrerequisite && (slot == 1 || slot == 2)) {
+                                spawnTentacleTarget(sp);
+                            }
                             if (tentaclesPrerequisite) {
                                 // Jab/grab/strike only work with deployed tentacles; slot 5 is the deploy toggle itself.
                                 data.set("fiskheroes:tentacles", true, true);
@@ -568,8 +581,47 @@ public final class ClientAutotestHarness {
                             HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, slot, true));
                         }, true, false));
             }
+            if ("doctor_octopus".equals(hero.getId().getPath())) {
+                list.add(new Scenario(String.format("autotest_%03d_doctor_octopus_slot1_jab_extended.png", idx++),
+                        hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 4,
+                        (sp, data) -> {
+                            data.set("fiskheroes:tentacles", true, true);
+                            data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+                            spawnTentacleTarget(sp);
+                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 1, true));
+                        }, true, false));
+                // Quick strike: press+release in one tick, short settle so the lunge (10 ticks) is still in progress.
+                list.add(new Scenario(String.format("autotest_%03d_doctor_octopus_slot3_strike_lunge.png", idx++),
+                        hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 5,
+                        (sp, data) -> {
+                            data.set("fiskheroes:tentacles", true, true);
+                            data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+                            spawnTentacleTarget(sp);
+                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 3, true));
+                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 3, false));
+                        }, true, false));
+            }
         }
         return list;
+    }
+
+    /** A motionless villager (tall enough to be hit by the eye-height ray) 3 blocks in front of the player: target for tentacle jab / grab / strike. */
+    private static void spawnTentacleTarget(ServerPlayer sp) {
+        // A passive mob: hostile ones are despawned at once on the peaceful difficulty of the test world.
+        net.minecraft.world.entity.npc.Villager dummy = new net.minecraft.world.entity.npc.Villager(
+                net.minecraft.world.entity.EntityType.VILLAGER, sp.level());
+        dummy.setNoAi(true);
+        dummy.setSilent(true);
+        dummy.setInvulnerable(true);
+        dummy.setPersistenceRequired();
+        dummy.moveTo(0.5, -60.0, 3.5, 180.0f, 0.0f);
+        boolean added = sp.level().addFreshEntity(dummy);
+        LOGGER.info("[FiskHeroes-Autotest] tentacle target villager added={} pos={}", added, dummy.position());
+        if (added) {
+            spawnedEntityIds.add(dummy.getId());
+        }
     }
 
     private static List<Scenario> buildAllScenarios() {

@@ -77,4 +77,60 @@ public final class TentacleGeometry {
         }
         return joints;
     }
+
+    /** Tip of the rest pose: the last joint of {@link #buildChain}. */
+    public static Vec3 restTip(Vec3 base, Vec3 dir, double segmentLength, int maxSegments, double deploy, double time, int index) {
+        List<Vec3> joints = buildChain(base, dir, segmentLength, maxSegments, deploy, time, index);
+        return joints.isEmpty() ? base : joints.get(joints.size() - 1);
+    }
+
+    /**
+     * Chain reaching from {@code base} to exactly {@code target} (jab, grab, strike poses): a slightly arched curve
+     * split into {@code n = clamp(ceil(dist / segmentLength), 1, maxSegments)} equal segments. If the target is
+     * farther than the rest length the segments stretch (see {@link #spacing}).
+     */
+    public static List<Vec3> buildReachChain(Vec3 base, Vec3 target, double segmentLength, int maxSegments) {
+        List<Vec3> joints = new ArrayList<>();
+        double dist = target.distanceTo(base);
+        if (dist < 1.0e-6) {
+            return joints;
+        }
+        int n = (int) Math.max(1, Math.min(maxSegments, Math.ceil(dist / segmentLength)));
+        Vec3 control = base.add(target).scale(0.5).add(0.0, -0.08 * dist, 0.0); // arch upwards (model -Y)
+        Vec3[] curve = new Vec3[CURVE_SAMPLES + 1];
+        double[] cumulative = new double[CURVE_SAMPLES + 1];
+        for (int i = 0; i <= CURVE_SAMPLES; i++) {
+            double t = (double) i / CURVE_SAMPLES;
+            double inv = 1.0 - t;
+            curve[i] = base.scale(inv * inv).add(control.scale(2.0 * inv * t)).add(target.scale(t * t));
+            cumulative[i] = i == 0 ? 0.0 : cumulative[i - 1] + curve[i].distanceTo(curve[i - 1]);
+        }
+        joints.add(base);
+        int i = 1;
+        for (int k = 1; k <= n; k++) {
+            double wanted = cumulative[CURVE_SAMPLES] * k / n;
+            while (i < CURVE_SAMPLES && cumulative[i] < wanted) {
+                i++;
+            }
+            double span = cumulative[i] - cumulative[i - 1];
+            double f = span < 1.0e-9 ? 0.0 : (wanted - cumulative[i - 1]) / span;
+            joints.add(curve[i - 1].add(curve[i].subtract(curve[i - 1]).scale(Math.max(0.0, Math.min(1.0, f)))));
+        }
+        return joints;
+    }
+
+    /** Distance between two consecutive joints. */
+    public static double spacing(List<Vec3> joints, int segment) {
+        return joints.get(segment + 1).distanceTo(joints.get(segment));
+    }
+
+    /** Inverse of the model-to-world transform used for entity-body anchors (see ParticleEmitterMath.worldPosition). */
+    public static Vec3 worldToModel(Vec3 deltaFromFeet, float bodyYawDeg) {
+        double theta = Math.toRadians(180.0 - bodyYawDeg);
+        double cos = Math.cos(theta);
+        double sin = Math.sin(theta);
+        double lx = deltaFromFeet.x * cos - deltaFromFeet.z * sin;
+        double lz = deltaFromFeet.x * sin + deltaFromFeet.z * cos;
+        return new Vec3(-lx * 16.0, 24.0 - deltaFromFeet.y * 16.0, lz * 16.0);
+    }
 }

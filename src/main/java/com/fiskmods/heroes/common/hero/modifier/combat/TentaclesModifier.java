@@ -20,9 +20,22 @@ public class TentaclesModifier extends AbstractCombatModifier {
     public static final String KEY_TIMER = "fiskheroes:tentacles_timer";
     /** Read by the renderer script (claw extension animation): 0 = retracted, 1 = fully extended. */
     public static final String KEY_EXTEND_TIMER = "fiskheroes:tentacle_extend_timer";
+    /** Attack animation state read by the renderer: 1 right after the action, decaying to 0. */
+    public static final String KEY_JAB_TIMER = "fiskheroes:tentacle_jab_timer";
+    public static final String KEY_JAB_COUNT = "fiskheroes:tentacle_jab_count";
+    public static final String KEY_STRIKE_TIMER = "fiskheroes:tentacle_strike_timer";
+    public static final String KEY_GRAB_TIMER = "fiskheroes:tentacle_grab_timer";
     public static final String KEY_GRAB_ID = "fiskheroes:tentacle_grab_id";
     public static final String KEY_STRIKE_CHARGING = "fiskheroes:tentacle_strike_charging";
     public static final String KEY_STRIKE_CHARGE = "fiskheroes:tentacle_strike_charge";
+
+    private static final float JAB_DECAY = 1.0f / 6.0f;
+    private static final float STRIKE_DECAY = 1.0f / 10.0f;
+
+    /** Entity id of the grabbed target, or -1; an unset key (never grabbed) must not read as entity id 0. */
+    static int grabId(IHeroData data) {
+        return data.getRaw(KEY_GRAB_ID) == null ? -1 : data.getInt(KEY_GRAB_ID);
+    }
 
     public TentaclesModifier() {
         super("tentacles");
@@ -34,9 +47,12 @@ public class TentaclesModifier extends AbstractCombatModifier {
         boolean active = data.getBoolean(KEY_TENTACLES);
         data.incrementData(KEY_TIMER, 5, 5, active);
         data.incrementData(KEY_EXTEND_TIMER, 12, 12, active);
+        data.incrementData(KEY_GRAB_TIMER, 5, 5, active && grabId(data) > -1);
+        data.set(KEY_JAB_TIMER, Math.max(0.0f, data.getFloat(KEY_JAB_TIMER) - JAB_DECAY), false);
+        data.set(KEY_STRIKE_TIMER, Math.max(0.0f, data.getFloat(KEY_STRIKE_TIMER) - STRIKE_DECAY), false);
 
         if (!active) {
-            if (data.getInt(KEY_GRAB_ID) > -1) {
+            if (grabId(data) > -1) {
                 releaseGrab(entity, entry.getConfig(), data);
             }
             data.set(KEY_STRIKE_CHARGING, false, false);
@@ -46,7 +62,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
 
         JsonObject cfg = entry.getConfig();
         // Maintain grabbed target position
-        int grabId = data.getInt(KEY_GRAB_ID);
+        int grabId = grabId(data);
         if (grabId > -1 && entity != null && !entity.level().isClientSide()) {
             Entity target = entity.level().getEntity(grabId);
             if (target == null || !target.isAlive() || target.distanceToSqr(entity) > 144.0) {
@@ -97,6 +113,8 @@ public class TentaclesModifier extends AbstractCombatModifier {
         } else if (hit.blockPos() != null && CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
             CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.0);
         }
+        data.set(KEY_JAB_TIMER, 1.0f, false);
+        data.set(KEY_JAB_COUNT, data.getInt(KEY_JAB_COUNT) + 1, false);
         setCooldown(data, 6);
         return true;
     }
@@ -123,6 +141,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
         }
         data.set(KEY_STRIKE_CHARGING, false, false);
         data.set(KEY_STRIKE_CHARGE, 0.0f, false);
+        data.set(KEY_STRIKE_TIMER, 1.0f, false);
         setCooldown(data, 15);
         return true;
     }
@@ -130,7 +149,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
     public void toggleGrab(LivingEntity user, ModifierEntry entry, IHeroData data) {
         if (!data.getBoolean(KEY_TENTACLES)) return;
         JsonObject cfg = entry.getConfig();
-        int current = data.getInt(KEY_GRAB_ID);
+        int current = grabId(data);
         if (current > -1) {
             releaseGrab(user, cfg, data);
             return;

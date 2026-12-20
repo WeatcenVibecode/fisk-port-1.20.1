@@ -77,6 +77,8 @@ public final class HeroHudOverlay {
                 lines.add("[" + maskLabel + "] " + I18n.get("key.openMask"));
             }
 
+            lines = dedupeLines(lines);
+
             int x = 8;
             int y = 8;
             int totalRows = 1 + (status.length() > 0 ? 1 : 0) + lines.size();
@@ -123,5 +125,13 @@ public final class HeroHudOverlay {
                 }
             }
         });
+    }
+
+    /**
+     * Keybinds that share a slot AND a label (e.g. Mysterio's {@code AIM} + {@code ENERGY_PROJECTION}, both
+     * "Energy Projection" on slot 2, which is one key press) are listed once.
+     */
+    static List<String> dedupeLines(List<String> lines) {
+        return new ArrayList<>(new java.util.LinkedHashSet<>(lines));
     }
 }

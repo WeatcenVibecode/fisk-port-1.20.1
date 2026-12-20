@@ -43,4 +43,27 @@ class TentacleGeometryTest {
         assertTrue(TentacleGeometry.buildChain(BASE, DIR, 1.8, 16, 0.0, 0.0, 1).isEmpty());
         assertTrue(TentacleGeometry.buildChain(BASE, Vec3.ZERO, 1.8, 16, 1.0, 0.0, 1).isEmpty());
     }
+
+    @Test
+    void reachChainEndsExactlyOnTheTargetAndStretchesWhenFar() {
+        Vec3 target = new Vec3(60, 10, -40);
+        List<Vec3> joints = TentacleGeometry.buildReachChain(BASE, target, 1.8, 16);
+        assertEquals(17, joints.size());
+        assertEquals(0.0, joints.get(16).distanceTo(target), 1e-6);
+        assertTrue(TentacleGeometry.spacing(joints, 0) > 1.8, "far targets stretch the segments");
+
+        List<Vec3> near = TentacleGeometry.buildReachChain(BASE, BASE.add(0, 0, 9), 1.8, 16);
+        assertEquals(6, near.size()); // ceil(9 / 1.8) = 5 segments
+        assertEquals(1.8, TentacleGeometry.spacing(near, 0), 0.1);
+    }
+
+    @Test
+    void worldToModelInvertsTheEmitterTransform() {
+        Vec3 world = com.fiskmods.heroes.client.particle.ParticleEmitterMath.worldPosition(
+                Vec3.ZERO, 37.0f, "body", new double[]{3, 5, -2}, false);
+        Vec3 model = TentacleGeometry.worldToModel(world, 37.0f);
+        assertEquals(3.0, model.x, 1e-6);
+        assertEquals(5.0, model.y, 1e-6);
+        assertEquals(-2.0, model.z, 1e-6);
+    }
 }
