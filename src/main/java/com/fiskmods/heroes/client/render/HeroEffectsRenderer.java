@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
@@ -89,6 +90,112 @@ public final class HeroEffectsRenderer {
         if (heatVision) {
             renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f);
         }
+    }
+
+    /**
+     * Draws the articulated suit tentacles (Doctor Octopus): a chain of segment models ending in a claw head, anchored
+     * to a body part as configured by {@code renderer.bindProperty("fiskheroes:tentacles").setTentacles([...])}.
+     */
+    public static void renderTentacles(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable HumanoidModel<?> model,
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            IHeroData data,
+            float timeTicks
+    ) {
+        RenderScriptObjects.RenderProperty prop = heroRenderer.findProperty("fiskheroes:tentacles");
+        if (prop == null || model == null || prop.tentacles.isEmpty() || !prop.isConditionMet(entityProxy)) {
+            return;
+        }
+        float deploy = data.getFloat("fiskheroes:tentacles_timer");
+        if (deploy <= 0.02f) {
+            return;
+        }
+        float smooth = deploy * deploy * (3.0f - 2.0f * deploy);
+        int maxSegments = Math.max(1, prop.segments);
+        double segLen = prop.segmentLength > 0.0 ? prop.segmentLength : 1.8;
+        float grab = data.getInt("fiskheroes:tentacle_grab_id") > -1 ? 1.0f : 0.0f;
+        float strike = data.getFloat("fiskheroes:tentacle_strike_charge");
+
+        ModelPart anchor = resolveAnchorPart(model, prop.anchor.bone);
+        for (int i = 0; i < prop.tentacles.size(); i++) {
+            Map<String, Object> cfg = prop.tentacles.get(i);
+            double[] off = toDoubleTriple(cfg.get("offset"), 0.0);
+            double[] dir = toDoubleTriple(cfg.get("direction"), 0.0);
+            Vec3 base = TentacleGeometry.scriptToModel(off[0], off[1], off[2]);
+            Vec3 direction = TentacleGeometry.scriptToModel(dir[0], dir[1], dir[2]);
+            List<Vec3> joints = TentacleGeometry.buildChain(base, direction, segLen, maxSegments, smooth, timeTicks, i);
+            if (joints.size() < 2) {
+                continue;
+            }
+
+            poseStack.pushPose();
+            if (anchor != null) {
+                anchor.translateAndRotate(poseStack);
+            }
+            RenderEntityProxy tentacleProxy = entityProxy.withTentacle(i, grab, strike);
+            for (int j = 0; j < joints.size() - 1; j++) {
+                drawTentacleModel(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.segmentModel,
+                        joints.get(j), joints.get(j + 1).subtract(joints.get(j)));
+            }
+            Vec3 last = joints.get(joints.size() - 1);
+            Vec3 lastDir = last.subtract(joints.get(joints.size() - 2));
+            drawTentacleModel(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.headModel, last, lastDir);
+            poseStack.popPose();
+        }
+    }
+
+    private static void drawTentacleModel(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            HeroRenderer heroRenderer,
+            RenderEntityProxy proxy,
+            @Nullable RenderScriptObjects.ModelResource res,
+            Vec3 pivot,
+            Vec3 direction
+    ) {
+        if (res == null || res.definition == null || direction.lengthSqr() < 1.0e-9) {
+            return;
+        }
+        TabulaModel.BakedTabulaModel baked = BAKED_CACHE.computeIfAbsent(res.definition, TabulaModel::bake);
+        baked.resetPoses();
+        if (!res.animations.isEmpty()) {
+            FskEvalContext ctx = new FskEvalContext();
+            for (Map.Entry<String, ModelPart> partEntry : baked.getPartsByName().entrySet()) {
+                String boneName = partEntry.getKey();
+                if (boneName.contains("#")) continue;
+                ModelPart part = partEntry.getValue();
+                ctx.set(boneName + "_rotX", part.xRot);
+                ctx.set(boneName + "_rotY", part.yRot);
+                ctx.set(boneName + "_rotZ", part.zRot);
+                ctx.set(boneName + "_posX", part.x);
+                ctx.set(boneName + "_posY", part.y);
+                ctx.set(boneName + "_posZ", part.z);
+            }
+            HeroPoseEvaluator.evaluateAnimations(List.copyOf(res.animations), proxy, ctx);
+            HeroPoseEvaluator.applyToNamedParts(ctx, baked.getPartsByName());
+        }
+        ResourceLocation baseTex = resolveAvailableTexture(heroRenderer, proxy, res.texture.baseKey);
+        ResourceLocation lightsTex = resolveAvailableTexture(heroRenderer, proxy, res.texture.lightsKey);
+
+        poseStack.pushPose();
+        poseStack.translate(pivot.x / 16.0, pivot.y / 16.0, pivot.z / 16.0);
+        // Tabula parts extend along model -Y; rotate that axis onto the chain direction.
+        Vec3 d = direction.normalize();
+        poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, -1.0f, 0.0f, (float) d.x, (float) d.y, (float) d.z));
+        if (baseTex != null) {
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(baseTex));
+            baked.getRoot().render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+        }
+        if (lightsTex != null) {
+            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
+            baked.getRoot().render(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+        }
+        poseStack.popPose();
     }
 
     private static void renderBoundBeamProperty(

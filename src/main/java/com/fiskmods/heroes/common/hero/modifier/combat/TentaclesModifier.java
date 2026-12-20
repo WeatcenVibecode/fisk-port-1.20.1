@@ -18,6 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public class TentaclesModifier extends AbstractCombatModifier {
     public static final String KEY_TENTACLES = "fiskheroes:tentacles";
     public static final String KEY_TIMER = "fiskheroes:tentacles_timer";
+    /** Read by the renderer script (claw extension animation): 0 = retracted, 1 = fully extended. */
+    public static final String KEY_EXTEND_TIMER = "fiskheroes:tentacle_extend_timer";
     public static final String KEY_GRAB_ID = "fiskheroes:tentacle_grab_id";
     public static final String KEY_STRIKE_CHARGING = "fiskheroes:tentacle_strike_charging";
     public static final String KEY_STRIKE_CHARGE = "fiskheroes:tentacle_strike_charge";
@@ -31,6 +33,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
         tickCooldown(data);
         boolean active = data.getBoolean(KEY_TENTACLES);
         data.incrementData(KEY_TIMER, 5, 5, active);
+        data.incrementData(KEY_EXTEND_TIMER, 12, 12, active);
 
         if (!active) {
             if (data.getInt(KEY_GRAB_ID) > -1) {

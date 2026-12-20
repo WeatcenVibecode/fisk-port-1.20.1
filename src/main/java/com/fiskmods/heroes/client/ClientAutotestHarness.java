@@ -528,11 +528,18 @@ public final class ClientAutotestHarness {
                         .replaceAll("[^a-z0-9_+]", "_");
                 String fileName = String.format("autotest_%03d_%s_slot%d_%s.png", idx++,
                         hero.getId().getPath(), slot, label);
+                final boolean tentaclesPrerequisite = "doctor_octopus".equals(hero.getId().getPath()) && slot != 5;
                 list.add(new Scenario(fileName, hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 34,
                         (sp, data) -> {
                             if (naniteSuit) {
                                 data.set("fiskheroes:dyn/nanites", true, true);
                                 data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                            }
+                            if (tentaclesPrerequisite) {
+                                // Jab/grab/strike only work with deployed tentacles; slot 5 is the deploy toggle itself.
+                                data.set("fiskheroes:tentacles", true, true);
+                                data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                                data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
                             }
                             for (int k = 0; k <= 9; k++) {
                                 HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, k, false));

@@ -162,6 +162,7 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                 poseStack.popPose();
             }
             HeroEffectsRenderer.renderActiveBeams(poseStack, buffers, outerArmorModel, fullRenderer, entity, data, proxy, false, ageInTicks);
+            HeroEffectsRenderer.renderTentacles(poseStack, buffers, packedLight, outerArmorModel, fullRenderer, proxy, data, ageInTicks);
         }
     }
 

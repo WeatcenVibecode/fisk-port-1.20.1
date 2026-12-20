@@ -61,6 +61,12 @@ public class RenderEntityProxy {
         this.tentacleStrikeTimer = tentacleStrikeTimer;
     }
 
+    /** Copy of this proxy that additionally describes one suit tentacle (see {@code entity.as("TENTACLE")}). */
+    public RenderEntityProxy withTentacle(int index, float grabTimer, float strikeTimer) {
+        return new RenderEntityProxy(heroProxy, suitName, partialTick, tickCount, rotPitch, motionSpeed, punchTimer,
+                display, displayType, displayStatic, wearingFullSuit, heldRifle, index, grabTimer, strikeTimer);
+    }
+
     public Object getData(String key) {
         return heroProxy.getData(key);
     }
