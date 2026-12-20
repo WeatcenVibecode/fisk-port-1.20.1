@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientEventHandler {
     private static final boolean[] LAST_ABILITY_STATE = new boolean[5];
+    private static boolean lastAimState;
 
     private ClientEventHandler() {}
 
@@ -46,6 +47,15 @@ public final class ClientEventHandler {
             while (key.consumeClick()) {
                 // Drain queued clicks cleanly
             }
+        }
+
+        boolean aimDown = ClientKeyBindings.ABILITY_AIM.isDown();
+        if (aimDown != lastAimState) {
+            lastAimState = aimDown;
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, ClientKeyBindings.AIM_SLOT, aimDown));
+        }
+        while (ClientKeyBindings.ABILITY_AIM.consumeClick()) {
+            // Drain queued clicks cleanly
         }
 
         while (ClientKeyBindings.MASK_TOGGLE.consumeClick()) {

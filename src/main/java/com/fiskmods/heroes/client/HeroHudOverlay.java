@@ -58,9 +58,11 @@ public final class HeroHudOverlay {
                     keyLabel = mapping.isUnbound()
                             ? I18n.get(mapping.getName()) + ": " + mapping.getTranslatedKeyMessage().getString()
                             : mapping.getTranslatedKeyMessage().getString();
-                } else if (def.slot() <= 0) {
-                    // Slots <= 0 (e.g. -1 "Aim") have no client key mapping yet; do not show a misleading number.
-                    keyLabel = "\u2014";
+                } else if (def.slot() == ClientKeyBindings.AIM_SLOT) {
+                    KeyMapping aim = ClientKeyBindings.ABILITY_AIM;
+                    keyLabel = aim.isUnbound()
+                            ? I18n.get(aim.getName()) + ": " + aim.getTranslatedKeyMessage().getString()
+                            : aim.getTranslatedKeyMessage().getString();
                 } else {
                     keyLabel = String.valueOf(def.slot());
                 }

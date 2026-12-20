@@ -138,7 +138,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
     }
 
     @Override public boolean isHeldItemEmpty() { return entity.getMainHandItem().isEmpty(); }
-    @Override public boolean isHeldItemGun() { return entity.getMainHandItem().getItem() instanceof CrossbowItem; }
+    @Override public boolean isHeldItemGun() { return com.fiskmods.heroes.common.data.LivingEntityBridge.isGunItem(entity.getMainHandItem()); }
     @Override public boolean isHeldItemWeapon() { return entity.getMainHandItem().getItem() instanceof SwordItem || entity.getMainHandItem().getItem() instanceof BowItem; }
     @Override public boolean doesHeldItemNeedTwoHands() { return entity.getMainHandItem().getItem() instanceof BowItem || entity.getMainHandItem().getItem() instanceof CrossbowItem; }
     @Override public boolean getHeldItemNbtBoolean(String key) { return entity.getMainHandItem().hasTag() && entity.getMainHandItem().getTag().getBoolean(key); }

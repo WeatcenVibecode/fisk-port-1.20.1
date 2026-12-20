@@ -20,6 +20,12 @@ public final class ClientKeyBindings {
     public static final KeyMapping ABILITY_3 = create("key.suitAbility3", GLFW.GLFW_KEY_B);
     public static final KeyMapping ABILITY_4 = create("key.suitAbility4", GLFW.GLFW_KEY_R);
     public static final KeyMapping ABILITY_5 = create("key.suitAbility5", GLFW.GLFW_KEY_G);
+    /**
+     * Dedicated "Aim" key for abilities bound to slot {@value #AIM_SLOT}. Default Y: free in vanilla 1.20.1 (X/C are the
+     * hotbar load/save keys, F is the offhand swap) and not used by any other mapping of this mod.
+     */
+    public static final KeyMapping ABILITY_AIM = create("key.fiskheroes.aim", GLFW.GLFW_KEY_Y);
+    public static final int AIM_SLOT = -1;
     public static final KeyMapping MASK_TOGGLE = create("key.openMask", GLFW.GLFW_KEY_RIGHT_SHIFT);
     public static final KeyMapping EQUIP_ITEM = create("key.equipItem", GLFW.GLFW_KEY_LEFT_ALT);
     public static final KeyMapping SPEED_UP = create("key.fiskheroes.speed_up", GLFW.GLFW_KEY_RIGHT_BRACKET);
@@ -37,6 +43,7 @@ public final class ClientKeyBindings {
 
     @SubscribeEvent
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+        event.register(ABILITY_AIM);
         event.register(MASK_TOGGLE);
         event.register(EQUIP_ITEM);
         for (KeyMapping key : ABILITY_KEYS) {

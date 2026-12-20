@@ -131,8 +131,14 @@ public class LivingEntityBridge implements IEntityBridge {
 
     @Override
     public boolean isHeldItemGun() {
-        ItemStack stack = held();
-        return stack.getItem() instanceof CrossbowItem;
+        return isGunItem(held());
+    }
+
+    /** Crossbows and the mod's ballistic/energy guns count as "guns" for pack scripts ({@code isGun()}). */
+    public static boolean isGunItem(ItemStack stack) {
+        return stack.getItem() instanceof CrossbowItem
+                || stack.getItem() instanceof com.fiskmods.heroes.common.item.weapons.BallisticGunItem
+                || stack.getItem() instanceof com.fiskmods.heroes.common.item.weapons.AbstractEnergyGunItem;
     }
 
     @Override
@@ -140,7 +146,7 @@ public class LivingEntityBridge implements IEntityBridge {
         ItemStack stack = held();
         return stack.getItem() instanceof SwordItem
                 || stack.getItem() instanceof BowItem
-                || stack.getItem() instanceof CrossbowItem
+                || isGunItem(stack)
                 || stack.getItem() instanceof TridentItem;
     }
 

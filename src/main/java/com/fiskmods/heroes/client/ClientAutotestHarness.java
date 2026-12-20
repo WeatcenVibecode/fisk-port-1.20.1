@@ -399,6 +399,17 @@ public final class ClientAutotestHarness {
         });
     }
 
+    /** Weapon each aiming hero must hold for its "Aim" key to work. */
+    private static final java.util.Map<String, String> HELD_ITEMS = java.util.Map.of(
+            "captain_cold", "cold_gun",
+            "chronos", "chronos_rifle",
+            "heatwave", "heat_gun",
+            "rip_hunter", "rip_hunters_gun",
+            "deadpool_xmen", "desert_eagle",
+            "deathstroke_dceu", "desert_eagle",
+            "wild_dog", "desert_eagle",
+            "falcon", "beretta_93r");
+
     private static void applyScenarioData(ServerPlayer sp, Scenario scenario, boolean runSetup, boolean wipeAll) {
         HeroDataProvider.get(sp).ifPresent(data -> {
             // Wipe EVERY hero data key (persistent toggles such as intangibility/invisibility leaked between scenarios).
@@ -528,12 +539,22 @@ public final class ClientAutotestHarness {
                         .replaceAll("[^a-z0-9_+]", "_");
                 String fileName = String.format("autotest_%03d_%s_slot%d_%s.png", idx++,
                         hero.getId().getPath(), slot, label);
+                final String heldItemId = HELD_ITEMS.get(hero.getId().getPath());
+                final boolean shieldPrerequisite = "doctor_strange".equals(hero.getId().getPath());
                 final boolean tentaclesPrerequisite = "doctor_octopus".equals(hero.getId().getPath()) && slot != 5;
                 list.add(new Scenario(fileName, hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 34,
                         (sp, data) -> {
                             if (naniteSuit) {
                                 data.set("fiskheroes:dyn/nanites", true, true);
                                 data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                            }
+                            // Aim/reload need the weapon in hand (canAim checks the held item); everyone else holds nothing.
+                            sp.setItemSlot(EquipmentSlot.MAINHAND, heldItemId == null
+                                    ? net.minecraft.world.item.ItemStack.EMPTY
+                                    : new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                            .get(new net.minecraft.resources.ResourceLocation("fiskheroes", heldItemId))));
+                            if (shieldPrerequisite) {
+                                data.set("fiskheroes:shield", true, true);
                             }
                             if (tentaclesPrerequisite) {
                                 // Jab/grab/strike only work with deployed tentacles; slot 5 is the deploy toggle itself.
