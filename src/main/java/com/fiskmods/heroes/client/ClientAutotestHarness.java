@@ -82,7 +82,7 @@ public final class ClientAutotestHarness {
             boolean reapply
     ) {
         /**
-         * {@code sideView}: the screenshot is taken from an invisible marker entity standing 6 blocks to the player's
+         * {@code sideView}: the screenshot is taken from an invisible marker entity standing 4 blocks to the player's
          * side and looking at the player. A beam travelling along the normal third-person camera axis collapses to a
          * point (behind) or fills the whole screen (in front), so beams must be judged from the side.
          */
@@ -369,11 +369,11 @@ public final class ClientAutotestHarness {
             if (scenario.sideView()) {
                 // Player faces +Z (yaw 0); the marker stands at +X looking west (yaw 90) at roughly chest height.
                 net.minecraft.world.entity.decoration.ArmorStand marker =
-                        new net.minecraft.world.entity.decoration.ArmorStand(sl, 6.5, -60.4, 0.5);
+                        new net.minecraft.world.entity.decoration.ArmorStand(sl, 4.5, -60.4, 0.5);
                 marker.setInvisible(true);
                 marker.setNoGravity(true);
                 marker.setSilent(true);
-                marker.moveTo(6.5, -60.4, 0.5, 90.0f, 0.0f);
+                marker.moveTo(4.5, -60.4, 0.5, 90.0f, 0.0f);
                 marker.setYHeadRot(90.0f);
                 if (sl.addFreshEntity(marker)) {
                     spawnedEntityIds.add(marker.getId());
@@ -395,12 +395,22 @@ public final class ClientAutotestHarness {
                 sp.setItemSlot(slot, SuperheroArmorItem.createSuitPiece(hero, slot));
             }
 
-            applyScenarioData(sp, scenario, true);
+            applyScenarioData(sp, scenario, true, true);
         });
     }
 
-    private static void applyScenarioData(ServerPlayer sp, Scenario scenario, boolean runSetup) {
+    private static void applyScenarioData(ServerPlayer sp, Scenario scenario, boolean runSetup, boolean wipeAll) {
         HeroDataProvider.get(sp).ifPresent(data -> {
+            // Wipe EVERY hero data key (persistent toggles such as intangibility/invisibility leaked between scenarios).
+            // Only on the first application: the re-application a few ticks before the screenshot must keep the
+            // state accumulated by the modifiers (beam charge etc.).
+            if (wipeAll) {
+                for (String key : new java.util.ArrayList<>(data.getAll().keySet())) {
+                    data.set(key, null, false);
+                }
+                // The removals travel as "__NULL__" entries; the client keeps stale values otherwise.
+                ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.popDirtyTag()));
+            }
             resetHeroState(data);
             if (scenario.setup() != null && runSetup) {
                 scenario.setup().accept(sp, data);
@@ -435,7 +445,7 @@ public final class ClientAutotestHarness {
                     }
                     return true;
                 });
-                applyScenarioData(sp, scenario, true);
+                applyScenarioData(sp, scenario, true, false);
             }
         });
     }
