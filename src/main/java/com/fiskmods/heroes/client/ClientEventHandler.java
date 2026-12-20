@@ -24,6 +24,7 @@ public final class ClientEventHandler {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
         if (mc.player == null || mc.screen != null) {
             ClientSpellMenuHandler.reset();
             return;
