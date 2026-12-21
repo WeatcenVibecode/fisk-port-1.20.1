@@ -88,19 +88,48 @@ public class TentaclesModifier extends AbstractCombatModifier {
             }
         }
 
-        // Tentacle climbing boost when against a wall — pull along nearby surfaces faster
+        // Tentacle climbing & spider-stride boost — grab nearby solid surfaces within climbing.range
+        // and carry the player smoothly up/along walls, hills, and trees (matching 1.7.10 EntityTentacle).
         JsonObject climbCfg = CombatHelper.getObject(cfg, "climbing");
-        if (climbCfg != null && entity != null && entity.horizontalCollision) {
+        if (climbCfg != null && entity != null) {
             double climbSpeed = CombatHelper.getDouble(climbCfg, "speed", 0.1);
-            Vec3 vel = entity.getDeltaMovement();
-            Vec3 look = entity.getLookAngle().normalize();
-            double targetY = Math.max(vel.y, climbSpeed * 3.5);
-            if (look.y < -0.25) {
-                targetY = Math.min(targetY, -climbSpeed * 2.0);
+            int minAnchors = Math.max(1, CombatHelper.getInt(climbCfg, "minAnchorPoints", 2));
+            boolean nearSurface = entity.horizontalCollision || countNearbySolidBlocks(entity, 3) >= minAnchors;
+            if (entity.horizontalCollision) {
+                Vec3 vel = entity.getDeltaMovement();
+                Vec3 look = entity.getLookAngle().normalize();
+                double targetY = Math.max(vel.y, climbSpeed * 4.2);
+                if (look.y < -0.25) {
+                    targetY = Math.min(targetY, -climbSpeed * 2.5);
+                }
+                entity.setDeltaMovement(vel.x + look.x * 0.06, targetY, vel.z + look.z * 0.06);
+                entity.fallDistance = 0.0f;
+                entity.hurtMarked = true;
+            } else if (nearSurface && (entity.zza > 0.05f || entity.xxa != 0.0f)) {
+                Vec3 vel = entity.getDeltaMovement();
+                double boost = climbSpeed * 0.65;
+                Vec3 forward = entity.getLookAngle();
+                double horizLen = Math.hypot(forward.x, forward.z);
+                if (horizLen > 1.0e-4) {
+                    double hx = forward.x / horizLen;
+                    double hz = forward.z / horizLen;
+                    double vx = vel.x + hx * boost * Math.max(0.0f, entity.zza);
+                    double vz = vel.z + hz * boost * Math.max(0.0f, entity.zza);
+                    double maxHoriz = 0.36;
+                    double curHoriz = Math.hypot(vx, vz);
+                    if (curHoriz > maxHoriz) {
+                        vx = vx / curHoriz * maxHoriz;
+                        vz = vz / curHoriz * maxHoriz;
+                    }
+                    double vy = vel.y;
+                    if (!entity.onGround() && vy < -0.15) {
+                        vy = -0.15; // tentacles cushion descent near terrain
+                        entity.fallDistance = 0.0f;
+                    }
+                    entity.setDeltaMovement(vx, vy, vz);
+                    entity.hurtMarked = true;
+                }
             }
-            entity.setDeltaMovement(vel.x + look.x * 0.05, targetY, vel.z + look.z * 0.05);
-            entity.fallDistance = 0.0f;
-            entity.hurtMarked = true;
         }
 
         // Charged strike progression
@@ -186,6 +215,26 @@ public class TentaclesModifier extends AbstractCombatModifier {
     private void releaseGrab(LivingEntity user, JsonObject cfg, IHeroData data) {
         data.set(KEY_GRAB_ID, -1, true);
         CombatHelper.playConfiguredSound(user, cfg, "RELEASE", 0.8f, 1.0f);
+    }
+
+    private static int countNearbySolidBlocks(LivingEntity entity, int radius) {
+        net.minecraft.world.level.Level level = entity.level();
+        net.minecraft.core.BlockPos center = entity.blockPosition();
+        net.minecraft.core.BlockPos.MutableBlockPos mpos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int count = 0;
+        for (int dy = -1; dy <= 2; dy++) {
+            for (int dx = -radius; dx <= radius; dx += 2) {
+                for (int dz = -radius; dz <= radius; dz += 2) {
+                    if (dx == 0 && dz == 0 && dy >= 0) continue;
+                    mpos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (level.getBlockState(mpos).isSolidRender(level, mpos)) {
+                        count++;
+                        if (count >= 4) return count;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     @Override

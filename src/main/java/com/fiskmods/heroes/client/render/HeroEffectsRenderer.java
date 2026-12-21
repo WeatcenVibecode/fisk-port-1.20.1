@@ -76,6 +76,40 @@ public final class HeroEffectsRenderer {
         }
     }
 
+    /** Renders mirrored left-arm effects (e.g. Mysterio's left green glyph) when drawing the raised offhand in first-person. */
+    public static void renderMirroredArmEffects(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable HumanoidModel<?> model,
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            String renderLayer,
+            float timeTicks
+    ) {
+        List<RenderScriptObjects.EffectDrawCall> calls = heroRenderer.renderEffects(entityProxy, renderLayer, true);
+        for (RenderScriptObjects.EffectDrawCall call : calls) {
+            if (!call.mirror() || call.ignoreAnchor() || isThirdPersonOnlyEffect(call)) {
+                continue;
+            }
+            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true, true);
+        }
+    }
+
+    public static void renderFirstPersonTentacles(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            IHeroData data,
+            @Nullable LivingEntity entity,
+            float partialTick,
+            float timeTicks
+    ) {
+        TentacleEffectRenderer.renderFirstPersonTentacles(poseStack, buffers, packedLight, heroRenderer, entityProxy, data, entity, partialTick, timeTicks);
+    }
+
     public static void renderActiveBeams(
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -192,47 +226,25 @@ public final class HeroEffectsRenderer {
             }
         }
 
+        // Exact 1.7.10 AbstractHeroEffectPositioned$Renderer.renderAll contract (verified via javap):
+        //   Default RotationOrder is XYZ (NOT ZYX). HeroEffectShield inherits this directly!
+        //   Normal pass:   translate(-ox/16, oy/16, oz/16) -> rotate X(+rx), Y(+ry), Z(+rz) -> scale
+        //   Mirrored pass: translate(+ox/16, oy/16, oz/16) -> rotate X(+rx), Y(-ry), Z(-rz)
+        //                  -> MirrorScalingMode.ROTATED: rotateY(180) -> scale
         float xSign = mirroredPass ? 1.0f : -1.0f;
         float rotSign = mirroredPass ? -1.0f : 1.0f;
-        if ("fiskheroes:shield".equals(call.type())) {
-            // Exact 1.7.10 HeroEffectShield.render transform (lambda$render$1 / lambda$render$2):
-            //   f = min(unfold * 5, 1)
-            //   normal:   translate(-lerp(2.9, ox, f), lerp(5.0, oy, f), oz * f) -> rotate X, Y, Z (all * f)
-            //   mirrored: translate(-2.9 * (1 - f), 0, 0) -> rotateY(180)
-            //             -> translate(-ox * f, lerp(5.0, oy, f), oz * f) -> rotate X, Y, Z (all * f)
-            float f = (float) Math.min(Math.max(0.0, call.unfold()) * 5.0, 1.0);
-            float ox = (float) call.offsetX();
-            float oy = (float) call.offsetY();
-            float oz = (float) call.offsetZ();
-            float rx = (float) call.rotX() * f;
-            float ry = (float) call.rotY() * f;
-            float rz = (float) call.rotZ() * f;
-            if (mirroredPass) {
-                poseStack.translate(-2.9f * (1.0f - f) / 16.0f, 0.0f, 0.0f);
-                poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
-                poseStack.translate(-ox * f / 16.0f, (5.0f + (oy - 5.0f) * f) / 16.0f, oz * f / 16.0f);
-            } else {
-                poseStack.translate(-(2.9f + (ox - 2.9f) * f) / 16.0f, (5.0f + (oy - 5.0f) * f) / 16.0f, oz * f / 16.0f);
-            }
-            if (rx != 0.0f) poseStack.mulPose(Axis.XP.rotationDegrees(rx));
-            if (ry != 0.0f) poseStack.mulPose(Axis.YP.rotationDegrees(ry));
-            if (rz != 0.0f) poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
-        } else {
-            poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
-            // 1.7.10 AbstractHeroEffectPositioned applies RotationOrder.ZYX
-            if (call.rotZ() != 0) {
-                poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * rotSign));
-            }
-            if (call.rotY() != 0) {
-                poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * rotSign));
-            }
-            if (call.rotX() != 0) {
-                poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
-            }
-            if (mirroredPass) {
-                // Match 1.7.10 AbstractHeroEffectPositioned.MirrorScalingMode.ROTATED (glRotatef(180, 0, 1, 0))
-                poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
-            }
+        poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
+        if (call.rotX() != 0) {
+            poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
+        }
+        if (call.rotY() != 0) {
+            poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * rotSign));
+        }
+        if (call.rotZ() != 0) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * rotSign));
+        }
+        if (mirroredPass) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
         }
         float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX());
         float sy = (float) (call.scaleY() == 0.0 ? 1.0 : call.scaleY());

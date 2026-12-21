@@ -346,6 +346,34 @@ public final class ClientRenderModule {
                 "CHESTPLATE",
                 mc.player.tickCount + event.getPartialTick()
         );
+        // When dual-aiming/firing energy projection (e.g. Mysterio) with an empty offhand,
+        // vanilla never calls onRenderArm for the left hand — render the mirrored left arm + glyph
+        // so both green beams emerge directly from visible raised hands.
+        if (model != null && mc.player.getOffhandItem().isEmpty() && shouldShowDualLeftArm(data, renderer, proxy)) {
+            renderMirroredFirstPersonLeftArm(
+                    event.getPoseStack(),
+                    event.getMultiBufferSource(),
+                    event.getPackedLight(),
+                    mc.player,
+                    model,
+                    hero,
+                    renderer,
+                    proxy,
+                    mc.player.tickCount + event.getPartialTick()
+            );
+        }
+        // Render first-person tentacle lunges (Doctor Octopus) when jab/grab/strike is active
+        HeroEffectsRenderer.renderFirstPersonTentacles(
+                event.getPoseStack(),
+                event.getMultiBufferSource(),
+                event.getPackedLight(),
+                renderer,
+                proxy,
+                data,
+                mc.player,
+                event.getPartialTick(),
+                mc.player.tickCount + event.getPartialTick()
+        );
         HeroEffectsRenderer.renderActiveBeams(
                 event.getPoseStack(),
                 event.getMultiBufferSource(),
@@ -357,6 +385,104 @@ public final class ClientRenderModule {
                 true,
                 mc.player.tickCount + event.getPartialTick()
         );
+    }
+
+    private static boolean shouldShowDualLeftArm(IHeroData data, HeroRenderer renderer, RenderEntityProxy proxy) {
+        if (!data.getBoolean("fiskheroes:energy_projection")
+                && !data.getBoolean("fiskheroes:beam_shooting")
+                && !(data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f)) {
+            return false;
+        }
+        RenderScriptObjects.RenderProperty ep = renderer.findProperty("fiskheroes:energy_projection");
+        if (ep != null && ep.constellation != null && ep.isConditionMet(proxy)) {
+            for (java.util.Map<String, Object> b : ep.constellation.beams) {
+                if ("leftArm".equals(b.get("anchor"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void renderMirroredFirstPersonLeftArm(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            AbstractClientPlayer player,
+            PlayerModel<AbstractClientPlayer> model,
+            Hero hero,
+            HeroRenderer renderer,
+            RenderEntityProxy proxy,
+            float timeTicks
+    ) {
+        Minecraft mc = Minecraft.getInstance();
+        ResourceManager rm = mc.getResourceManager();
+        ResourceLocation tex = renderer.resolveTexture(proxy, "CHESTPLATE");
+        if (tex != null) tex = DynamicTxTextureManager.resolve(tex, proxy);
+        if (tex == null || (!DynamicTxTextureManager.isGenerated(tex) && rm.getResource(tex).isEmpty())) {
+            tex = SuperheroArmorItem.resolveFallbackHeroTexture(hero, EquipmentSlot.CHEST);
+        }
+        ResourceLocation lightsTex = renderer.resolveLightsTexture(proxy, "CHESTPLATE");
+        if (lightsTex != null) lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
+
+        ModelPart arm = model.leftArm;
+        ModelPart sleeve = model.leftSleeve;
+        float ax = arm.x, ay = arm.y, az = arm.z, arx = arm.xRot, ary = arm.yRot, arz = arm.zRot;
+        boolean aVis = arm.visible;
+        float sx = sleeve.x, sy = sleeve.y, sz = sleeve.z, srx = sleeve.xRot, sry = sleeve.yRot, srz = sleeve.zRot;
+        boolean sVis = sleeve.visible;
+
+        try {
+            arm.xRot = 0.0f; arm.yRot = 0.0f; arm.zRot = 0.0f; arm.visible = true;
+            sleeve.xRot = 0.0f; sleeve.yRot = 0.0f; sleeve.zRot = 0.0f; sleeve.visible = true;
+
+            poseStack.pushPose();
+            // Match vanilla ItemInHandRenderer.renderPlayerArm(side = LEFT), plus mirrored fpAimBlend
+            poseStack.translate(-0.64f, -0.60f, -0.72f);
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-45.0f));
+            poseStack.translate(1.0f, 3.6f, 3.5f);
+            poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-120.0f));
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(200.0f));
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(135.0f));
+            poseStack.translate(-5.6f, 0.0f, 0.0f);
+            if (fpAimBlend > 0.001f) {
+                poseStack.translate(0.08f * fpAimBlend, -0.04f * fpAimBlend, -0.10f * fpAimBlend);
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(10.0f * fpAimBlend));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f * fpAimBlend));
+                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(6.0f * fpAimBlend));
+            }
+
+            ResourceLocation skinTex = player.getSkinTextureLocation();
+            VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
+            arm.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+
+            poseStack.pushPose();
+            poseStack.scale(1.015f, 1.015f, 1.015f);
+            if (tex != null && (DynamicTxTextureManager.isGenerated(tex) || rm.getResource(tex).isPresent())) {
+                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
+                arm.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+                sleeve.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            }
+            if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || rm.getResource(lightsTex).isPresent())) {
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                arm.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+                sleeve.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            }
+            poseStack.popPose();
+
+            // Render mirrored arm-attached effects (e.g. Mysterio's left glowing green glyph)
+            HeroEffectsRenderer.renderMirroredArmEffects(
+                    poseStack, buffers, packedLight, model, renderer, proxy, "CHESTPLATE", timeTicks
+            );
+            poseStack.popPose();
+        } finally {
+            arm.x = ax; arm.y = ay; arm.z = az;
+            arm.xRot = arx; arm.yRot = ary; arm.zRot = arz;
+            arm.visible = aVis;
+            sleeve.x = sx; sleeve.y = sy; sleeve.z = sz;
+            sleeve.xRot = srx; sleeve.yRot = sry; sleeve.zRot = srz;
+            sleeve.visible = sVis;
+        }
     }
 
     private static void onRenderLevelStage(RenderLevelStageEvent event) {

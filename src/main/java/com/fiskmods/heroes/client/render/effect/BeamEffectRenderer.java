@@ -130,17 +130,28 @@ public final class BeamEffectRenderer {
             double[] size = EffectRenderUtil.toDoubleTriple(entry.get("size"), 1.5);
 
             if (isFirstPersonArm) {
-                // First-person: preserve signed Y so top emitters stay above camera, mid near eye level,
-                // and bottom below camera — converging symmetrically onto the crosshair (0, 0, -effectiveLength).
+                // First-person: match the visible raised hand/glyph center in view space (measured at NDC (±0.318, -0.259)
+                // on autotest_12_mysterio_beam_fp.png) so hand beams shoot directly out of the palms instead of below screen.
                 boolean multiBeam = prop.constellation.beams.size() > 1;
                 boolean hasFpOverride = entry.containsKey("firstPerson");
-                float fx = (float) (-off[0] / 16.0) * (multiBeam && !hasFpOverride ? 1.15f : 1.0f);
-                // In 1.7.10 firstPerson coordinates, positive Y points DOWN from the camera (so hands are at -off[1]/16).
-                // Without a firstPerson override (e.g. MK85's 6 backpack beams), preserve signed vertical fan around the camera.
-                float fy = hasFpOverride
-                        ? (float) (-off[1] / 16.0) * 1.45f - 0.10f
-                        : (multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.36f);
-                float fz = (float) Math.min(-0.45, off[2] / 16.0);
+                boolean isHandBeam = "rightArm".equals(anchor) || "leftArm".equals(anchor);
+                float fx;
+                float fy;
+                float fz;
+                if (hasFpOverride && isHandBeam && multiBeam) {
+                    // Dual hand beams (e.g. Mysterio energy_projection): start directly at the center of each raised palm/glyph
+                    fz = -0.58f;
+                    fx = (float) (-Math.signum(off[0]) * 0.232);
+                    fy = -0.105f;
+                } else if (hasFpOverride) {
+                    fz = (float) Math.min(-0.45, off[2] / 16.0);
+                    fx = (float) (-off[0] / 16.0);
+                    fy = (float) (-off[1] / 16.0) * 0.55f;
+                } else {
+                    fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
+                    fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.18f;
+                    fz = (float) Math.min(-0.45, off[2] / 16.0);
+                }
                 Vec3 from = new Vec3(fx, fy, fz);
                 Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);
                 Vec3 dir = to.subtract(from);

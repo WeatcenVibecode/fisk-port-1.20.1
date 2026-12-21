@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pure geometry for articulated suit tentacles (Doctor Octopus). All coordinates are in model pixels
- * (1/16 block) in the space of the anchor body part; the Y axis points DOWN (Minecraft model space).
+ * Exact quadratic Bezier geometry for articulated suit tentacles (Doctor Octopus),
+ * matching the 1.7.10 {@code EffectTentacles} math (coordinates in model pixels, 1/16 block, Y down, -Z forward).
  */
 public final class TentacleGeometry {
     private static final int CURVE_SAMPLES = 48;
@@ -15,18 +15,44 @@ public final class TentacleGeometry {
     private TentacleGeometry() {}
 
     /**
-     * Converts a pack-script tentacle vector (Y up, Z towards the front) to model space (Y down, front is -Z).
+     * Converts a pack-script tentacle vector (Y up, +Z forward) to model space (Y down, -Z forward).
      */
     public static Vec3 scriptToModel(double x, double y, double z) {
         return new Vec3(x, -y, -z);
     }
 
     /**
-     * Builds the joint positions of one tentacle: a gently arching curve leaving {@code base} along {@code dir},
-     * resampled so that consecutive joints are exactly {@code segmentLength} apart.
-     *
-     * @param deploy 0..1 deploy progress; the chain grows from the base and has no segments at 0
-     * @return {@code n + 1} joints for {@code n <= maxSegments} segments, or an empty list if less than one segment fits
+     * Computes the exact 1.7.10 {@code EffectTentacles} quadratic Bezier control point:
+     * {@code control = base + direction * max(1.5, log(distBlocks * 2.5))}.
+     */
+    public static Vec3 computeControlPoint(Vec3 basePx, Vec3 dirPx, Vec3 tipPx) {
+        double distBlocks = basePx.distanceTo(tipPx) / 16.0;
+        double scale = Math.max(1.5, Math.log(Math.max(0.05, distBlocks) * 2.5));
+        return basePx.add(dirPx.scale(scale));
+    }
+
+    /** Evaluates a quadratic Bezier point at {@code t} in {@code [0, 1]}. */
+    public static Vec3 bezier(Vec3 p0, Vec3 p1, Vec3 p2, double t) {
+        double inv = 1.0 - t;
+        return p0.scale(inv * inv).add(p1.scale(2.0 * inv * t)).add(p2.scale(t * t));
+    }
+
+    /**
+     * Samples {@code segments + 1} points along the quadratic Bezier curve from {@code base}
+     * through {@code control} to {@code tip}, matching 1.7.10 {@code EffectTentacles.renderTentacle}.
+     */
+    public static List<Vec3> sampleBezier(Vec3 base, Vec3 control, Vec3 tip, int segments) {
+        int n = Math.max(1, segments);
+        List<Vec3> pts = new ArrayList<>(n + 1);
+        for (int i = 0; i <= n; i++) {
+            pts.add(bezier(base, control, tip, (double) i / n));
+        }
+        return pts;
+    }
+
+    /**
+     * Builds the resting X-arch chain (used by unit tests and fallback idle pose when no explicit tip is provided).
+     * Uses the exact 1.7.10 Doc Ock idle tip offset and {@code EffectTentacles} Bezier control point.
      */
     public static List<Vec3> buildChain(Vec3 base, Vec3 dir, double segmentLength, int maxSegments,
                                         double deploy, double time, int index) {
@@ -35,33 +61,32 @@ public final class TentacleGeometry {
         if (length < segmentLength || dir.lengthSqr() < 1.0e-9) {
             return joints;
         }
-        Vec3 d = dir.normalize();
-        double swayX = Math.sin(time * 0.09 + index * 1.7) * 0.12 * length;
-        double swayY = Math.cos(time * 0.07 + index * 2.3) * 0.10 * length;
-        double swayZ = Math.sin(time * 0.05 + index * 0.9) * 0.12 * length;
+        double side = (index % 2 == 0) ? 1.0 : -1.0;
+        boolean upper = index < 2;
+        double swayX = Math.sin(time * 0.09 + index * 1.7) * 1.2;
+        double swayY = Math.cos(time * 0.07 + index * 2.3) * 1.0;
+        double swayZ = Math.sin(time * 0.05 + index * 0.9) * 1.1;
 
-        // Form curved X-shaped arches around the player's back matching 1.7.10 Doctor Octopus
-        double sideSign = (index % 2 == 0) ? 1.0 : -1.0;
-        double archY = (index < 2) ? -0.45 * length : 0.22 * length;
-        Vec3 control = base.add(d.scale(length * 0.58)).add(sideSign * length * 0.24, archY, length * 0.18);
-        Vec3 tip = base.add(d.scale(length * 0.48)).add(sideSign * length * 0.34 + swayX, archY * 0.5 + swayY, -length * 0.22 + swayZ);
+        Vec3 idleTip = new Vec3(
+                side * (upper ? 12.5 : 11.5) + swayX,
+                (upper ? -2.5 : 15.0) + swayY,
+                (upper ? -6.5 : -5.0) + swayZ
+        );
+        Vec3 control = computeControlPoint(base, dir, idleTip);
 
-        // Dense sampling of the quadratic Bezier.
+        double f = Math.max(0.0, Math.min(1.0, deploy));
+        if (f < 1.0) {
+            idleTip = bezier(base, control, idleTip, f);
+            control = base.add(control.subtract(base).scale(Math.min(1.0, f * 1.25)));
+        }
+
+        // Dense arc-length resampling to keep segment spacing uniform
         Vec3[] curve = new Vec3[CURVE_SAMPLES + 1];
         double[] cumulative = new double[CURVE_SAMPLES + 1];
         for (int i = 0; i <= CURVE_SAMPLES; i++) {
-            double t = (double) i / CURVE_SAMPLES;
-            double inv = 1.0 - t;
-            curve[i] = base.scale(inv * inv).add(control.scale(2.0 * inv * t)).add(tip.scale(t * t));
+            curve[i] = bezier(base, control, idleTip, (double) i / CURVE_SAMPLES);
             cumulative[i] = i == 0 ? 0.0 : cumulative[i - 1] + curve[i].distanceTo(curve[i - 1]);
         }
-        // Stretch the curve about the base so that its arc length equals the wanted length.
-        double scale = length / Math.max(1.0e-6, cumulative[CURVE_SAMPLES]);
-        for (int i = 0; i <= CURVE_SAMPLES; i++) {
-            curve[i] = base.add(curve[i].subtract(base).scale(scale));
-            cumulative[i] *= scale;
-        }
-
         joints.add(base);
         int segment = 1;
         int i = 1;
@@ -74,8 +99,8 @@ public final class TentacleGeometry {
                 i++;
             }
             double span = cumulative[i] - cumulative[i - 1];
-            double f = span < 1.0e-9 ? 0.0 : (wanted - cumulative[i - 1]) / span;
-            joints.add(curve[i - 1].add(curve[i].subtract(curve[i - 1]).scale(Math.max(0.0, Math.min(1.0, f)))));
+            double frac = span < 1.0e-9 ? 0.0 : (wanted - cumulative[i - 1]) / span;
+            joints.add(curve[i - 1].add(curve[i].subtract(curve[i - 1]).scale(Math.max(0.0, Math.min(1.0, frac)))));
             segment++;
         }
         return joints;
@@ -88,9 +113,7 @@ public final class TentacleGeometry {
     }
 
     /**
-     * Chain reaching from {@code base} to exactly {@code target} (jab, grab, strike poses): a slightly arched curve
-     * split into {@code n = clamp(ceil(dist / segmentLength), 1, maxSegments)} equal segments. If the target is
-     * farther than the rest length the segments stretch (see {@link #spacing}).
+     * Chain reaching from {@code base} to exactly {@code target} (jab, grab, strike poses).
      */
     public static List<Vec3> buildReachChain(Vec3 base, Vec3 target, double segmentLength, int maxSegments) {
         List<Vec3> joints = new ArrayList<>();
@@ -99,13 +122,11 @@ public final class TentacleGeometry {
             return joints;
         }
         int n = (int) Math.max(1, Math.min(maxSegments, Math.ceil(dist / segmentLength)));
-        Vec3 control = base.add(target).scale(0.5).add(0.0, -0.08 * dist, 0.0); // arch upwards (model -Y)
+        Vec3 control = base.add(target).scale(0.5).add(0.0, -0.08 * dist, 0.0);
         Vec3[] curve = new Vec3[CURVE_SAMPLES + 1];
         double[] cumulative = new double[CURVE_SAMPLES + 1];
         for (int i = 0; i <= CURVE_SAMPLES; i++) {
-            double t = (double) i / CURVE_SAMPLES;
-            double inv = 1.0 - t;
-            curve[i] = base.scale(inv * inv).add(control.scale(2.0 * inv * t)).add(target.scale(t * t));
+            curve[i] = bezier(base, control, target, (double) i / CURVE_SAMPLES);
             cumulative[i] = i == 0 ? 0.0 : cumulative[i - 1] + curve[i].distanceTo(curve[i - 1]);
         }
         joints.add(base);
@@ -116,8 +137,8 @@ public final class TentacleGeometry {
                 i++;
             }
             double span = cumulative[i] - cumulative[i - 1];
-            double f = span < 1.0e-9 ? 0.0 : (wanted - cumulative[i - 1]) / span;
-            joints.add(curve[i - 1].add(curve[i].subtract(curve[i - 1]).scale(Math.max(0.0, Math.min(1.0, f)))));
+            double frac = span < 1.0e-9 ? 0.0 : (wanted - cumulative[i - 1]) / span;
+            joints.add(curve[i - 1].add(curve[i].subtract(curve[i - 1]).scale(Math.max(0.0, Math.min(1.0, frac)))));
         }
         return joints;
     }
@@ -127,7 +148,7 @@ public final class TentacleGeometry {
         return joints.get(segment + 1).distanceTo(joints.get(segment));
     }
 
-    /** Inverse of the model-to-world transform used for entity-body anchors (see ParticleEmitterMath.worldPosition). */
+    /** Inverse of the model-to-world transform used for entity-body anchors. */
     public static Vec3 worldToModel(Vec3 deltaFromFeet, float bodyYawDeg) {
         double theta = Math.toRadians(180.0 - bodyYawDeg);
         double cos = Math.cos(theta);

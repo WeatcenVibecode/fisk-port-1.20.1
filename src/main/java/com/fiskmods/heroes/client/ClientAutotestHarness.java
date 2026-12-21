@@ -816,6 +816,49 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:beam_charge", 1.0f, true);
                 }));
 
+        list.add(new Scenario("autotest_15_mk85_backpack_back.png", "fiskheroes:iron_man_mk85",
+                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 22,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:beam_charging", true, true);
+                    data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shoot_ticks", 40, true);
+                    data.set("fiskheroes:beam_charge", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_16_docock_idle_back.png", "fiskheroes:doctor_octopus",
+                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 22,
+                (sp, data) -> {
+                    data.set("fiskheroes:tentacles", true, true);
+                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_17_docock_attack_fp.png", "fiskheroes:doctor_octopus",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 6,
+                (sp, data) -> {
+                    data.set("fiskheroes:tentacles", true, true);
+                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+                    data.set("fiskheroes:tentacle_jab_timer", 0.55f, true);
+                    data.set("fiskheroes:tentacle_jab_count", 1, true);
+                    data.set("fiskheroes:tentacle_strike_timer", 0.55f, true);
+                    spawnTentacleTarget(sp);
+                }));
+
+        list.add(new Scenario("autotest_18_docock_jab_side.png", "fiskheroes:doctor_octopus",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 18,
+                (sp, data) -> {
+                    data.set("fiskheroes:tentacles", true, true);
+                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
+                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+                    data.set("fiskheroes:tentacle_jab_timer", 0.55f, true);
+                    data.set("fiskheroes:tentacle_jab_count", 1, true);
+                    data.set("fiskheroes:tentacle_strike_timer", 0.55f, true);
+                    spawnTentacleTarget(sp);
+                }, true));
+
         return list;
     }
 
