@@ -998,7 +998,7 @@ public final class HeroEffectsRenderer {
         for (int r = centerRow - 1; r >= 0; r--) {
             pitch -= stepRadX;
             curY -= (float) (cell * Math.cos(pitch));
-            curZ -= (float) (cell * Math.sin(pitch));
+            curZ += (float) (cell * Math.sin(pitch));
             rowY[r] = curY;
             rowZ[r] = curZ;
         }
@@ -1010,7 +1010,7 @@ public final class HeroEffectsRenderer {
                 pitch += stepRadX;
             }
             curY += (float) (cell * Math.cos(pitch));
-            curZ += (float) (cell * Math.sin(pitch));
+            curZ -= (float) (cell * Math.sin(pitch));
             rowY[r + 1] = curY;
             rowZ[r + 1] = curZ;
         }
@@ -1049,11 +1049,11 @@ public final class HeroEffectsRenderer {
 
         if (baseTex != null) {
             VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
-            drawCurvedShieldGrid(vc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, packedLight, 0.0f);
+            drawCurvedShieldGrid(vc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, packedLight, 0.0f, true);
         }
         if (lightsTex != null) {
             VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
-            drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f);
+            drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f, false);
         }
         poseStack.popPose();
     }
@@ -1071,7 +1071,8 @@ public final class HeroEffectsRenderer {
             float[] colZ,
             float alpha,
             int light,
-            float zBias
+            float zBias,
+            boolean doubleSided
     ) {
         for (int r = 0; r < rows; r++) {
             float v0 = (r * 2.0f) / texH;
@@ -1090,7 +1091,9 @@ public final class HeroEffectsRenderer {
                 float z01 = rowZ[r] + colZ[c + 1] + zBias;
 
                 drawTexturedQuad(vc, mat, x0, y0, z00, x0, y1, z10, x1, y1, z11, x1, y0, z01, u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
-                drawTexturedQuad(vc, mat, x1, y0, z01, x1, y1, z11, x0, y1, z10, x0, y0, z00, u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
+                if (doubleSided) {
+                    drawTexturedQuad(vc, mat, x1, y0, z01, x1, y1, z11, x0, y1, z10, x0, y0, z00, u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
+                }
             }
         }
     }

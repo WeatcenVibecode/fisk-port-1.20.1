@@ -79,6 +79,17 @@ public final class ControlledFlightClient {
         }
         boolean shouldDisable = ControlledFlight.shouldDisable(player);
         boolean creativeFlying = player.getAbilities().flying;
+        // Override vanilla creative flight with suit controlled flight whenever a flight suit is worn
+        if (creativeFlying && !player.isSpectator() && !player.isPassenger() && !player.isShiftKeyDown()) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            creativeFlying = false;
+            if (!flying) {
+                setFlying(player, data, cfg, true, sprinting, false);
+                flying = true;
+            }
+            shouldDisable = ControlledFlight.shouldDisable(player);
+        }
         if (!shouldDisable || (jumpTimer != 0 && creativeFlying)) {
             if (jump && !prevJump) {
                 if (jumpTimer > 0) {
