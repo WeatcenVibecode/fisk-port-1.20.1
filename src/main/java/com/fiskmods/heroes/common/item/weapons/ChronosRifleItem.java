@@ -59,7 +59,7 @@ public class ChronosRifleItem extends AbstractEnergyGunItem {
         WeaponRaycastHelper.RaycastTarget hit = WeaponRaycastHelper.raycast(level, player, range);
         if (level instanceof ServerLevel sl) {
             spawnBeamParticles(sl, player, hit.endPos(),
-                    MODE_STASIS.equals(mode) ? ParticleTypes.PORTAL : ParticleTypes.END_ROD);
+                    MODE_STASIS.equals(mode) ? ParticleTypes.PORTAL : new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.45f, 0.85f, 1.0f), 0.45f));
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 MODE_STASIS.equals(mode) ? SoundEvents.ENDERMAN_TELEPORT : SoundEvents.BEACON_ACTIVATE,

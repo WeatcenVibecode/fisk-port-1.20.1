@@ -10,17 +10,30 @@ import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
+import com.fiskmods.heroes.common.item.SuperheroArmorItem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.client.event.RenderArmEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
@@ -57,6 +70,7 @@ public final class ClientRenderModule {
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(ClientRenderModule::onClientTick);
+        forgeBus.addListener(ClientRenderModule::onRenderArm);
         forgeBus.addListener(ClientRenderModule::onRenderHand);
         forgeBus.addListener(ClientRenderModule::onRenderLevelStage);
         forgeBus.addListener(ClientRenderModule::onComputeCameraAngles);
@@ -130,6 +144,120 @@ public final class ClientRenderModule {
         activeCameraShake = Math.min(2.5f, shakeSum);
     }
 
+    /**
+     * Renders the hero's armored sleeve, glowing lights layer, and arm-attached effects
+     * (retractable blade, shield, crab cannon, glyph, boosters, overlays) in first-person
+     * when the player's hand is empty, replacing the bare vanilla skin arm.
+     */
+    private static void onRenderArm(RenderArmEvent event) {
+        AbstractClientPlayer player = event.getPlayer();
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        Hero chestHero = SuperheroArmorItem.getHero(chest);
+        if (chestHero == null) {
+            return;
+        }
+        HeroRenderer renderer = HeroRendererRegistry.get(chestHero.getId());
+        IHeroData data = HeroDataProvider.get(player).orElse(null);
+        if (renderer == null || data == null) {
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer playerRenderer)) {
+            return;
+        }
+
+        float partialTick = mc.getFrameTime();
+        RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(player, data, partialTick);
+        float opacity = 1.0f;
+        RenderScriptObjects.RenderProperty opacityProp = renderer.findProperty("fiskheroes:opacity");
+        if (opacityProp != null && opacityProp.isConditionMet(proxy)) {
+            opacity = (float) Math.max(0.0, Math.min(1.0, opacityProp.resolveOpacity(proxy, "CHESTPLATE")));
+        }
+        if (opacity <= 0.01f) {
+            return;
+        }
+
+        ResourceManager rm = mc.getResourceManager();
+        ResourceLocation tex = renderer.resolveTexture(proxy, "CHESTPLATE");
+        if (tex != null) {
+            tex = DynamicTxTextureManager.resolve(tex, proxy);
+        }
+        if (tex == null || (!DynamicTxTextureManager.isGenerated(tex) && rm.getResource(tex).isEmpty())) {
+            tex = SuperheroArmorItem.resolveFallbackHeroTexture(chestHero, EquipmentSlot.CHEST);
+        }
+        ResourceLocation lightsTex = renderer.resolveLightsTexture(proxy, "CHESTPLATE");
+        if (lightsTex != null) {
+            lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
+        }
+
+        boolean isRight = event.getArm() == HumanoidArm.RIGHT;
+        PlayerModel<AbstractClientPlayer> model = playerRenderer.getModel();
+        ModelPart arm = isRight ? model.rightArm : model.leftArm;
+        ModelPart sleeve = isRight ? model.rightSleeve : model.leftSleeve;
+
+        float ax = arm.x, ay = arm.y, az = arm.z, arx = arm.xRot, ary = arm.yRot, arz = arm.zRot;
+        boolean aVis = arm.visible;
+        float sx = sleeve.x, sy = sleeve.y, sz = sleeve.z, srx = sleeve.xRot, sry = sleeve.yRot, srz = sleeve.zRot;
+        boolean sVis = sleeve.visible;
+
+        PoseStack poseStack = event.getPoseStack();
+        MultiBufferSource buffers = event.getMultiBufferSource();
+        int packedLight = event.getPackedLight();
+
+        try {
+            model.attackTime = 0.0f;
+            model.crouching = false;
+            model.swimAmount = 0.0f;
+            arm.xRot = 0.0f;
+            arm.yRot = 0.0f;
+            arm.zRot = 0.0f;
+            arm.visible = true;
+            sleeve.xRot = 0.0f;
+            sleeve.yRot = 0.0f;
+            sleeve.zRot = 0.0f;
+            sleeve.visible = true;
+
+            poseStack.pushPose();
+            // Scale armor sleeve slightly above bare arm so textures never z-fight
+            poseStack.scale(1.015f, 1.015f, 1.015f);
+            if (tex != null && (DynamicTxTextureManager.isGenerated(tex) || rm.getResource(tex).isPresent())) {
+                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
+                arm.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+                sleeve.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+            }
+            if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || rm.getResource(lightsTex).isPresent())) {
+                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                arm.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+                sleeve.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+            }
+            poseStack.popPose();
+
+            // Render arm-attached effects (blade, shield, crab cannon, glyph, overlays, boosters) in first-person
+            if (isRight || player.getOffhandItem().isEmpty()) {
+                HeroEffectsRenderer.renderEffects(
+                        poseStack,
+                        buffers,
+                        packedLight,
+                        model,
+                        renderer,
+                        proxy,
+                        "CHESTPLATE",
+                        true,
+                        player.tickCount + partialTick
+                );
+            }
+            event.setCanceled(true);
+        } finally {
+            arm.x = ax; arm.y = ay; arm.z = az;
+            arm.xRot = arx; arm.yRot = ary; arm.zRot = arz;
+            arm.visible = aVis;
+            sleeve.x = sx; sleeve.y = sy; sleeve.z = sz;
+            sleeve.xRot = srx; sleeve.yRot = sry; sleeve.zRot = srz;
+            sleeve.visible = sVis;
+        }
+    }
+
     private static void onRenderHand(RenderHandEvent event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft mc = Minecraft.getInstance();
@@ -140,22 +268,29 @@ public final class ClientRenderModule {
         IHeroData data = HeroDataProvider.get(mc.player).orElse(null);
         if (renderer == null || data == null) return;
 
+        PlayerModel<AbstractClientPlayer> model = null;
+        if (mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer playerRenderer) {
+            model = playerRenderer.getModel();
+        }
         RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(mc.player, data, event.getPartialTick());
-        HeroEffectsRenderer.renderEffects(
-                event.getPoseStack(),
-                event.getMultiBufferSource(),
-                event.getPackedLight(),
-                null,
-                renderer,
-                proxy,
-                "CHESTPLATE",
-                true,
-                mc.player.tickCount + event.getPartialTick()
-        );
+        // Empty-hand effects already render in exact arm space via onRenderArm; keep beams + held-item effects here.
+        if (!event.getItemStack().isEmpty()) {
+            HeroEffectsRenderer.renderEffects(
+                    event.getPoseStack(),
+                    event.getMultiBufferSource(),
+                    event.getPackedLight(),
+                    model,
+                    renderer,
+                    proxy,
+                    "CHESTPLATE",
+                    true,
+                    mc.player.tickCount + event.getPartialTick()
+            );
+        }
         HeroEffectsRenderer.renderActiveBeams(
                 event.getPoseStack(),
                 event.getMultiBufferSource(),
-                null,
+                model,
                 renderer,
                 mc.player,
                 data,

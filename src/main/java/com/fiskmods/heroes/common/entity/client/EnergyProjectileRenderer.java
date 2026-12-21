@@ -47,8 +47,8 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
     ) {
         poseStack.pushPose();
         float scale = entity.getRenderScale();
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.rotLerp(partialTick, entity.xRotO, entity.getXRot())));
 
         EnergyProjectileEntity.Kind kind = entity.getKind();
         if (kind == EnergyProjectileEntity.Kind.REPULSOR

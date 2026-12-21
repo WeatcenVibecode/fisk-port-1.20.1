@@ -41,6 +41,6 @@ public class EnergyBlastModifier extends AbstractProjectileAbilityModifier {
 
     @Override
     protected net.minecraft.core.particles.ParticleOptions shotParticle() {
-        return ParticleTypes.END_ROD;
+        return null;
     }
 }

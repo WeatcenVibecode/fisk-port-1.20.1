@@ -104,7 +104,8 @@ public class WebSwingingModifier implements IHeroModifier {
 
         if (entity.level() instanceof ServerLevel && entity.tickCount % 2 == 0) {
             int steps = Math.min(24, Math.max(4, (int) (entity.position().distanceTo(anchor) * 1.5)));
-            CombatHelper.spawnParticleLine(entity.level(), ParticleTypes.END_ROD,
+            CombatHelper.spawnParticleLine(entity.level(),
+                    new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.95f, 0.95f), 0.35f),
                     entity.getEyePosition().subtract(0.0, 0.25, 0.0), anchor, steps);
         }
     }

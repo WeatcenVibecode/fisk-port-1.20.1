@@ -57,11 +57,23 @@ public final class HeroEffectsRenderer {
     ) {
         List<RenderScriptObjects.EffectDrawCall> calls = heroRenderer.renderEffects(entityProxy, renderLayer, isFirstPersonArm);
         for (RenderScriptObjects.EffectDrawCall call : calls) {
+            if (isFirstPersonArm && isThirdPersonOnlyEffect(call)) {
+                continue;
+            }
             renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false);
-            if (call.mirror()) {
+            if (call.mirror() && !isFirstPersonArm) {
                 renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true);
             }
         }
+    }
+
+    private static boolean isThirdPersonOnlyEffect(RenderScriptObjects.EffectDrawCall call) {
+        return switch (call.type()) {
+            case "fiskheroes:cape", "fiskheroes:wings", "fiskheroes:wingsuit",
+                 "fiskheroes:opening_mask", "fiskheroes:ears", "fiskheroes:antennae",
+                 "fiskheroes:chest", "fiskheroes:vibration" -> true;
+            default -> false;
+        };
     }
 
     public static void renderActiveBeams(
@@ -83,13 +95,20 @@ public final class HeroEffectsRenderer {
         }
 
         if (energyProj) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f, false);
         }
         if (chargedBeam) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f, true);
         }
         if (heatVision) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f, false);
+        }
+        // Render translucent charging ring while charged_beam is charging (0 < charge < 1)
+        if (!chargedBeam && entityProxy.getData("fiskheroes:beam_charging") instanceof Boolean bc && bc) {
+            float charge = (float) entityProxy.getInterpolatedData("fiskheroes:beam_charge");
+            if (charge > 0.01f) {
+                renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge);
+            }
         }
     }
 
@@ -279,7 +298,8 @@ public final class HeroEffectsRenderer {
             RenderEntityProxy entityProxy,
             boolean isFirstPersonArm,
             float timeTicks,
-            float beamLength
+            float beamLength,
+            boolean isChargedBeam
     ) {
         if (prop == null || prop.constellation == null || !prop.isConditionMet(entityProxy)) {
             return;
@@ -289,12 +309,31 @@ public final class HeroEffectsRenderer {
         String defaultAnchor = prop.anchor.bone;
 
         float effectiveLength = beamLength;
+        Vec3 worldDir = null;
         if (entity != null && entity.level() != null) {
+            Vec3 eye = entity.getEyePosition();
+            Vec3 look = entity.getLookAngle().normalize();
             net.minecraft.world.phys.HitResult hit = entity.pick(beamLength, 0.0f, false);
-            if (hit != null) {
-                effectiveLength = (float) Math.max(0.5, Math.min(beamLength, entity.getEyePosition().distanceTo(hit.getLocation())));
+            if (hit != null && hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+                effectiveLength = (float) Math.max(0.5, Math.min(beamLength, eye.distanceTo(hit.getLocation())));
             }
+            worldDir = look;
         }
+
+        // Convert world look direction (both yaw AND pitch!) into entity model space
+        // (where -Z is body forward, -Y is up, -X is body right).
+        Vec3 modelDir = new Vec3(0.0, 0.0, -1.0);
+        if (!isFirstPersonArm && entity != null && worldDir != null) {
+            double bodyRad = Math.toRadians(entity.yBodyRot);
+            double sin = Math.sin(bodyRad);
+            double cos = Math.cos(bodyRad);
+            // Rotate world (wx, wy, wz) into entity model space matching LivingEntityRenderer.setupRotations
+            double mx = worldDir.x * cos + worldDir.z * sin;
+            double my = -worldDir.y;
+            double mz = worldDir.x * sin - worldDir.z * cos;
+            modelDir = new Vec3(mx, my, mz).normalize();
+        }
+        Vec3 targetModelPos = modelDir.scale(effectiveLength);
 
         for (Map<String, Object> entry : prop.constellation.beams) {
             String anchor = entry.get("anchor") instanceof String s ? s : defaultAnchor;
@@ -304,20 +343,101 @@ public final class HeroEffectsRenderer {
             double[] off = toDoubleTriple(entry.get(isFirstPersonArm && entry.containsKey("firstPerson") ? "firstPerson" : "offset"), 0.0);
             double[] size = toDoubleTriple(entry.get("size"), 1.5);
 
-            poseStack.pushPose();
-            if (!isFirstPersonArm && model != null) {
-                ModelPart part = resolveAnchorPart(model, anchor);
-                if (part != null) {
-                    part.translateAndRotate(poseStack);
+            if (isFirstPersonArm) {
+                // First-person: spawn cleanly in front of the camera sides and converge straight onto crosshair (0, 0, -effectiveLength)
+                float fx = (float) (-off[0] / 16.0);
+                float fy = (float) (-Math.max(0.1, Math.abs(off[1]) / 16.0) * 0.6);
+                float fz = (float) Math.min(-0.35, off[2] / 16.0);
+                Vec3 from = new Vec3(fx, fy, fz);
+                Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);
+                Vec3 dir = to.subtract(from);
+                float len = (float) dir.length();
+                if (len < 0.05f) continue;
+                dir = dir.normalize();
+
+                poseStack.pushPose();
+                poseStack.translate(from.x, from.y, from.z);
+                poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, (float) dir.x, (float) dir.y, (float) dir.z));
+                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * 0.6f, (float) size[1] * 0.6f, timeTicks);
+                poseStack.popPose();
+            } else {
+                // Compute emitter origin in entity model space (without rotating the beam by arm/head tilt)
+                float ex = (float) (-off[0] / 16.0);
+                float ey = (float) (off[1] / 16.0);
+                float ez = (float) (off[2] / 16.0);
+                org.joml.Vector3f origin = new org.joml.Vector3f(ex, ey, ez);
+                if (model != null) {
+                    ModelPart part = resolveAnchorPart(model, anchor);
+                    if (part != null) {
+                        PoseStack temp = new PoseStack();
+                        part.translateAndRotate(temp);
+                        temp.last().pose().transformPosition(origin);
+                    }
                 }
+                Vec3 from = new Vec3(origin.x, origin.y, origin.z);
+                // Converge all emitters (e.g. Mysterio's 2 hands, MK85's 6 backpack fins) to the exact same aim point!
+                Vec3 aimCenter = new Vec3(0.0, -0.05, 0.0).add(targetModelPos);
+                Vec3 dir = aimCenter.subtract(from);
+                float len = (float) dir.length();
+                if (len < 0.05f) continue;
+                dir = dir.normalize();
+
+                poseStack.pushPose();
+                poseStack.translate(from.x, from.y, from.z);
+                poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, (float) dir.x, (float) dir.y, (float) dir.z));
+                float wScale = isChargedBeam && prop.constellation.beams.size() > 1 ? 0.55f : 1.0f;
+                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * wScale, (float) size[1] * wScale, timeTicks);
+                poseStack.popPose();
             }
-            poseStack.translate(-off[0] / 16.0f, off[1] / 16.0f, off[2] / 16.0f);
-            if ("rightArm".equals(anchor) || "leftArm".equals(anchor)) {
-                poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-            }
-            BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, effectiveLength, (float) size[0], (float) size[1], timeTicks);
-            poseStack.popPose();
         }
+    }
+
+    /** Draws a translucent radial charge ring while a charged_beam is charging (0 < charge <= 1). */
+    private static void renderChargedBeamRing(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            @Nullable HumanoidModel<?> model,
+            @Nullable RenderScriptObjects.RenderProperty prop,
+            boolean isFirstPersonArm,
+            float charge
+    ) {
+        if (isFirstPersonArm || prop == null) {
+            return;
+        }
+        int rgb = prop.color.rgb;
+        int r = (rgb >> 16) & 0xFF;
+        int g = (rgb >> 8) & 0xFF;
+        int b = rgb & 0xFF;
+        int a = Math.max(40, Math.min(180, Math.round(140f * Math.min(1f, charge * 1.4f))));
+
+        poseStack.pushPose();
+        if (model != null) {
+            ModelPart part = resolveAnchorPart(model, prop.anchor.bone);
+            if (part != null) {
+                part.translateAndRotate(poseStack);
+            }
+        }
+        // Center slightly in front of body/head emitter
+        poseStack.translate(0.0f, 0.18f, 0.22f);
+        com.mojang.blaze3d.vertex.VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(new ResourceLocation("minecraft", "textures/misc/white.png")));
+        org.joml.Matrix4f mat = poseStack.last().pose();
+        int segments = 32;
+        int active = Math.max(1, Math.round(segments * Math.max(0f, Math.min(1f, charge))));
+        float innerR = 0.28f;
+        float outerR = 0.44f;
+        for (int i = 0; i < active; i++) {
+            double a0 = -Math.PI * 0.5 + (2.0 * Math.PI * i) / segments;
+            double a1 = -Math.PI * 0.5 + (2.0 * Math.PI * (i + 1)) / segments;
+            float x0i = (float) Math.cos(a0) * innerR, y0i = (float) Math.sin(a0) * innerR;
+            float x0o = (float) Math.cos(a0) * outerR, y0o = (float) Math.sin(a0) * outerR;
+            float x1i = (float) Math.cos(a1) * innerR, y1i = (float) Math.sin(a1) * innerR;
+            float x1o = (float) Math.cos(a1) * outerR, y1o = (float) Math.sin(a1) * outerR;
+            vc.vertex(mat, x0i, y0i, 0f).color(r, g, b, a).uv(0f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
+            vc.vertex(mat, x0o, y0o, 0f).color(r, g, b, a).uv(0f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
+            vc.vertex(mat, x1o, y1o, 0f).color(r, g, b, a).uv(1f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
+            vc.vertex(mat, x1i, y1i, 0f).color(r, g, b, a).uv(1f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
+        }
+        poseStack.popPose();
     }
 
     private static void renderSingleEffect(

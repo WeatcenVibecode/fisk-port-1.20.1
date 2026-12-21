@@ -97,7 +97,8 @@ public class WebZipModifier implements IHeroModifier {
         player.fallDistance = 0.0f;
         player.hurtMarked = true;
         int steps = Math.min(28, Math.max(6, (int) (player.getEyePosition().distanceTo(target) * 1.5)));
-        CombatHelper.spawnParticleLine(player.level(), ParticleTypes.END_ROD,
+        CombatHelper.spawnParticleLine(player.level(),
+                new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.95f, 0.95f, 0.95f), 0.35f),
                 player.getEyePosition().subtract(0.0, 0.25, 0.0), target, steps);
         MovementHelper.playSoundEvent(player, hero, entry, "SHOOT");
     }

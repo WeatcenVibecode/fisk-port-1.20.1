@@ -134,6 +134,10 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:heat_vision", false, false);
                 data.set("fiskheroes:spell_menu", false, false);
                 data.set("fiskheroes:mask_open", false, false);
+                data.set("fiskheroes:mask_open_timer", 0.0f, false);
+                data.set("fiskheroes:mask_open_timer2", 0.0f, false);
+                data.set("fiskheroes:dyn/nanites", false, false);
+                data.set("fiskheroes:dyn/nanite_timer", 0.0f, false);
                 data.set("fiskheroes:shield_timer", 0.0f, false);
                 data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
                 data.set("fiskheroes:blade_timer", 0.0f, false);
@@ -150,6 +154,14 @@ public final class HeroEventHandler {
             boolean maskOpen = data.getBoolean("fiskheroes:mask_open");
             data.incrementData("fiskheroes:mask_open_timer", 5, maskOpen);
             data.incrementData("fiskheroes:mask_open_timer2", 20, maskOpen);
+            if (!maskOpen) {
+                if (data.getFloat("fiskheroes:mask_open_timer") < 1e-4f) {
+                    data.set("fiskheroes:mask_open_timer", 0.0f, false);
+                }
+                if (data.getFloat("fiskheroes:mask_open_timer2") < 1e-4f) {
+                    data.set("fiskheroes:mask_open_timer2", 0.0f, false);
+                }
+            }
             data.set("fiskheroes:time_since_damaged", Math.min(2000, data.getInt("fiskheroes:time_since_damaged") + 1), false);
 
             HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
