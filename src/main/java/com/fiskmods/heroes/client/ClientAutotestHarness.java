@@ -170,7 +170,8 @@ public final class ClientAutotestHarness {
                 if (mc.getOverlay() == null && mc.screen instanceof TitleScreen && phaseTicks >= 20) {
                     scenarios = buildScenarios();
                     // Safety timeout scales with the number of scenarios (e.g. a 67-suit sweep is ~130 shots).
-                    maxTotalTicks = Math.max(BASE_MAX_TOTAL_TICKS, 1500 + scenarios.size() * 45);
+                    maxTotalTicks = Math.max(BASE_MAX_TOTAL_TICKS, 1500 + scenarios.size() * 45
+                            + scenarios.stream().mapToInt(sc -> sc.settleTicks() > 100 ? sc.settleTicks() : 0).sum());
                     scenarioIndex = 0;
                     scenarioArmed = false;
                     capturedFiles.clear();
@@ -234,8 +235,8 @@ public final class ClientAutotestHarness {
                     break;
                 }
                 Scenario scenario = scenarios.get(scenarioIndex);
-                if (scenarioArmed && FlightAutotestScript.enabled()) {
-                    FlightAutotestScript.tick(mc, phaseTicks);
+                if (scenarioArmed && FlightAutotestScript.isScripted(scenario.fileName())) {
+                    FlightAutotestScript.tick(mc, phaseTicks, scenario.fileName());
                 }
                 if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null) {
                     Entity marker = mc.level.getEntity(cameraMarkerId);
@@ -334,6 +335,7 @@ public final class ClientAutotestHarness {
 
     private static void armScenario(Minecraft mc, Scenario scenario) {
         cameraMarkerId = -1;
+        FlightAutotestScript.releaseKeys(mc);
         // Long-lived particles of the previous scenario (Geomancer's earthquake smoke) must not leak into this frame.
         if (mc.level != null) {
             mc.particleEngine.setLevel(mc.level); // drops all live particles
@@ -506,6 +508,7 @@ public final class ClientAutotestHarness {
             return List.of(new Scenario("flight_" + FlightAutotestScript.hero() + ".png", FlightAutotestScript.hero(),
                     CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
         }
+
         List<Scenario> all = buildAllScenarios();
         List<String> only = parseSuitList(System.getProperty("fiskheroes.autotest.only", ""));
         if (only.isEmpty()) {
@@ -646,7 +649,120 @@ public final class ClientAutotestHarness {
         }
     }
 
+    /**
+     * {@code -Dfiskheroes.autotest.visual=true}: the visual regression suite. Every shot is tied to a behaviour of the original
+     * 1.7.10 mod that users reported (see VISUAL_AUTOTEST.md): flight poses, first-person arms/beams, shield state, cape lift
+     * while walking, crab cannon from several sides, MK85 back construction, Doctor Octopus tentacle modes.
+     */
+    private static List<Scenario> buildVisualSuite() {
+        List<Scenario> list = new ArrayList<>();
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> nanites = (sp, data) -> {
+            data.set("fiskheroes:dyn/nanites", true, true);
+            data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+        };
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> charged = (sp, data) -> {
+            nanites.accept(sp, data);
+            data.set("fiskheroes:beam_charging", true, true);
+            data.set("fiskheroes:beam_shooting", true, true);
+            data.set("fiskheroes:beam_shoot_ticks", 40, true);
+            data.set("fiskheroes:beam_charge", 1.0f, true);
+        };
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> tentacles = (sp, data) -> {
+            data.set("fiskheroes:tentacles", true, true);
+            data.set("fiskheroes:tentacles_timer", 1.0f, true);
+            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
+        };
+
+        // Flight (scripted input, several shots per scenario, see FlightAutotestScript)
+        list.add(new Scenario("flight_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
+        list.add(new Scenario("flight_iron_man_fp.png", "fiskheroes:iron_man", CameraType.FIRST_PERSON, 0.0f, 0.0f, 345, null, false, false));
+        list.add(new Scenario("flight_mk85_3p.png", "fiskheroes:iron_man_mk85", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, nanites, false, false));
+        list.add(new Scenario("flight_falcon_3p.png", "fiskheroes:falcon", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
+
+        // Cape / limbs while walking and sprinting
+        list.add(new Scenario("walk_mysterio_cape_back.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
+        list.add(new Scenario("walk_iron_man_back.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
+
+        // Shield: idle must not look "blocking"; blocking pose only while shield_blocking is set (RMB hold)
+        for (CameraType cam : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON}) {
+            String tag = cam == CameraType.FIRST_PERSON ? "fp" : "front";
+            list.add(new Scenario("vis_mk85_shield_idle_" + tag + ".png", "fiskheroes:iron_man_mk85", cam, 0.0f, 0.0f, 24,
+                    (sp, data) -> {
+                        nanites.accept(sp, data);
+                        data.set("fiskheroes:shield", true, true);
+                        data.set("fiskheroes:shield_timer", 1.0f, true);
+                    }));
+            list.add(new Scenario("vis_mk85_shield_block_" + tag + ".png", "fiskheroes:iron_man_mk85", cam, 0.0f, 0.0f, 24,
+                    (sp, data) -> {
+                        nanites.accept(sp, data);
+                        data.set("fiskheroes:shield", true, true);
+                        data.set("fiskheroes:shield_timer", 1.0f, true);
+                        data.set("fiskheroes:shield_blocking", true, true);
+                        data.set("fiskheroes:shield_blocking_timer", 1.0f, true);
+                    }));
+        }
+
+        // Crab cannon from several sides + first person
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> cannon = (sp, data) -> {
+            nanites.accept(sp, data);
+            data.set("fiskheroes:aiming", true, true);
+            data.set("fiskheroes:aiming_timer", 1.0f, true);
+            data.set("fiskheroes:aimed_timer", 1.0f, true);
+        };
+        list.add(new Scenario("vis_mk50_cannon_front.png", "fiskheroes:iron_man_mk50", CameraType.THIRD_PERSON_FRONT, 0.0f, 0.0f, 24, cannon));
+        list.add(new Scenario("vis_mk50_cannon_back.png", "fiskheroes:iron_man_mk50", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 24, cannon));
+        list.add(new Scenario("vis_mk50_cannon_side.png", "fiskheroes:iron_man_mk50", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, cannon, true));
+        list.add(new Scenario("vis_mk50_cannon_fp.png", "fiskheroes:iron_man_mk50", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, cannon));
+
+        // MK85 six-beam backpack (charge timeline: charging, full, side view)
+        list.add(new Scenario("vis_mk85_backpack_back.png", "fiskheroes:iron_man_mk85", CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 24, charged));
+        list.add(new Scenario("vis_mk85_backpack_side.png", "fiskheroes:iron_man_mk85", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, charged, true));
+        list.add(new Scenario("vis_mk85_beams_fp.png", "fiskheroes:iron_man_mk85", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, charged));
+
+        // Mysterio beams from the hands, first person + side
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> mysterioBeam = (sp, data) -> {
+            data.set("fiskheroes:aiming", true, true);
+            data.set("fiskheroes:aiming_timer", 1.0f, true);
+            data.set("fiskheroes:aimed_timer", 1.0f, true);
+            data.set("fiskheroes:energy_projection", true, true);
+            data.set("fiskheroes:energy_projection_timer", 1.0f, true);
+        };
+        list.add(new Scenario("vis_mysterio_beam_fp.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, mysterioBeam));
+        list.add(new Scenario("vis_mysterio_beam_side.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, mysterioBeam, true));
+
+        // Doctor Octopus: idle (gaze-following), jab/strike, flight-mode anchoring, first person
+        list.add(new Scenario("vis_docock_idle_back.png", "fiskheroes:doctor_octopus", CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 24, tentacles));
+        list.add(new Scenario("vis_docock_idle_fp.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, tentacles));
+        list.add(new Scenario("vis_docock_idle_side.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, tentacles, true));
+        // Lift mode (double-tap jump): only now may the tentacles anchor to blocks
+        list.add(new Scenario("vis_docock_lift_back.png", "fiskheroes:doctor_octopus", CameraType.THIRD_PERSON_BACK, 0.0f, 20.0f, 40,
+                (sp, data) -> {
+                    tentacles.accept(sp, data);
+                    data.set("fiskheroes:tentacle_lift", true, true);
+                }));
+
+        // Jab / grab / strike are driven through the real key handlers (slots 1 / 2 / 3) so a broken ability shows up.
+        for (int slot = 1; slot <= 3; slot++) {
+            final int key = slot;
+            String name = key == 1 ? "jab" : key == 2 ? "grab" : "strike";
+            list.add(new Scenario("vis_docock_" + name + "_side.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON,
+                    0.0f, 0.0f, key == 2 ? 16 : key == 1 ? 4 : 5, // jab / strike timers are over within a few ticks
+                    (sp, data) -> {
+                        tentacles.accept(sp, data);
+                        spawnTentacleTarget(sp);
+                        HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, key, true));
+                        if (key == 3) {
+                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, key, false));
+                        }
+                    }, true, false));
+        }
+        return list;
+    }
+
     private static List<Scenario> buildAllScenarios() {
+        if (Boolean.parseBoolean(System.getProperty("fiskheroes.autotest.visual", "false"))) {
+            return buildVisualSuite(); // honours the "only" filter of buildScenarios
+        }
         List<String> abilityHeroes = parseSuitList(System.getProperty("fiskheroes.autotest.abilities", ""));
         if (!abilityHeroes.isEmpty()) {
             return buildAbilityScenarios(abilityHeroes);

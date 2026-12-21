@@ -12,6 +12,7 @@ import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
 import com.fiskmods.heroes.common.hero.modifier.ModifierRegistry;
 import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import com.fiskmods.heroes.common.hero.modifier.combat.TentaclesModifier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -26,7 +27,8 @@ public class HeroKeyBindPacket {
         SPEED_DELTA,
         EQUIP_ITEM,
         AIM_FIRE,
-        SHIELD_BLOCK
+        SHIELD_BLOCK,
+        TENTACLE_LIFT
     }
 
     private final ActionType action;
@@ -103,6 +105,13 @@ public class HeroKeyBindPacket {
                                 IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
                                 mod.onKeyBind(player, hero, entry, data, "USE_EQUIPMENT", true);
                             }
+                        }
+                    }
+                    case TENTACLE_LIFT -> {
+                        boolean hasTentacles = HeroHelper.getActiveModifiers(hero, proxy).stream()
+                                .anyMatch(e -> "tentacles".equals(e.getBaseId().getPath()));
+                        if (hasTentacles && data.getBoolean(TentaclesModifier.KEY_TENTACLES)) {
+                            data.set(TentaclesModifier.KEY_LIFT, pkt.value != 0, true);
                         }
                     }
                     case SPEED_DELTA -> {

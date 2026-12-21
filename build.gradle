@@ -43,6 +43,9 @@ minecraft {
             if (System.getProperty('fiskheroes.autotest.abilities') != null) {
                 property 'fiskheroes.autotest.abilities', System.getProperty('fiskheroes.autotest.abilities')
             }
+            if (System.getProperty('fiskheroes.autotest.visual') != null) {
+                property 'fiskheroes.autotest.visual', System.getProperty('fiskheroes.autotest.visual')
+            }
             if (System.getProperty('fiskheroes.autotest.flight') != null) {
                 property 'fiskheroes.autotest.flight', System.getProperty('fiskheroes.autotest.flight')
             }

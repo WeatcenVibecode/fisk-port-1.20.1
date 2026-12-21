@@ -187,7 +187,7 @@ public final class ShieldEffectRenderer {
             int light,
             boolean doubleSided
     ) {
-        float halfT = doubleSided ? 0.014f : 0.0f;
+        float halfT = doubleSided ? 0.0005f : 0.0f; // 1.7.10 cells are flat; a visible offset opens seams between bent segments
         float xF = halfT + xBias;
         float xB = -halfT - xBias;
         float y0 = yPx * PX;

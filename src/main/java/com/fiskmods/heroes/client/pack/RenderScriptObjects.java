@@ -350,7 +350,9 @@ public final class RenderScriptObjects {
             @Nullable ShapeResource shape,
             @Nullable BeamRendererResource beamRenderer,
             @Nullable IconResource icon,
-            List<JsAnimationResource> animations
+            List<JsAnimationResource> animations,
+            double flutter,
+            double speedScale
     ) {}
 
     private static final ThreadLocal<List<EffectDrawCall>> ACTIVE_DRAW_COLLECTOR = new ThreadLocal<>();
@@ -373,7 +375,7 @@ public final class RenderScriptObjects {
         public double unfold = 1.0;
         public double opacity = 1.0;
         public double progress = 1.0;
-        public double flutter = 0.0;
+        public double flutter = 1.0; // original HeroEffectBooster default
         public double speedScale = 1.0;
         public double length = 24.0;
         public double rigid = 0.0;
@@ -468,7 +470,7 @@ public final class RenderScriptObjects {
                         rotX, rotY, rotZ, curveX, curveY,
                         angle, inset, extrude, yOffset, side != null ? side : "BOTH",
                         mirror, large, ignoreAnchor || anchor.ignored,
-                        model, mesh, shape, beamRenderer, icon, anims
+                        model, mesh, shape, beamRenderer, icon, anims, flutter, speedScale
                 ));
             }
         }

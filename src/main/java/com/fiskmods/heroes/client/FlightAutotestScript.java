@@ -26,7 +26,28 @@ final class FlightAutotestScript {
         return System.getProperty("fiskheroes.autotest.flight", "");
     }
 
-    static void tick(Minecraft mc, int t) {
+    /** Scripted-input scenarios are recognised by file name: {@code flight_*} (take-off, boost, roll, dive) and {@code walk_*}. */
+    static boolean isScripted(String fileName) {
+        return fileName.startsWith("flight_") || fileName.startsWith("walk_");
+    }
+
+    static void releaseKeys(Minecraft mc) {
+        var o = mc.options;
+        o.keyUp.setDown(false);
+        o.keyJump.setDown(false);
+        o.keySprint.setDown(false);
+        o.keyRight.setDown(false);
+        o.keyLeft.setDown(false);
+    }
+
+    static void tick(Minecraft mc, int t, String fileName) {
+        if (fileName.startsWith("walk_")) {
+            // Walk forward (sprint from t=40) so the cape / limbs react to motion; the harness takes the shot at the end.
+            if (t == 3) mc.options.keyUp.setDown(true);
+            if (t == 40) mc.options.keySprint.setDown(true);
+            return;
+        }
+        String prefix = fileName.substring(0, fileName.length() - 4);
         Player p = mc.player;
         if (p == null) {
             return;
@@ -47,23 +68,32 @@ final class FlightAutotestScript {
             // double-tap jump in mid-air
             case 12, 15 -> o.keyJump.setDown(true);
             case 13, 16 -> o.keyJump.setDown(false);
+            case 30 -> screenshot(mc, prefix + "_hover_30.png");
             case 45 -> o.keyUp.setDown(true);            // hover forward
+            case 70 -> screenshot(mc, prefix + "_hover_move_70.png");
             case 80 -> {                                 // boost: hold sprint (+ forward)
                 o.keySprint.setDown(true);
             }
-            case 125, 135 -> screenshot(mc, "flight_boost_" + t + ".png");
+            case 125, 135 -> screenshot(mc, prefix + "_boost_" + t + ".png");
             case 140, 143 -> o.keyRight.setDown(true);   // double-tap D -> barrel roll
             case 141, 144 -> o.keyRight.setDown(false);
-            case 148 -> screenshot(mc, "flight_roll_148.png");
-            case 154 -> screenshot(mc, "flight_roll_154.png");
+            case 148 -> screenshot(mc, prefix + "_roll_148.png");
+            case 154 -> screenshot(mc, prefix + "_roll_154.png");
             case 190 -> p.setXRot(35.0f);                // look down
             case 200, 203 -> o.keyJump.setDown(true);    // double-tap jump while boosting -> dive
             case 201, 204 -> o.keyJump.setDown(false);
             case 260 -> {
                 o.keyUp.setDown(false);
                 o.keySprint.setDown(false);
+                // Back to creative so the fall that follows cannot kill the player and leak into the next scenario.
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+                    sp.setGameMode(GameType.CREATIVE);
+                    sp.setHealth(sp.getMaxHealth());
+                });
             }
-            case 330 -> screenshot(mc, "flight_end.png");
+            case 330 -> screenshot(mc, prefix + "_end.png");
             default -> { }
         }
         if (t >= 6 && t % 5 == 0 && t <= 340) {

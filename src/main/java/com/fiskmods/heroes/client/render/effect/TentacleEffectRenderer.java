@@ -90,20 +90,21 @@ public final class TentacleEffectRenderer {
         float strikeCharge = data.getFloat("fiskheroes:tentacle_strike_charge");
         float strikeLunge = data.getFloat("fiskheroes:tentacle_strike_timer");
         float jab = data.getFloat("fiskheroes:tentacle_jab_timer");
-        int jabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_jab_count") - 1, Math.max(1, prop.tentacles.size()));
-        int grabIndex = Math.min(2, prop.tentacles.size() - 1);
+        int jabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_jab_index"), Math.max(1, prop.tentacles.size()));
+        int grabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_grab_index"), Math.max(1, prop.tentacles.size()));
+        int strikeIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_strike_index"), Math.max(1, prop.tentacles.size()));
 
         Vec3 aimTarget = null;
         Vec3 grabTarget = null;
         float bodyYaw = 0.0f;
-        boolean movingOrClimbing = false;
+        boolean lifting = false; // original TENTACLE_LIFT: anchoring only in that mode
         Vec3 feet = Vec3.ZERO;
         if (entity != null) {
             bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
             feet = entity.getPosition(partialTick);
             double dx = entity.getX() - entity.xo;
             double dz = entity.getZ() - entity.zo;
-            movingOrClimbing = (dx * dx + dz * dz) > 0.0008 || !entity.onGround() || entity.horizontalCollision;
+            lifting = data.getBoolean("fiskheroes:tentacle_lift");
 
             Vec3 eye = entity.getEyePosition(partialTick);
             Vec3 look = entity.getViewVector(partialTick);
@@ -175,13 +176,13 @@ public final class TentacleEffectRenderer {
                 attackTarget = grabTarget;
                 grabAmount = grab;
             }
-            if (i <= 1 && strikeLunge > 0.01f && aimTarget != null) {
+            if (i == strikeIndex && strikeLunge > 0.01f && aimTarget != null) {
                 reach = Math.max(reach, (float) Math.sin(Math.PI * Math.min(1.0, (1.0 - strikeLunge) * 1.4 + 0.15)));
                 attackTarget = aimTarget;
                 strikeAmount = strikeLunge;
-            } else if (i <= 1 && strikeCharge > 0.01f) {
+            } else if (i == strikeIndex && strikeCharge > 0.01f) {
                 reach = Math.max(reach, strikeCharge);
-                attackTarget = base.add((i == 0 ? 18.0 : -18.0), -20.0, 4.0);
+                attackTarget = base.add((i % 2 == 0 ? 18.0 : -18.0), -20.0, 4.0);
                 strikeAmount = strikeCharge;
             }
             if (i == jabIndex && jab > 0.01f && aimTarget != null && attackTarget == null) {
@@ -194,7 +195,7 @@ public final class TentacleEffectRenderer {
             } else if (entity != null && states != null && i < states.length) {
                 // Dynamic walking/climbing block anchoring (matches 1.7.10 EntityTentacle.findAnchorPoint)
                 AnchorState st = states[i];
-                updateBlockAnchor(entity, st, i, bodyYaw, movingOrClimbing && deploy > 0.85f);
+                updateBlockAnchor(entity, st, i, bodyYaw, lifting && deploy > 0.85f);
                 anchorBlend = st.blend;
                 if (st.worldPos != null && st.blend > 0.01f) {
                     Vec3 anchoredModel = TentacleGeometry.worldToModel(st.worldPos.subtract(feet), bodyYaw);
@@ -270,7 +271,7 @@ public final class TentacleEffectRenderer {
         }
 
         double segLen = prop.segmentLength > 0.0 ? prop.segmentLength : 1.8;
-        int jabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_jab_count") - 1, Math.max(1, prop.tentacles.size()));
+        int jabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_jab_index"), Math.max(1, prop.tentacles.size()));
         int maxSegments = Math.max(6, Math.min(12, prop.segments));
 
         if (jab > 0.01f) {
@@ -284,14 +285,13 @@ public final class TentacleEffectRenderer {
                     ? (float) Math.sin(Math.PI * Math.min(1.0, (1.0 - strikeLunge) * 1.4 + 0.15))
                     : strikeCharge * 0.45f;
             float strikeAnim = Math.max(strikeLunge, strikeCharge);
+            int strikeIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_strike_index"), Math.max(1, prop.tentacles.size()));
             renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(0, 0.0f, strikeAnim), prop, 1.0, reach, maxSegments, segLen);
-            renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(1, 0.0f, strikeAnim), prop, -1.0, reach, maxSegments, segLen);
+                    entityProxy.withTentacle(strikeIndex, 0.0f, strikeAnim), prop, strikeIndex % 2 == 0 ? 1.0 : -1.0, reach, maxSegments, segLen);
         }
         if (grab > 0.01f && data.getRaw("fiskheroes:tentacle_grab_id") != null && data.getInt("fiskheroes:tentacle_grab_id") > -1) {
             renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(2, grab, 0.0f), prop, -1.0, grab * 0.85f, maxSegments, segLen);
+                    entityProxy.withTentacle(Math.floorMod(data.getInt("fiskheroes:tentacle_grab_index"), Math.max(1, prop.tentacles.size())), grab, 0.0f), prop, -1.0, grab * 0.85f, maxSegments, segLen);
         }
     }
 

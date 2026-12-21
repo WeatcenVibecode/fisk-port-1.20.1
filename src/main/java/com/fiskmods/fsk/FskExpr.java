@@ -7,9 +7,10 @@ package com.fiskmods.fsk;
 public interface FskExpr {
     double eval(FskEvalContext ctx);
 
+    /** Original {@code FskMath.curve}: sine ease {@code (sin((2x-1)*PI/2)+1)/2}, input clamped to 0..1. */
     static double curve(double x) {
         double c = clamp(x, 0.0, 1.0);
-        return c * c * (3.0 - 2.0 * c);
+        return (Math.sin((c * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0;
     }
 
     static double clamp(double val, double min, double max) {

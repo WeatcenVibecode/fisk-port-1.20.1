@@ -28,6 +28,13 @@ public class TentaclesModifier extends AbstractCombatModifier {
     public static final String KEY_GRAB_ID = "fiskheroes:tentacle_grab_id";
     public static final String KEY_STRIKE_CHARGING = "fiskheroes:tentacle_strike_charging";
     public static final String KEY_STRIKE_CHARGE = "fiskheroes:tentacle_strike_charge";
+    /** Which tentacle performs the action; the original picks one random available tentacle per key press. */
+    public static final String KEY_JAB_INDEX = "fiskheroes:tentacle_jab_index";
+    public static final String KEY_GRAB_INDEX = "fiskheroes:tentacle_grab_index";
+    public static final String KEY_STRIKE_INDEX = "fiskheroes:tentacle_strike_index";
+    /** Original {@code TENTACLE_LIFT}: toggled by double-tapping jump; only then do tentacles anchor to blocks and climb. */
+    public static final String KEY_LIFT = "fiskheroes:tentacle_lift";
+    public static final int TENTACLE_COUNT = 4;
 
     private static final float JAB_DECAY = 1.0f / 6.0f;
     private static final float STRIKE_DECAY = 1.0f / 10.0f;
@@ -88,48 +95,9 @@ public class TentaclesModifier extends AbstractCombatModifier {
             }
         }
 
-        // Tentacle climbing & spider-stride boost — grab nearby solid surfaces within climbing.range
-        // and carry the player smoothly up/along walls, hills, and trees (matching 1.7.10 EntityTentacle).
-        JsonObject climbCfg = CombatHelper.getObject(cfg, "climbing");
-        if (climbCfg != null && entity != null) {
-            double climbSpeed = CombatHelper.getDouble(climbCfg, "speed", 0.1);
-            int minAnchors = Math.max(1, CombatHelper.getInt(climbCfg, "minAnchorPoints", 2));
-            boolean nearSurface = entity.horizontalCollision || countNearbySolidBlocks(entity, 3) >= minAnchors;
-            if (entity.horizontalCollision) {
-                Vec3 vel = entity.getDeltaMovement();
-                Vec3 look = entity.getLookAngle().normalize();
-                double targetY = Math.max(vel.y, climbSpeed * 4.2);
-                if (look.y < -0.25) {
-                    targetY = Math.min(targetY, -climbSpeed * 2.5);
-                }
-                entity.setDeltaMovement(vel.x + look.x * 0.06, targetY, vel.z + look.z * 0.06);
-                entity.fallDistance = 0.0f;
-                entity.hurtMarked = true;
-            } else if (nearSurface && (entity.zza > 0.05f || entity.xxa != 0.0f)) {
-                Vec3 vel = entity.getDeltaMovement();
-                double boost = climbSpeed * 0.65;
-                Vec3 forward = entity.getLookAngle();
-                double horizLen = Math.hypot(forward.x, forward.z);
-                if (horizLen > 1.0e-4) {
-                    double hx = forward.x / horizLen;
-                    double hz = forward.z / horizLen;
-                    double vx = vel.x + hx * boost * Math.max(0.0f, entity.zza);
-                    double vz = vel.z + hz * boost * Math.max(0.0f, entity.zza);
-                    double maxHoriz = 0.36;
-                    double curHoriz = Math.hypot(vx, vz);
-                    if (curHoriz > maxHoriz) {
-                        vx = vx / curHoriz * maxHoriz;
-                        vz = vz / curHoriz * maxHoriz;
-                    }
-                    double vy = vel.y;
-                    if (!entity.onGround() && vy < -0.15) {
-                        vy = -0.15; // tentacles cushion descent near terrain
-                        entity.fallDistance = 0.0f;
-                    }
-                    entity.setDeltaMovement(vx, vy, vz);
-                    entity.hurtMarked = true;
-                }
-            }
+        // Climbing is client-side (see TentacleClient); the server only keeps the fall distance clear while anchored.
+        if (entity != null && data.getBoolean(KEY_LIFT) && isClimbing(entity, cfg)) {
+            entity.fallDistance = 0.0f;
         }
 
         // Charged strike progression
@@ -163,6 +131,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
         } else if (hit.blockPos() != null && CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
             CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.0);
         }
+        data.set(KEY_JAB_INDEX, pickTentacle(attacker, data), true);
         data.set(KEY_JAB_TIMER, 1.0f, true);
         data.set(KEY_JAB_COUNT, data.getInt(KEY_JAB_COUNT) + 1, true);
         setCooldown(data, 6);
@@ -207,6 +176,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
         double range = CombatHelper.getDouble(cfg, "range", 8.0);
         CombatHelper.RaycastTarget hit = CombatHelper.raycast(user, range, 0.4);
         if (hit.entity() != null) {
+            data.set(KEY_GRAB_INDEX, user.getRandom().nextInt(TENTACLE_COUNT), true);
             data.set(KEY_GRAB_ID, hit.entity().getId(), true);
             CombatHelper.playConfiguredSound(user, cfg, "GRAB_START", 0.9f, 1.0f);
         }
@@ -215,6 +185,23 @@ public class TentaclesModifier extends AbstractCombatModifier {
     private void releaseGrab(LivingEntity user, JsonObject cfg, IHeroData data) {
         data.set(KEY_GRAB_ID, -1, true);
         CombatHelper.playConfiguredSound(user, cfg, "RELEASE", 0.8f, 1.0f);
+    }
+
+    /** Original {@code climbing}: enough anchor points within reach. The port counts nearby solid blocks instead of anchor entities. */
+    public static boolean isClimbing(LivingEntity entity, JsonObject config) {
+        JsonObject climb = CombatHelper.getObject(config, "climbing");
+        if (climb == null || CombatHelper.getDouble(climb, "range", 5.0) <= 0.0) {
+            return false;
+        }
+        int minAnchors = Math.max(1, CombatHelper.getInt(climb, "minAnchorPoints", 2));
+        return entity.horizontalCollision || countNearbySolidBlocks(entity, 3) >= minAnchors;
+    }
+
+    /** A random tentacle that is not holding a target (original {@code EntityTentacle::isAvailable}). */
+    private static int pickTentacle(LivingEntity user, IHeroData data) {
+        int busy = grabId(data) > -1 ? data.getInt(KEY_GRAB_INDEX) : -1;
+        int pick = user.getRandom().nextInt(busy >= 0 ? TENTACLE_COUNT - 1 : TENTACLE_COUNT);
+        return busy >= 0 && pick >= busy ? pick + 1 : pick;
     }
 
     private static int countNearbySolidBlocks(LivingEntity entity, int radius) {
@@ -246,6 +233,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
                 boolean next = !data.getBoolean(KEY_TENTACLES);
                 data.set(KEY_TENTACLES, next, true);
                 if (!next) {
+                    data.set(KEY_LIFT, false, true);
                     data.set(KEY_GRAB_ID, -1, true);
                 } else {
                     data.set(KEY_GRAB_ID, -1, false);
@@ -260,6 +248,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
             }
             case "TENTACLE_STRIKE" -> {
                 if (pressed) {
+                    data.set(KEY_STRIKE_INDEX, pickTentacle(player, data), true);
                     data.set(KEY_STRIKE_CHARGING, true, false);
                     CombatHelper.playConfiguredSound(player, cfg, "STRIKE_START", 0.9f, 1.0f);
                 } else if (data.getBoolean(KEY_STRIKE_CHARGING)) {

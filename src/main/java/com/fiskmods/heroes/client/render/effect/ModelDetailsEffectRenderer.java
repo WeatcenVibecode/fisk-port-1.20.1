@@ -206,20 +206,83 @@ public final class ModelDetailsEffectRenderer {
         }
     }
 
+    /**
+     * Port of the original {@code HeroEffectBooster.Renderer} + {@code SHRenderHooks.renderFire}: an animated two-layer flame made of
+     * crossed quads, hanging from the nozzle (model +Y). Length grows with speed, width flutters; the pose stack is already in the
+     * anchor bone's space with the effect's offset/rotation applied.
+     */
     public static void renderBoosterEffect(
             PoseStack poseStack,
             MultiBufferSource buffers,
             RenderScriptObjects.EffectDrawCall call,
-            float timeTicks,
+            double motionSpeed,
+            float ticks,
             float alpha
     ) {
         float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
-        if (prog <= 0.01f) return;
-        float w = (float) Math.max(0.04f, call.width() * 0.04f * prog);
-        float h = (float) Math.max(0.08f, call.height() * 0.06f * prog * (0.9f + 0.1f * Math.sin(timeTicks * 0.9f)));
-        poseStack.pushPose();
-        poseStack.mulPose(Axis.XP.rotationDegrees(90.0f));
-        BeamTrailRenderer.renderBeam(poseStack, buffers, null, call.colorRgb(), h, w * 12f, w * 12f, timeTicks);
-        poseStack.popPose();
+        if (prog <= 0.0f) return;
+        double vel = call.speedScale() > 0.0 ? Math.max(0.0, Math.min(8.0, motionSpeed)) * call.speedScale() : 0.0;
+        double d = Math.sin(ticks * 3.0f) / 15.0;
+        float length = (float) (curve(prog) * (vel * 2.0 + call.height()) - d / 3.0);
+        float width = (float) ((1.0 + d * call.flutter()) * call.width() / 16.0);
+        float a = (float) (alpha * Math.max(0.6, 1.0 - vel / 5.0));
+        String pattern = call.icon() != null && !call.icon().pattern.isEmpty() ? call.icon().pattern : null;
+
+        // renderFire: quads in a unit cell, then rotate 180 about X and scale by -width, i.e. (x, y, z) -> (-wx, wy, wz)
+        VertexConsumer layer0 = buffers.getBuffer(RenderType.entityTranslucentEmissive(fireTexture(pattern, 0)));
+        fireQuads(poseStack, layer0, FIRE_LAYER0, frameV(0, ticks), width, length, a);
+        VertexConsumer layer1 = buffers.getBuffer(RenderType.entityTranslucentEmissive(fireTexture(pattern, 1)));
+        fireQuads(poseStack, layer1, FIRE_LAYER1, frameV(1, ticks), width, length, a);
+    }
+
+    private static double curve(double x) {
+        return (Math.sin((x * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0;
+    }
+
+    private static ResourceLocation fireTexture(String pattern, int layer) {
+        if (pattern == null) {
+            return new ResourceLocation("minecraft", "textures/block/fire_" + layer + ".png");
+        }
+        ResourceLocation id = new ResourceLocation(String.format(pattern, layer));
+        return new ResourceLocation(id.getNamespace(), "textures/icons/" + id.getPath() + ".png");
+    }
+
+    /** 32-frame vertical strips; the layer 0 {@code .mcmeta} of the original starts at frame 16. */
+    private static float frameV(int layer, float ticks) {
+        int frame = ((int) ticks + (layer == 0 ? 16 : 0)) & 31;
+        return frame / 32.0f;
+    }
+
+    // Each row: x0, z0, x1, z1 of the bottom edge and x0, z0, x1, z1 of the top edge of one quad (unit cell, y 0..1).
+    private static final float[][] FIRE_LAYER0 = {
+            {0.2f, 0.5f, 0.2f, -0.5f, -0.3f, 0.5f, -0.3f, -0.5f},
+            {-0.2f, -0.5f, -0.2f, 0.5f, 0.3f, -0.5f, 0.3f, 0.5f},
+    };
+    private static final float[][] FIRE_LAYER1 = {
+            {0.5f, -0.3f, -0.5f, -0.3f, 0.5f, 0.3f, -0.5f, 0.3f},
+            {-0.5f, 0.3f, 0.5f, 0.3f, -0.5f, -0.3f, 0.5f, -0.3f},
+            {-0.5f, -0.4f, 0.5f, -0.4f, -0.5f, -0.5f, 0.5f, -0.5f},
+            {0.5f, 0.4f, -0.5f, 0.4f, 0.5f, 0.5f, -0.5f, 0.5f},
+    };
+
+    private static void fireQuads(PoseStack poseStack, VertexConsumer out, float[][] quads, float v0, float width, float length, float alpha) {
+        PoseStack.Pose pose = poseStack.last();
+        float v1 = v0 + 1.0f / 32.0f;
+        for (float[] q : quads) {
+            fireVertex(pose, out, q[4] * -width, length * width, q[5] * width, 1.0f, v0, alpha);
+            fireVertex(pose, out, q[0] * -width, 0.0f, q[1] * width, 1.0f, v1, alpha);
+            fireVertex(pose, out, q[2] * -width, 0.0f, q[3] * width, 0.0f, v1, alpha);
+            fireVertex(pose, out, q[6] * -width, length * width, q[7] * width, 0.0f, v0, alpha);
+        }
+    }
+
+    private static void fireVertex(PoseStack.Pose pose, VertexConsumer out, float x, float y, float z, float u, float v, float alpha) {
+        out.vertex(pose.pose(), x, y, z)
+                .color(1.0f, 1.0f, 1.0f, alpha)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(0xF000F0)
+                .normal(pose.normal(), 0.0f, 1.0f, 0.0f)
+                .endVertex();
     }
 }
