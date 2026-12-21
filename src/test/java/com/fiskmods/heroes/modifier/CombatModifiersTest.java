@@ -85,12 +85,25 @@ class CombatModifiersTest {
         assertEquals(1.0f, data.getFloat(ChargedBeamModifier.KEY_CHARGE), 1e-4f);
         assertTrue(data.getBoolean(ChargedBeamModifier.KEY_SHOOTING));
 
-        // Release early -> stops shooting, clears charge, enters cooldown
+        for (int i = 0; i < 4; i++) {
+            CombatModifiers.CHARGED_BEAM.tick(null, mk85, entry, data);
+        }
+
+        // Release -> stops shooting; the charge drains over cooldownTime and blocks a restart until empty (original)
         CombatModifiers.CHARGED_BEAM.onKeyBind(null, mk85, entry, data, "CHARGED_BEAM", false);
+        CombatModifiers.CHARGED_BEAM.tick(null, mk85, entry, data);
         assertFalse(data.getBoolean(ChargedBeamModifier.KEY_SHOOTING));
+        float draining = data.getFloat(ChargedBeamModifier.KEY_CHARGE);
+        assertTrue(draining > 0.0f && draining < 1.0f);
+        assertTrue(data.getFloat(ChargedBeamModifier.KEY_SHOOTING_TIMER) > 0.0f, "beam fades out instead of vanishing");
+        CombatModifiers.CHARGED_BEAM.onKeyBind(null, mk85, entry, data, "CHARGED_BEAM", true);
         assertFalse(data.getBoolean(ChargedBeamModifier.KEY_CHARGING));
-        assertEquals(0.0f, data.getFloat(ChargedBeamModifier.KEY_CHARGE), 1e-5f);
-        assertTrue(data.getInt("fiskheroes:cd/charged_beam") > 0);
+
+        int cooldownTime = entry.getConfig().get("cooldownTime").getAsInt();
+        for (int i = 0; i < cooldownTime; i++) {
+            CombatModifiers.CHARGED_BEAM.tick(null, mk85, entry, data);
+        }
+        assertEquals(0.0f, data.getFloat(ChargedBeamModifier.KEY_CHARGE), 0.0f);
     }
 
     @Test

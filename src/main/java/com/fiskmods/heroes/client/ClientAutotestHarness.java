@@ -494,6 +494,7 @@ public final class ClientAutotestHarness {
         data.set("fiskheroes:beam_shooting", false, true);
         data.set("fiskheroes:beam_charge", 0.0f, true);
         data.set("fiskheroes:beam_shoot_ticks", 0, true);
+        data.set("fiskheroes:beam_shooting_timer", 0.0f, true);
         data.set("fiskheroes:energy_projection", false, true);
         data.set("fiskheroes:energy_projection_timer", 0.0f, true);
         data.set("fiskheroes:spell_menu", false, true);
@@ -664,6 +665,7 @@ public final class ClientAutotestHarness {
             nanites.accept(sp, data);
             data.set("fiskheroes:beam_charging", true, true);
             data.set("fiskheroes:beam_shooting", true, true);
+            data.set("fiskheroes:beam_shooting_timer", 1.0f, true);
             data.set("fiskheroes:beam_shoot_ticks", 40, true);
             data.set("fiskheroes:beam_charge", 1.0f, true);
         };
@@ -876,6 +878,7 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:shield_timer", 1.0f, true);
                     data.set("fiskheroes:beam_charging", true, true);
                     data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shooting_timer", 1.0f, true);
                     data.set("fiskheroes:beam_shoot_ticks", 40, true);
                     data.set("fiskheroes:beam_charge", 1.0f, true);
                 }, true));
@@ -928,6 +931,7 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
                     data.set("fiskheroes:beam_charging", true, true);
                     data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shooting_timer", 1.0f, true);
                     data.set("fiskheroes:beam_shoot_ticks", 40, true);
                     data.set("fiskheroes:beam_charge", 1.0f, true);
                 }));
@@ -939,6 +943,7 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
                     data.set("fiskheroes:beam_charging", true, true);
                     data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shooting_timer", 1.0f, true);
                     data.set("fiskheroes:beam_shoot_ticks", 40, true);
                     data.set("fiskheroes:beam_charge", 1.0f, true);
                 }));

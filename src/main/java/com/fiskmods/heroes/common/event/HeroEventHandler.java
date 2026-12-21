@@ -149,6 +149,7 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:aiming_timer", 0.0f, false);
                 data.set("fiskheroes:aimed_timer", 0.0f, false);
                 data.set("fiskheroes:beam_charge", 0.0f, false);
+                data.set("fiskheroes:beam_shooting_timer", 0.0f, false);
                 data.set("fiskheroes:energy_projection_timer", 0.0f, false);
                 if (data.isDirty()) {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
@@ -239,6 +240,7 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:beam_charging", false, false);
                 data.set("fiskheroes:beam_shooting", false, false);
                 data.incrementData("fiskheroes:beam_charge", 4, false);
+                data.incrementData("fiskheroes:beam_shooting_timer", 4, false);
             }
             if (!hasEnergyProj) {
                 data.set("fiskheroes:energy_projection", false, false);

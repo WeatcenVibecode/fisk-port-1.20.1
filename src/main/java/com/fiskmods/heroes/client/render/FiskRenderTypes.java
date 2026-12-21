@@ -39,4 +39,27 @@ public final class FiskRenderTypes extends RenderType {
             return create("fiskheroes_beam_core", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, state);
         });
     }
+
+    private static final Map<String, RenderType> LASER_CACHE = new ConcurrentHashMap<>();
+
+    /**
+     * The original beam blend: {@code glBlendFunc(SRC_ALPHA, ONE_MINUS_CONSTANT_ALPHA)} with a zero constant, i.e. additive.
+     * Bloom layers only write colour; the opaque core also writes depth (original {@code glDepthMask(true)}) so water drawn
+     * afterwards cannot cover it.
+     */
+    public static RenderType beamAdditive(ResourceLocation texture, boolean writeDepth) {
+        return LASER_CACHE.computeIfAbsent(texture + "|" + writeDepth, key -> {
+            CompositeState state = CompositeState.builder()
+                    // The eyes shader does not discard faint fragments (position_color_tex drops alpha < 0.1, which
+                    // removed every bloom layer of strength / 16 opacity)
+                    .setShaderState(RENDERTYPE_EYES_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                    .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                    .setCullState(CULL)
+                    .setWriteMaskState(writeDepth ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+                    .createCompositeState(false);
+            return create("fiskheroes_beam_additive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536,
+                    false, false, state);
+        });
+    }
 }

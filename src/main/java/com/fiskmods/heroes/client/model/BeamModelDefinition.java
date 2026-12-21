@@ -52,8 +52,28 @@ public final class BeamModelDefinition {
         }
     }
 
+    /** Parameters only the {@code LIGHTNING} renderer and the faithful beam port need (original {@code BeamRendererLightning}). */
+    public record Extra(
+            float opacityEnd,
+            boolean hasBloom,
+            int amount,
+            int segmentsMin,
+            double segmentSpacing,
+            double intensity,
+            double changeRate,
+            float[] bounds
+    ) {
+        static final Extra DEFAULT = new Extra(1.0f, false, 1, 3, 0.0, 1.0, 0.5, null);
+    }
+
     private final ResourceLocation id;
     private final List<Aspect> aspects;
+    private List<Extra> extras = Collections.emptyList();
+    private ResourceLocation parent;
+
+    public Extra getExtra(int index) { return index < extras.size() ? extras.get(index) : Extra.DEFAULT; }
+    /** Beam this one inherits aspects from ({@code "parent"}), resolved by the renderer. */
+    public ResourceLocation getParent() { return parent; }
 
     public BeamModelDefinition(ResourceLocation id, List<Aspect> aspects) {
         this.id = id;
@@ -66,12 +86,24 @@ public final class BeamModelDefinition {
     public static BeamModelDefinition parse(ResourceLocation id, String json) {
         JsonObject root = JsonParser.parseString(json).getAsJsonObject();
         List<Aspect> aspects = new ArrayList<>();
+        List<Extra> extras = new ArrayList<>();
         if (root.has("aspects") && root.get("aspects").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("aspects")) {
                 if (!el.isJsonObject()) continue;
                 JsonObject obj = el.getAsJsonObject();
                 String type = obj.has("type") ? obj.get("type").getAsString() : "LASER";
-                float opacity = getFloat(obj, "opacity", 1.0f);
+                float opacity = 1.0f;
+                float opacityEnd = 1.0f;
+                JsonElement op = obj.get("opacity");
+                if (op != null && op.isJsonPrimitive()) {
+                    opacity = opacityEnd = op.getAsFloat();
+                } else if (op != null && op.isJsonArray() && op.getAsJsonArray().size() >= 2) {
+                    opacity = op.getAsJsonArray().get(0).getAsFloat();
+                    opacityEnd = op.getAsJsonArray().get(1).getAsFloat();
+                } else if (op != null && op.isJsonObject()) {
+                    opacity = getFloat(op.getAsJsonObject(), "start", 1.0f);
+                    opacityEnd = getFloat(op.getAsJsonObject(), "end", 1.0f);
+                }
                 float scale = getFloat(obj, "scale", 1.0f);
                 float spin = getFloat(obj, "spin", 0.0f);
 
@@ -90,8 +122,8 @@ public final class BeamModelDefinition {
                 boolean bScaleToSize = false;
                 if (obj.has("bloom") && obj.get("bloom").isJsonObject()) {
                     JsonObject bloom = obj.getAsJsonObject("bloom");
-                    bStrength = getFloat(bloom, "strength", 0.5f);
-                    bSpread = getFloat(bloom, "spread", 2.0f);
+                    bStrength = getFloat(bloom, "strength", 0.75f);
+                    bSpread = getFloat(bloom, "spread", 2.5f);
                     bDropoff = getFloat(bloom, "dropoff", 1.0f);
                     bQuality = getFloat(bloom, "quality", 1.0f);
                     bScaleToSize = bloom.has("scaleToSize") && bloom.get("scaleToSize").getAsBoolean();
@@ -101,9 +133,24 @@ public final class BeamModelDefinition {
                 if (obj.has("pulse") && obj.get("pulse").isJsonObject()) {
                     JsonObject pulse = obj.getAsJsonObject("pulse");
                     pLen = getFloat(pulse, "length", 1.0f);
-                    pSize = getFloat(pulse, "size", 0.0f);
-                    pFreq = getFloat(pulse, "frequency", 0.0f);
+                    pSize = getFloat(pulse, "size", 0.5f);
+                    pFreq = getFloat(pulse, "frequency", 0.25f);
                 }
+
+                int segMin = 3;
+                double spacing = 0.0; // 0 = fixed 3 segments (original default)
+                JsonElement seg = obj.get("segments");
+                if (seg != null && seg.isJsonObject()) {
+                    segMin = (int) getFloat(seg.getAsJsonObject(), "min", 3f);
+                    spacing = getFloat(seg.getAsJsonObject(), "spacing", 3f);
+                }
+                float[] bounds = null;
+                if (obj.has("bounds") && obj.get("bounds").isJsonArray() && obj.getAsJsonArray("bounds").size() >= 2) {
+                    bounds = new float[]{obj.getAsJsonArray("bounds").get(0).getAsFloat(), obj.getAsJsonArray("bounds").get(1).getAsFloat()};
+                }
+                extras.add(new Extra(opacityEnd, obj.has("bloom") && obj.get("bloom").isJsonObject(),
+                        (int) getFloat(obj, "amount", 1f), segMin, spacing,
+                        getFloat(obj, "intensity", 1.0f), getFloat(obj, "changeRate", 0.5f), bounds));
 
                 aspects.add(new Aspect(
                         type, opacity, scale, spin, coreColor, additive,
@@ -112,7 +159,13 @@ public final class BeamModelDefinition {
                 ));
             }
         }
-        return new BeamModelDefinition(id, aspects);
+        BeamModelDefinition def = new BeamModelDefinition(id, aspects);
+        def.extras = extras;
+        if (root.has("parent")) {
+            String p2 = root.get("parent").getAsString();
+            def.parent = new ResourceLocation(p2.contains(":") ? p2 : id.getNamespace() + ":" + p2);
+        }
+        return def;
     }
 
     public static int parseHexColor(String raw, int fallback) {

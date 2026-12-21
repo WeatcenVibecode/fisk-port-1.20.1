@@ -5,7 +5,8 @@ import com.fiskmods.heroes.client.model.ShapeModelDefinition;
 import com.fiskmods.heroes.client.pack.HeroRenderer;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.BeamTrailRenderer;
+import com.fiskmods.heroes.client.render.LegacyBeamRenderer;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -40,40 +41,43 @@ public final class BeamEffectRenderer {
             boolean isFirstPersonArm,
             float timeTicks
     ) {
-        boolean energyProj = data.getBoolean("fiskheroes:energy_projection");
-        boolean chargedBeam = data.getBoolean("fiskheroes:beam_shooting");
-        boolean heatVision = data.getBoolean("fiskheroes:heat_vision");
-        boolean charging = !chargedBeam && data.getBoolean("fiskheroes:beam_charging");
-        float charge = charging ? (float) entityProxy.getInterpolatedData("fiskheroes:beam_charge") : 0.0f;
-        if (charging && charge <= 0.01f) {
-            charge = data.getFloat("fiskheroes:beam_charge");
-        }
-        int cdTicks = data.getInt("fiskheroes:cooldown");
-        boolean coolingDown = !chargedBeam && !charging && cdTicks > 0;
-        float cdProgress = coolingDown ? Math.max(0.0f, Math.min(1.0f, cdTicks / 40.0f)) : 0.0f;
-        boolean showChargeRing = charging && charge > 0.01f;
-        boolean showCooldownRing = coolingDown && cdProgress > 0.01f && heroRenderer.findProperty("fiskheroes:charged_beam") != null;
-        if (!energyProj && !chargedBeam && !heatVision && !showChargeRing && !showCooldownRing) {
-            return;
-        }
+        // Original EffectBeam draws while the modifier's interpolation timer is above zero, so beams fade in and out.
+        float energyProj = data.getFloat("fiskheroes:energy_projection_timer");
+        float chargedBeam = data.getFloat("fiskheroes:beam_shooting_timer");
+        float heatVision = data.getFloat("fiskheroes:heat_vision_timer");
+        float charge = data.getFloat("fiskheroes:beam_charge");
+        boolean charging = data.getBoolean("fiskheroes:beam_charging");
+        boolean shooting = data.getBoolean("fiskheroes:beam_shooting");
+        boolean showChargeRing = charging && !shooting && charge > 0.01f && charge < 1.0f;
+        // Original: the charge drains over cooldownTime after firing; the key works again only at zero
+        boolean showCooldownRing = !charging && chargedBeam <= 0.0f && charge > 0.01f
+                && heroRenderer.findProperty("fiskheroes:charged_beam") != null;
 
-        if (energyProj) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f, false, false);
+        if (energyProj > 0.0f) {
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"),
+                    entityProxy, isFirstPersonArm, timeTicks, 24.0f, energyProj);
         }
-        if (chargedBeam) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f, true, false);
+        if (chargedBeam > 0.0f) {
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"),
+                    entityProxy, isFirstPersonArm, timeTicks, 32.0f, chargedBeam);
         }
-        if (heatVision) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f, false, true);
+        if (heatVision > 0.0f) {
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"),
+                    entityProxy, isFirstPersonArm, timeTicks, 28.0f, heatVision);
         }
         // Render translucent radial charge ring (fills 0->1) or cooldown ring (drains 1->0) in both 1st and 3rd person
         if (showChargeRing) {
             renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge, false);
         } else if (showCooldownRing) {
-            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, cdProgress, true);
+            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge, true);
         }
     }
 
+    /**
+     * Port of the original {@code EffectBeam.renderBeams}: in first person every constellation entry starts at its
+     * ({@code firstPerson}) offset in camera space and runs straight ahead; in third person it starts at the offset in its
+     * anchor bone and all entries converge on the aim point.
+     */
     private static void renderBoundBeamProperty(
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -84,93 +88,58 @@ public final class BeamEffectRenderer {
             boolean isFirstPersonArm,
             float timeTicks,
             float beamLength,
-            boolean isChargedBeam,
-            boolean isHeatVision
+            float alpha
     ) {
         if (prop == null || prop.constellation == null || !prop.isConditionMet(entityProxy)) {
             return;
         }
         BeamModelDefinition beamDef = prop.beamRenderer != null ? prop.beamRenderer.definition : null;
+        if (beamDef == null) {
+            return;
+        }
         int rgb = prop.color.rgb;
         String defaultAnchor = prop.anchor.bone;
+        float scale = entity != null ? MixinHooks.getScale(entity) : 1.0f;
 
         float effectiveLength = beamLength;
         Vec3 worldDir = null;
         if (entity != null && entity.level() != null) {
             Vec3 eye = entity.getEyePosition();
-            Vec3 look = entity.getLookAngle().normalize();
             net.minecraft.world.phys.HitResult hit = entity.pick(beamLength, 0.0f, false);
             if (hit != null && hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
                 effectiveLength = (float) Math.max(0.5, Math.min(beamLength, eye.distanceTo(hit.getLocation())));
             }
-            worldDir = look;
+            worldDir = entity.getLookAngle().normalize();
         }
 
-        // Convert world look direction (both yaw AND pitch!) into entity model space
-        // (where -Z is body forward, -Y is up, -X is body right).
+        // Convert the world look direction (yaw and pitch) into entity model space (-Z forward, -Y up, -X right)
         Vec3 modelDir = new Vec3(0.0, 0.0, -1.0);
-        if (!isFirstPersonArm && entity != null && worldDir != null) {
+        if (!isFirstPersonArm && worldDir != null) {
             double bodyRad = Math.toRadians(entity.yBodyRot);
             double sin = Math.sin(bodyRad);
             double cos = Math.cos(bodyRad);
-            // Rotate world (wx, wy, wz) into entity model space matching LivingEntityRenderer.setupRotations
-            double mx = worldDir.x * cos + worldDir.z * sin;
-            double my = -worldDir.y;
-            double mz = worldDir.x * sin - worldDir.z * cos;
-            modelDir = new Vec3(mx, my, mz).normalize();
+            modelDir = new Vec3(
+                    worldDir.x * cos + worldDir.z * sin,
+                    -worldDir.y,
+                    worldDir.x * sin - worldDir.z * cos).normalize();
         }
-        Vec3 targetModelPos = modelDir.scale(effectiveLength);
+        Vec3 aim = new Vec3(0.0, -0.05, 0.0).add(modelDir.scale(effectiveLength / scale));
 
+        int index = 0;
         for (Map<String, Object> entry : prop.constellation.beams) {
             String anchor = entry.get("anchor") instanceof String s ? s : defaultAnchor;
-            if (isFirstPersonArm && isHeatVision && "head".equals(anchor) && !entry.containsKey("firstPerson")) {
-                continue;
-            }
             double[] off = EffectRenderUtil.toDoubleTriple(entry.get(isFirstPersonArm && entry.containsKey("firstPerson") ? "firstPerson" : "offset"), 0.0);
-            double[] size = EffectRenderUtil.toDoubleTriple(entry.get("size"), 1.5);
+            double[] size = EffectRenderUtil.toDoubleTriple(entry.get("size"), 1.0);
+            long seed = (entity != null ? entity.getId() * 31L : 0L) + 1013L * ++index;
 
+            Vec3 from;
+            Vec3 to;
             if (isFirstPersonArm) {
-                // First-person: match the visible raised hand/glyph center in view space (measured at NDC (±0.318, -0.259)
-                // on autotest_12_mysterio_beam_fp.png) so hand beams shoot directly out of the palms instead of below screen.
-                boolean multiBeam = prop.constellation.beams.size() > 1;
-                boolean hasFpOverride = entry.containsKey("firstPerson");
-                boolean isHandBeam = "rightArm".equals(anchor) || "leftArm".equals(anchor);
-                float fx;
-                float fy;
-                float fz;
-                if (hasFpOverride && isHandBeam && multiBeam) {
-                    // Dual hand beams (e.g. Mysterio energy_projection): start directly at the center of each raised palm/glyph
-                    fz = -0.58f;
-                    fx = (float) (-Math.signum(off[0]) * 0.232);
-                    fy = -0.105f;
-                } else if (hasFpOverride) {
-                    fz = (float) Math.min(-0.45, off[2] / 16.0);
-                    fx = (float) (-off[0] / 16.0);
-                    fy = (float) (-off[1] / 16.0) * 0.55f;
-                } else {
-                    fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
-                    fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.18f;
-                    fz = (float) Math.min(-0.45, off[2] / 16.0);
-                }
-                Vec3 from = new Vec3(fx, fy, fz);
-                Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);
-                Vec3 dir = to.subtract(from);
-                float len = (float) dir.length();
-                if (len < 0.05f) continue;
-                dir = dir.normalize();
-
-                poseStack.pushPose();
-                poseStack.translate(from.x, from.y, from.z);
-                poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, (float) dir.x, (float) dir.y, (float) dir.z));
-                float fpScale = isChargedBeam && multiBeam ? 0.32f : 0.48f;
-                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * fpScale, (float) size[1] * fpScale, timeTicks);
-                poseStack.popPose();
+                // 1.7.10: src = (x, -y, -z) * scale in a +Z-forward frame whose +X is the player's left
+                from = new Vec3(-off[0], -off[1], off[2]).scale(scale / 16.0);
+                to = new Vec3(0.0, 0.0, -effectiveLength);
             } else {
-                // Compute emitter origin in entity model space (without rotating the beam by arm/head tilt)
-                float ex = (float) (-off[0] / 16.0);
-                float ey = (float) (off[1] / 16.0);
-                float ez = (float) (off[2] / 16.0);
-                org.joml.Vector3f origin = new org.joml.Vector3f(ex, ey, ez);
+                org.joml.Vector3f origin = new org.joml.Vector3f((float) off[0] / 16.0f, (float) off[1] / 16.0f, (float) off[2] / 16.0f);
                 if (model != null) {
                     ModelPart part = EffectRenderUtil.resolveAnchorPart(model, anchor);
                     if (part != null) {
@@ -179,21 +148,13 @@ public final class BeamEffectRenderer {
                         temp.last().pose().transformPosition(origin);
                     }
                 }
-                Vec3 from = new Vec3(origin.x, origin.y, origin.z);
-                // Converge all emitters (e.g. Mysterio's 2 hands, MK85's 6 backpack fins) to the exact same aim point!
-                Vec3 aimCenter = new Vec3(0.0, -0.05, 0.0).add(targetModelPos);
-                Vec3 dir = aimCenter.subtract(from);
-                float len = (float) dir.length();
-                if (len < 0.05f) continue;
-                dir = dir.normalize();
-
-                poseStack.pushPose();
-                poseStack.translate(from.x, from.y, from.z);
-                poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, (float) dir.x, (float) dir.y, (float) dir.z));
-                float wScale = isChargedBeam && prop.constellation.beams.size() > 1 ? 0.55f : 1.0f;
-                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * wScale, (float) size[1] * wScale, timeTicks);
-                poseStack.popPose();
+                from = new Vec3(origin.x, origin.y, origin.z);
+                to = aim;
             }
+            // In third person the pose stack already carries the entity scale
+            float pixel = isFirstPersonArm ? scale / 16.0f : 1.0f / 16.0f;
+            LegacyBeamRenderer.render(poseStack, buffers, beamDef, rgb, (float) size[0], (float) size[1], from, to, alpha,
+                    timeTicks, seed, pixel);
         }
     }
 
