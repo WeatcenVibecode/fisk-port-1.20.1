@@ -597,7 +597,12 @@ public final class HeroEffectsRenderer {
                 poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
             }
         }
-        float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX()) * (mirroredPass ? -1.0f : 1.0f);
+        if (mirroredPass) {
+            // Match 1.7.10 AbstractHeroEffectPositioned.MirrorScalingMode.ROTATED (glRotatef(180, 0, 1, 0))
+            // instead of negative X scale, which inverted winding and warped mirrored shields/backpacks (e.g. MK85).
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
+        }
+        float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX());
         float sy = (float) (call.scaleY() == 0.0 ? 1.0 : call.scaleY());
         float sz = (float) (call.scaleZ() == 0.0 ? 1.0 : call.scaleZ());
         if (sx != 1.0f || sy != 1.0f || sz != 1.0f) {
