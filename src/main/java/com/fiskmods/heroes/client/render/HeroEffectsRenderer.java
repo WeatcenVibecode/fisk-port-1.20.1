@@ -995,10 +995,12 @@ public final class HeroEffectsRenderer {
         double pitch = 0.0;
         rowY[centerRow] = curY;
         rowZ[centerRow] = curZ;
+        // Match 1.7.10 ModelRetractableShield: both positive curveX and positive curveY
+        // bend toward +X in world space (which is local +Z before the YP(90) rotation below).
         for (int r = centerRow - 1; r >= 0; r--) {
             pitch -= stepRadX;
             curY -= (float) (cell * Math.cos(pitch));
-            curZ += (float) (cell * Math.sin(pitch));
+            curZ -= (float) (cell * Math.sin(pitch));
             rowY[r] = curY;
             rowZ[r] = curZ;
         }
@@ -1010,7 +1012,7 @@ public final class HeroEffectsRenderer {
                 pitch += stepRadX;
             }
             curY += (float) (cell * Math.cos(pitch));
-            curZ -= (float) (cell * Math.sin(pitch));
+            curZ += (float) (cell * Math.sin(pitch));
             rowY[r + 1] = curY;
             rowZ[r + 1] = curZ;
         }
@@ -1028,7 +1030,7 @@ public final class HeroEffectsRenderer {
         for (int c = segments - 1; c >= 0; c--) {
             yawL += stepRadY;
             lx -= (float) (cell * Math.cos(yawL));
-            lz -= (float) (cell * Math.sin(yawL));
+            lz += (float) (cell * Math.sin(yawL));
             colX[c] = lx;
             colZ[c] = lz;
         }
@@ -1038,7 +1040,7 @@ public final class HeroEffectsRenderer {
         for (int c = segments + 2; c <= cols; c++) {
             yawR += stepRadY;
             rx += (float) (cell * Math.cos(yawR));
-            rz -= (float) (cell * Math.sin(yawR));
+            rz += (float) (cell * Math.sin(yawR));
             colX[c] = rx;
             colZ[c] = rz;
         }
