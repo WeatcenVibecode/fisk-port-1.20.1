@@ -53,6 +53,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ClientRenderModule {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     private static float activeCameraShake = 0.0f;
+    private static float fpAimBlend = 0.0f;
 
     private ClientRenderModule() {}
 
@@ -70,10 +71,30 @@ public final class ClientRenderModule {
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(ClientRenderModule::onClientTick);
+        forgeBus.addListener(ClientRenderModule::onRenderPlayerPre);
         forgeBus.addListener(ClientRenderModule::onRenderArm);
         forgeBus.addListener(ClientRenderModule::onRenderHand);
         forgeBus.addListener(ClientRenderModule::onRenderLevelStage);
         forgeBus.addListener(ClientRenderModule::onComputeCameraAngles);
+    }
+
+    private static void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
+        Hero hero = HeroHelper.getHero(player);
+        if (hero == null) return;
+        PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
+        IHeroData data = HeroDataProvider.get(player).orElse(null);
+        // Hide the player's outer skin layers (hat/hair, jacket, sleeves, pants) while wearing a hero suit
+        // so hair/hat pixels never poke out of Mysterio's fishbowl or Iron Man's helmet.
+        boolean maskOpen = data != null && data.getBoolean("fiskheroes:mask_open");
+        if (!maskOpen) {
+            model.hat.visible = false;
+        }
+        model.jacket.visible = false;
+        model.leftSleeve.visible = false;
+        model.rightSleeve.visible = false;
+        model.leftPants.visible = false;
+        model.rightPants.visible = false;
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
@@ -225,11 +246,15 @@ public final class ClientRenderModule {
                     || data.getBoolean("fiskheroes:beam_shooting")
                     || (data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f);
             boolean cannonAim = data.getBoolean("fiskheroes:aiming");
-            if ((beamAim || cannonAim) && isRight) {
-                poseStack.translate(-0.08f, -0.04f, -0.10f);
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-10.0f));
-                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f));
-                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-6.0f));
+            float targetAim = (beamAim || cannonAim) ? 1.0f : 0.0f;
+            fpAimBlend += (targetAim - fpAimBlend) * 0.14f;
+            if (fpAimBlend < 0.002f) fpAimBlend = 0.0f;
+            if (fpAimBlend > 0.998f) fpAimBlend = 1.0f;
+            if (fpAimBlend > 0.001f && isRight) {
+                poseStack.translate(-0.08f * fpAimBlend, -0.04f * fpAimBlend, -0.10f * fpAimBlend);
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-10.0f * fpAimBlend));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f * fpAimBlend));
+                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-6.0f * fpAimBlend));
             }
             // Draw only the player's base skin arm (NOT the outer sleeve layer) underneath so
             // transparent/untransformed suit textures never leave an empty void and the outer skin layer stays hidden.

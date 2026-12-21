@@ -134,7 +134,8 @@ public final class BeamEffectRenderer {
                 // and bottom below camera — converging symmetrically onto the crosshair (0, 0, -effectiveLength).
                 boolean multiBeam = prop.constellation.beams.size() > 1;
                 float fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
-                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.15f - 0.22f;
+                // Lower single-hand beams (e.g. Mysterio) down to actual first-person hand height instead of eye level
+                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.36f;
                 float fz = (float) Math.min(-0.45, off[2] / 16.0);
                 Vec3 from = new Vec3(fx, fy, fz);
                 Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);

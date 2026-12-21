@@ -40,8 +40,11 @@ public final class TentacleGeometry {
         double swayY = Math.cos(time * 0.07 + index * 2.3) * 0.10 * length;
         double swayZ = Math.sin(time * 0.05 + index * 0.9) * 0.12 * length;
 
-        Vec3 control = base.add(d.scale(length * 0.7));
-        Vec3 tip = base.add(d.scale(length * 0.6)).add(swayX, length * 0.35 + swayY, swayZ);
+        // Form curved X-shaped arches around the player's back matching 1.7.10 Doctor Octopus
+        double sideSign = (index % 2 == 0) ? 1.0 : -1.0;
+        double archY = (index < 2) ? -0.45 * length : 0.22 * length;
+        Vec3 control = base.add(d.scale(length * 0.58)).add(sideSign * length * 0.24, archY, length * 0.18);
+        Vec3 tip = base.add(d.scale(length * 0.48)).add(sideSign * length * 0.34 + swayX, archY * 0.5 + swayY, -length * 0.22 + swayZ);
 
         // Dense sampling of the quadratic Bezier.
         Vec3[] curve = new Vec3[CURVE_SAMPLES + 1];

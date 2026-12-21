@@ -19,6 +19,8 @@ import javax.annotation.Nullable;
  * (corresponding to 1.7.10 HeroEffectCape, HeroEffectWings, HeroEffectWingsuit).
  */
 public final class CapeWingsEffectRenderer {
+    private static float smoothedMotion = 0.0f;
+
     private CapeWingsEffectRenderer() {}
 
     public static void renderCapeEffect(
@@ -40,11 +42,15 @@ public final class CapeWingsEffectRenderer {
         float vHeight = lenPx / 32.0f;
 
         poseStack.pushPose();
-        // Exact 1.7.10 CapeRenderHandler attachment offset plus dynamic walking clearance so legs never clip through
-        double motionLen = entityProxy.motionInterpolated().length();
-        float walkFlare = (float) Math.min(28.0, motionLen * 120.0);
-        float tiltDeg = 8.0f + Math.max(walkFlare, (float) Math.min(60.0, motionLen * 80.0));
-        float zClearance = 0.165f + (float) Math.min(0.10, motionLen * 0.45);
+        // Smooth motion magnitude across frames so idle <-> walk transitions are fluid and never snap
+        float rawMotion = (float) entityProxy.motionInterpolated().length();
+        smoothedMotion += (rawMotion - smoothedMotion) * 0.10f;
+        float smoothMotion = smoothedMotion;
+
+        // Generous dynamic clearance so walking arms/legs never clip through the cape
+        float walkFlare = Math.min(34.0f, smoothMotion * 160.0f);
+        float tiltDeg = 12.0f + Math.max(walkFlare, Math.min(62.0f, smoothMotion * 95.0f));
+        float zClearance = 0.205f + Math.min(0.14f, smoothMotion * 0.65f);
         poseStack.translate(0.0f, -0.02f, zClearance);
         poseStack.mulPose(Axis.XP.rotationDegrees(tiltDeg));
         Matrix4f mat = poseStack.last().pose();
