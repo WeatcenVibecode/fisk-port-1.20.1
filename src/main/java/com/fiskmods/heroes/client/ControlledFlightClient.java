@@ -63,7 +63,9 @@ public final class ControlledFlightClient {
     public static void tick(Minecraft mc, LocalPlayer player, IHeroData data) {
         ModifierEntry entry = ControlledFlight.findEntry(player, data);
         if (entry == null) {
-            reset();
+            if (data.getInt("fiskheroes:dyn/flight_super_boost") != 1) {
+                reset();
+            }
             return;
         }
         FlightConfig cfg = FlightConfig.fromJson(entry.getConfig());

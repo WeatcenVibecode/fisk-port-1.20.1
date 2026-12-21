@@ -197,7 +197,7 @@ public final class HeroEventHandler {
                 modifier.tick(player, hero, entry, data);
             }
 
-            if (!hasAnyFlight) {
+            if (!hasAnyFlight && data.getInt("fiskheroes:dyn/flight_super_boost") != 1) {
                 com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);
             }
 

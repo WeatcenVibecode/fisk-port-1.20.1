@@ -157,6 +157,8 @@ public final class ControlledFlightServer {
             data.set(ControlledFlight.DIVING, false, true);
         }
 
+        data.set("fiskheroes:prev_flight_timer", data.getFloat(ControlledFlight.FLIGHT_TIMER), false);
+        data.set("fiskheroes:prev_flight_boost_timer", data.getFloat(ControlledFlight.BOOST_TIMER), false);
         data.set(ControlledFlight.ROLL_TIMER, FlightPhysics.rollDecay(data.getFloat(ControlledFlight.ROLL_TIMER), cfg.rollDuration()), false);
         data.incrementData(ControlledFlight.FLIGHT_TIMER, 10, flying);
         data.incrementData(ControlledFlight.BOOST_TIMER, 8, boosting);
