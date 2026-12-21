@@ -213,11 +213,11 @@ public final class HeroEffectsRenderer {
             double[] dir = toDoubleTriple(cfg.get("direction"), 0.0);
             Vec3 base = TentacleGeometry.scriptToModel(off[0], off[1], off[2]);
             Vec3 direction = TentacleGeometry.scriptToModel(dir[0], dir[1], dir[2]);
-            // Bias resting tentacles gently toward the player's look direction instead of hanging flat behind
+            // Bias resting tentacles toward the player's look direction instead of hanging flat behind
             if (entity != null && aimTarget != null) {
                 Vec3 lookBias = aimTarget.subtract(base);
                 if (lookBias.lengthSqr() > 1.0e-4) {
-                    direction = direction.normalize().scale(0.65).add(lookBias.normalize().scale(0.35)).normalize();
+                    direction = direction.normalize().scale(0.55).add(lookBias.normalize().scale(0.45)).normalize();
                 }
             }
             List<Vec3> joints = TentacleGeometry.buildChain(base, direction, segLen, maxSegments, smooth, timeTicks, i);

@@ -48,15 +48,27 @@ public class TentaclesModifier extends AbstractCombatModifier {
         data.incrementData(KEY_TIMER, 5, 5, active);
         data.incrementData(KEY_EXTEND_TIMER, 12, 12, active);
         data.incrementData(KEY_GRAB_TIMER, 5, 5, active && grabId(data) > -1);
-        data.set(KEY_JAB_TIMER, Math.max(0.0f, data.getFloat(KEY_JAB_TIMER) - JAB_DECAY), false);
-        data.set(KEY_STRIKE_TIMER, Math.max(0.0f, data.getFloat(KEY_STRIKE_TIMER) - STRIKE_DECAY), false);
+        float prevJab = data.getFloat(KEY_JAB_TIMER);
+        float nextJab = Math.max(0.0f, prevJab - JAB_DECAY);
+        if (nextJab != prevJab) {
+            data.set(KEY_JAB_TIMER, nextJab, true);
+        }
+        float prevStrike = data.getFloat(KEY_STRIKE_TIMER);
+        float nextStrike = Math.max(0.0f, prevStrike - STRIKE_DECAY);
+        if (nextStrike != prevStrike) {
+            data.set(KEY_STRIKE_TIMER, nextStrike, true);
+        }
 
         if (!active) {
             if (grabId(data) > -1) {
                 releaseGrab(entity, entry.getConfig(), data);
             }
-            data.set(KEY_STRIKE_CHARGING, false, false);
-            data.set(KEY_STRIKE_CHARGE, 0.0f, false);
+            if (data.getBoolean(KEY_STRIKE_CHARGING)) {
+                data.set(KEY_STRIKE_CHARGING, false, true);
+            }
+            if (data.getFloat(KEY_STRIKE_CHARGE) != 0.0f) {
+                data.set(KEY_STRIKE_CHARGE, 0.0f, true);
+            }
             return;
         }
 
@@ -76,22 +88,31 @@ public class TentaclesModifier extends AbstractCombatModifier {
             }
         }
 
-        // Tentacle climbing boost when against a wall
+        // Tentacle climbing boost when against a wall — pull along nearby surfaces faster
         JsonObject climbCfg = CombatHelper.getObject(cfg, "climbing");
         if (climbCfg != null && entity != null && entity.horizontalCollision) {
             double climbSpeed = CombatHelper.getDouble(climbCfg, "speed", 0.1);
             Vec3 vel = entity.getDeltaMovement();
-            entity.setDeltaMovement(vel.x, Math.max(vel.y, climbSpeed * 2.5), vel.z);
+            Vec3 look = entity.getLookAngle().normalize();
+            double targetY = Math.max(vel.y, climbSpeed * 3.5);
+            if (look.y < -0.25) {
+                targetY = Math.min(targetY, -climbSpeed * 2.0);
+            }
+            entity.setDeltaMovement(vel.x + look.x * 0.05, targetY, vel.z + look.z * 0.05);
             entity.fallDistance = 0.0f;
+            entity.hurtMarked = true;
         }
 
         // Charged strike progression
         if (data.getBoolean(KEY_STRIKE_CHARGING)) {
             JsonObject strikeCfg = CombatHelper.getObject(cfg, "tentacleStrike");
             int chargeTime = Math.max(1, CombatHelper.getInt(strikeCfg, "chargeTime", 20));
-            float next = Math.min(1.0f, data.getFloat(KEY_STRIKE_CHARGE) + (1.0f / chargeTime));
-            data.set(KEY_STRIKE_CHARGE, next, false);
-            if (next >= 1.0f) {
+            float prevCharge = data.getFloat(KEY_STRIKE_CHARGE);
+            float next = Math.min(1.0f, prevCharge + (1.0f / chargeTime));
+            if (next != prevCharge) {
+                data.set(KEY_STRIKE_CHARGE, next, true);
+            }
+            if (prevCharge < 1.0f && next >= 1.0f) {
                 CombatHelper.playConfiguredSound(entity, cfg, "STRIKE_CHARGED", 0.9f, 1.0f);
             }
         }
@@ -113,8 +134,8 @@ public class TentaclesModifier extends AbstractCombatModifier {
         } else if (hit.blockPos() != null && CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
             CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.0);
         }
-        data.set(KEY_JAB_TIMER, 1.0f, false);
-        data.set(KEY_JAB_COUNT, data.getInt(KEY_JAB_COUNT) + 1, false);
+        data.set(KEY_JAB_TIMER, 1.0f, true);
+        data.set(KEY_JAB_COUNT, data.getInt(KEY_JAB_COUNT) + 1, true);
         setCooldown(data, 6);
         return true;
     }
@@ -139,9 +160,9 @@ public class TentaclesModifier extends AbstractCombatModifier {
         if (CombatHelper.getBoolean(cfg, "canBreakGlass", true)) {
             CombatHelper.breakGlassInRadius(attacker, hit.hitPos(), 1.5);
         }
-        data.set(KEY_STRIKE_CHARGING, false, false);
-        data.set(KEY_STRIKE_CHARGE, 0.0f, false);
-        data.set(KEY_STRIKE_TIMER, 1.0f, false);
+        data.set(KEY_STRIKE_CHARGING, false, true);
+        data.set(KEY_STRIKE_CHARGE, 0.0f, true);
+        data.set(KEY_STRIKE_TIMER, 1.0f, true);
         setCooldown(data, 15);
         return true;
     }
