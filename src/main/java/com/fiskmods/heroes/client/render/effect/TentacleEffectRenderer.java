@@ -80,6 +80,7 @@ public final class TentacleEffectRenderer {
         if (deploy <= 0.02f) {
             if (entity != null) {
                 ANCHOR_STATES.remove(entity.getId());
+                TentacleSimulation.forget(entity.getId());
             }
             return;
         }
@@ -94,38 +95,13 @@ public final class TentacleEffectRenderer {
         int grabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_grab_index"), Math.max(1, prop.tentacles.size()));
         int strikeIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_strike_index"), Math.max(1, prop.tentacles.size()));
 
-        Vec3 aimTarget = null;
-        Vec3 grabTarget = null;
         float bodyYaw = 0.0f;
         boolean lifting = false; // original TENTACLE_LIFT: anchoring only in that mode
         Vec3 feet = Vec3.ZERO;
         if (entity != null) {
             bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
             feet = entity.getPosition(partialTick);
-            double dx = entity.getX() - entity.xo;
-            double dz = entity.getZ() - entity.zo;
             lifting = data.getBoolean("fiskheroes:tentacle_lift");
-
-            Vec3 eye = entity.getEyePosition(partialTick);
-            Vec3 look = entity.getViewVector(partialTick);
-            Vec3 end = eye.add(look.scale(7.0));
-            net.minecraft.world.phys.HitResult blockHit = entity.pick(7.0, partialTick, false);
-            Vec3 aimWorld = blockHit != null && blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
-                    ? blockHit.getLocation() : end;
-            net.minecraft.world.phys.EntityHitResult entityHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
-                    entity, eye, aimWorld, entity.getBoundingBox().expandTowards(look.scale(7.0)).inflate(1.0),
-                    e -> !e.isSpectator() && e.isPickable() && e != entity, aimWorld.distanceToSqr(eye));
-            if (entityHit != null) {
-                aimWorld = entityHit.getLocation();
-            }
-            aimTarget = TentacleGeometry.worldToModel(aimWorld.subtract(feet), bodyYaw);
-
-            int grabId = data.getRaw("fiskheroes:tentacle_grab_id") == null ? -1 : data.getInt("fiskheroes:tentacle_grab_id");
-            if (grabId > -1 && entity.level().getEntity(grabId) != null) {
-                Entity grabbed = entity.level().getEntity(grabId);
-                grabTarget = TentacleGeometry.worldToModel(
-                        grabbed.getPosition(partialTick).add(0.0, grabbed.getBbHeight() * 0.5, 0.0).subtract(feet), bodyYaw);
-            }
         }
 
         ModelPart anchorPart = EffectRenderUtil.resolveAnchorPart(model, prop.anchor.bone);
@@ -146,65 +122,24 @@ public final class TentacleEffectRenderer {
             Vec3 base = TentacleGeometry.scriptToModel(off[0], off[1], off[2]);
             Vec3 direction = TentacleGeometry.scriptToModel(dir[0], dir[1], dir[2]);
 
-            // Default iconic X-arch idle tip (matches doctor_octopus.js + mechanical_smart_arms.json + docock_idle_front.png)
             double[] idleBlk = IDLE_OFFSETS_BLOCKS[i % IDLE_OFFSETS_BLOCKS.length];
-            double swayX = Math.sin(timeTicks * 0.07 + i * 1.7) * 1.0;
-            double swayY = Math.cos(timeTicks * 0.055 + i * 2.3) * 0.85;
-            double swayZ = Math.sin(timeTicks * 0.045 + i * 0.9) * 0.9;
-            Vec3 restTip = new Vec3(
-                    idleBlk[0] * 16.0 + swayX,
-                    -idleBlk[1] * 16.0 + swayY,
-                    -idleBlk[2] * 16.0 + swayZ
-            );
-
-            // Gently track player pitch on the upper pair so tentacles feel alive with player view
-            if (entity != null && i < 2) {
-                float pitchRad = (float) Math.toRadians(Mth.clamp(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()), -50f, 50f));
-                restTip = restTip.add(0.0, Math.sin(pitchRad) * 6.0, 0.0);
-            }
-
-            Vec3 tip = restTip;
+            Vec3 tip = new Vec3(idleBlk[0] * 16.0, -idleBlk[1] * 16.0, -idleBlk[2] * 16.0); // used without an entity
             Vec3 anchorNormalModel = null;
             float anchorBlend = 0.0f;
-            float reach = 0.0f;
-            Vec3 attackTarget = null;
-            float grabAmount = 0.0f;
-            float strikeAmount = 0.0f;
+            float grabAmount = i == grabIndex ? grab : 0.0f;
+            float strikeAmount = i == strikeIndex ? Math.max(strikeLunge, strikeCharge) : 0.0f;
 
-            if (i == grabIndex && grabTarget != null && grab > 0.01f) {
-                reach = grab;
-                attackTarget = grabTarget;
-                grabAmount = grab;
-            }
-            if (i == strikeIndex && strikeLunge > 0.01f && aimTarget != null) {
-                reach = Math.max(reach, (float) Math.sin(Math.PI * Math.min(1.0, (1.0 - strikeLunge) * 1.4 + 0.15)));
-                attackTarget = aimTarget;
-                strikeAmount = strikeLunge;
-            } else if (i == strikeIndex && strikeCharge > 0.01f) {
-                reach = Math.max(reach, strikeCharge);
-                attackTarget = base.add((i % 2 == 0 ? 18.0 : -18.0), -20.0, 4.0);
-                strikeAmount = strikeCharge;
-            }
-            if (i == jabIndex && jab > 0.01f && aimTarget != null && attackTarget == null) {
-                reach = (float) Math.sin(Math.PI * (1.0 - jab));
-                attackTarget = aimTarget;
-            }
-
-            if (attackTarget != null && reach > 0.01f) {
-                tip = restTip.add(attackTarget.subtract(restTip).scale(reach));
-            } else if (entity != null && states != null && i < states.length) {
-                // Dynamic walking/climbing block anchoring (matches 1.7.10 EntityTentacle.findAnchorPoint)
+            if (entity != null && states != null && i < states.length) {
+                // Block anchoring (original EntityTentacle.findAnchorPoint), only in lift mode
                 AnchorState st = states[i];
                 updateBlockAnchor(entity, st, i, bodyYaw, lifting && deploy > 0.85f);
                 anchorBlend = st.blend;
-                if (st.worldPos != null && st.blend > 0.01f) {
-                    Vec3 anchoredModel = TentacleGeometry.worldToModel(st.worldPos.subtract(feet), bodyYaw);
-                    tip = restTip.add(anchoredModel.subtract(restTip).scale(st.blend));
-                    if (st.worldNormal != null) {
-                        anchorNormalModel = TentacleGeometry.worldToModel(st.worldNormal, bodyYaw)
-                                .subtract(TentacleGeometry.worldToModel(Vec3.ZERO, bodyYaw)).normalize();
-                    }
+                if (st.worldPos != null && st.blend > 0.01f && st.worldNormal != null) {
+                    anchorNormalModel = TentacleGeometry.worldToModel(st.worldNormal, bodyYaw)
+                            .subtract(TentacleGeometry.worldToModel(Vec3.ZERO, bodyYaw)).normalize();
                 }
+                tip = TentacleGeometry.worldToModel(
+                        TentacleSimulation.tip(entity, data, i, partialTick, anchors(states, lifting)).subtract(feet), bodyYaw);
             }
 
             // Compute exact 1.7.10 Bezier control point
@@ -262,66 +197,76 @@ public final class TentacleEffectRenderer {
         if (deploy <= 0.1f) {
             return;
         }
-        float jab = data.getFloat("fiskheroes:tentacle_jab_timer");
-        float strikeCharge = data.getFloat("fiskheroes:tentacle_strike_charge");
-        float strikeLunge = data.getFloat("fiskheroes:tentacle_strike_timer");
-        float grab = data.getFloat("fiskheroes:tentacle_grab_timer");
-        if (jab <= 0.01f && strikeLunge <= 0.01f && strikeCharge <= 0.01f && grab <= 0.01f) {
+        if (entity == null) {
             return;
         }
-
+        // The original renders the tentacle entities in the world, so their claws stay visible at the screen edges
+        float grab = data.getFloat("fiskheroes:tentacle_grab_timer");
+        float strikeCharge = data.getFloat("fiskheroes:tentacle_strike_charge");
+        float strikeLunge = data.getFloat("fiskheroes:tentacle_strike_timer");
+        int grabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_grab_index"), prop.tentacles.size());
+        int strikeIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_strike_index"), prop.tentacles.size());
         double segLen = prop.segmentLength > 0.0 ? prop.segmentLength : 1.8;
-        int jabIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_jab_index"), Math.max(1, prop.tentacles.size()));
-        int maxSegments = Math.max(6, Math.min(12, prop.segments));
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        Vec3 feet = entity.getPosition(partialTick);
+        net.minecraft.client.Camera camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        boolean lifting = data.getBoolean("fiskheroes:tentacle_lift");
+        AnchorState[] states = ANCHOR_STATES.get(entity.getId());
 
-        if (jab > 0.01f) {
-            float reach = (float) Math.sin(Math.PI * (1.0 - jab));
-            double side = (jabIndex % 2 == 0) ? 1.0 : -1.0;
-            renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(jabIndex, 0.0f, 0.0f), prop, side, reach, maxSegments, segLen);
-        }
-        if (strikeLunge > 0.01f || strikeCharge > 0.01f) {
-            float reach = strikeLunge > 0.01f
-                    ? (float) Math.sin(Math.PI * Math.min(1.0, (1.0 - strikeLunge) * 1.4 + 0.15))
-                    : strikeCharge * 0.45f;
-            float strikeAnim = Math.max(strikeLunge, strikeCharge);
-            int strikeIndex = Math.floorMod(data.getInt("fiskheroes:tentacle_strike_index"), Math.max(1, prop.tentacles.size()));
-            renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(strikeIndex, 0.0f, strikeAnim), prop, strikeIndex % 2 == 0 ? 1.0 : -1.0, reach, maxSegments, segLen);
-        }
-        if (grab > 0.01f && data.getRaw("fiskheroes:tentacle_grab_id") != null && data.getInt("fiskheroes:tentacle_grab_id") > -1) {
-            renderFpTentacleLunge(poseStack, buffers, packedLight, heroRenderer,
-                    entityProxy.withTentacle(Math.floorMod(data.getInt("fiskheroes:tentacle_grab_index"), Math.max(1, prop.tentacles.size())), grab, 0.0f), prop, -1.0, grab * 0.85f, maxSegments, segLen);
+        for (int i = 0; i < prop.tentacles.size(); i++) {
+            Map<String, Object> cfg = prop.tentacles.get(i);
+            double[] off = EffectRenderUtil.toDoubleTriple(cfg.get("offset"), 0.0);
+            double[] dir = EffectRenderUtil.toDoubleTriple(cfg.get("direction"), 0.0);
+            Vec3 base = TentacleGeometry.scriptToModel(off[0], off[1], off[2]);
+            Vec3 direction = TentacleGeometry.scriptToModel(dir[0], dir[1], dir[2]);
+            Vec3 tip = TentacleGeometry.worldToModel(
+                    TentacleSimulation.tip(entity, data, i, partialTick, states == null ? null : anchors(states, lifting)).subtract(feet), bodyYaw);
+            Vec3 control = TentacleGeometry.computeControlPoint(base, direction, tip);
+            List<Vec3> curvePts = TentacleGeometry.sampleBezier(base, control, tip, Math.max(1, prop.segments));
+            if (curvePts.size() < 2) continue;
+
+            List<Vec3> view = new java.util.ArrayList<>(curvePts.size());
+            for (Vec3 p : curvePts) {
+                view.add(modelToView(p, bodyYaw, feet, camera));
+            }
+            RenderEntityProxy tentacleProxy = entityProxy.withTentacle(i, i == grabIndex ? grab : 0.0f,
+                    i == strikeIndex ? Math.max(strikeLunge, strikeCharge) : 0.0f);
+            poseStack.pushPose();
+            poseStack.scale(1.0f, -1.0f, 1.0f); // the points are in model convention (Y down)
+            stampTentacleSegments(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.segmentModel, view, segLen);
+            Vec3 head = view.get(view.size() - 1);
+            drawTentacleModel(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.headModel, head,
+                    head.subtract(modelToView(control, bodyYaw, feet, camera)));
+            poseStack.popPose();
         }
     }
 
-    private static void renderFpTentacleLunge(
-            PoseStack poseStack,
-            MultiBufferSource buffers,
-            int packedLight,
-            HeroRenderer heroRenderer,
-            RenderEntityProxy tentacleProxy,
-            RenderScriptObjects.RenderProperty prop,
-            double side,
-            float reach,
-            int maxSegments,
-            double segLen
-    ) {
-        // View space in RenderHandEvent: +X right, +Y up, -Z forward (convert to model pixels: Y down)
-        Vec3 base = new Vec3(side * 12.0, 9.0, 2.0);
-        Vec3 tip = new Vec3(side * (9.5 - 8.0 * reach), 5.5 - 5.5 * reach, -8.0 - 28.0 * reach);
-        Vec3 control = new Vec3(side * 16.0, 1.0, -4.0 - 8.0 * reach);
-        List<Vec3> curvePts = TentacleGeometry.sampleBezier(base, control, tip, maxSegments);
-        if (curvePts.size() < 2) return;
+    /** Entity model pixels to camera space pixels (Y down, -Z forward). */
+    private static Vec3 modelToView(Vec3 model, float bodyYawDeg, Vec3 feet, net.minecraft.client.Camera camera) {
+        double theta = Math.toRadians(180.0 - bodyYawDeg);
+        double cos = Math.cos(theta);
+        double sin = Math.sin(theta);
+        double lx = -model.x / 16.0;
+        double lz = model.z / 16.0;
+        Vec3 d = new Vec3(feet.x + lx * cos + lz * sin, feet.y + (24.0 - model.y) / 16.0, feet.z - lx * sin + lz * cos)
+                .subtract(camera.getPosition());
+        org.joml.Vector3f forward = camera.getLookVector();
+        org.joml.Vector3f up = camera.getUpVector();
+        org.joml.Vector3f left = camera.getLeftVector();
+        double x = -(d.x * left.x() + d.y * left.y() + d.z * left.z());
+        double y = d.x * up.x() + d.y * up.y() + d.z * up.z();
+        double z = -(d.x * forward.x() + d.y * forward.y() + d.z * forward.z());
+        return new Vec3(x * 16.0, -y * 16.0, z * 16.0);
+    }
 
-        poseStack.pushPose();
-        // Flip Y so model pixels (Y down) align with view space (Y up)
-        poseStack.scale(1.0f, -1.0f, 1.0f);
-        stampTentacleSegments(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.segmentModel, curvePts, segLen);
-        Vec3 headPos = curvePts.get(curvePts.size() - 1);
-        Vec3 headDir = headPos.subtract(curvePts.get(curvePts.size() - 2));
-        drawTentacleModel(poseStack, buffers, packedLight, heroRenderer, tentacleProxy, prop.headModel, headPos, headDir);
-        poseStack.popPose();
+    @Nullable
+    private static Vec3[] anchors(AnchorState[] states, boolean lifting) {
+        if (!lifting) return null;
+        Vec3[] out = new Vec3[states.length];
+        for (int i = 0; i < states.length; i++) {
+            out[i] = states[i].worldPos;
+        }
+        return out;
     }
 
     private static void updateBlockAnchor(LivingEntity entity, AnchorState st, int index, float bodyYawDeg, boolean shouldAnchor) {

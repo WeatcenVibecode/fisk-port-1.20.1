@@ -748,7 +748,7 @@ public final class ClientAutotestHarness {
             final int key = slot;
             String name = key == 1 ? "jab" : key == 2 ? "grab" : "strike";
             list.add(new Scenario("vis_docock_" + name + "_side.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON,
-                    0.0f, 0.0f, key == 2 ? 16 : key == 1 ? 4 : 5, // jab / strike timers are over within a few ticks
+                    0.0f, 0.0f, key == 2 ? 16 : 7, // long enough for the data to reach the client, short enough to catch the lunge
                     (sp, data) -> {
                         tentacles.accept(sp, data);
                         spawnTentacleTarget(sp);
