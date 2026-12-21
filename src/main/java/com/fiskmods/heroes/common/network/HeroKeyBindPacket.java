@@ -25,7 +25,8 @@ public class HeroKeyBindPacket {
         MASK_TOGGLE,
         SPEED_DELTA,
         EQUIP_ITEM,
-        AIM_FIRE
+        AIM_FIRE,
+        SHIELD_BLOCK
     }
 
     private final ActionType action;
@@ -86,6 +87,12 @@ public class HeroKeyBindPacket {
                                 IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
                                 mod.onKeyBind(player, hero, entry, data, "AIM_FIRE", true);
                             }
+                        }
+                    }
+                    case SHIELD_BLOCK -> {
+                        boolean blocking = pkt.pressed && data.getBoolean("fiskheroes:shield");
+                        if (data.getBoolean("fiskheroes:shield_blocking") != blocking) {
+                            data.set("fiskheroes:shield_blocking", blocking, true);
                         }
                     }
                     case EQUIP_ITEM -> {

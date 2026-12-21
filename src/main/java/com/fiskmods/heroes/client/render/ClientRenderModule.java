@@ -219,22 +219,23 @@ public final class ClientRenderModule {
             sleeve.visible = true;
 
             poseStack.pushPose();
-            // Tilt the first-person arm forward/inward while firing or charging beam attacks (matching 1.7.10 dual_aiming)
+            // Tilt/extend the first-person arm forward smoothly while aiming/firing beams or Crab Cannon,
+            // keeping the shoulder end tucked off-screen (matching 1.7.10 dual_aiming / aiming_fpcorr).
             boolean beamAim = data.getBoolean("fiskheroes:energy_projection")
                     || data.getBoolean("fiskheroes:beam_shooting")
                     || (data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f);
-            if (beamAim && isRight) {
-                poseStack.translate(-0.22f, 0.08f, -0.10f);
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-24.0f));
-                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-18.0f));
-                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-20.0f));
+            boolean cannonAim = data.getBoolean("fiskheroes:aiming");
+            if ((beamAim || cannonAim) && isRight) {
+                poseStack.translate(-0.08f, -0.04f, -0.10f);
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-10.0f));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f));
+                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-6.0f));
             }
-            // Always draw the player's vanilla skin arm underneath first so transparent/untransformed
-            // suit textures (e.g. MK50/MK85 arc reactor when nanite_timer == 0) never leave an empty void.
+            // Draw only the player's base skin arm (NOT the outer sleeve layer) underneath so
+            // transparent/untransformed suit textures never leave an empty void and the outer skin layer stays hidden.
             ResourceLocation skinTex = player.getSkinTextureLocation();
             VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
             arm.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-            sleeve.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
 
             poseStack.pushPose();
             // Scale armor sleeve slightly above bare arm so textures never z-fight

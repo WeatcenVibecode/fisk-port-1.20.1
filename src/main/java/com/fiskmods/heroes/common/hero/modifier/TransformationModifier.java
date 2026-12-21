@@ -73,6 +73,7 @@ public class TransformationModifier implements IHeroModifier {
             }
         }
         boolean next = !data.getBoolean(toggleData);
+        com.fiskmods.heroes.FiskHeroesMod.LOGGER.info("[FiskHeroes] Transformation toggle: {} -> {} (key={})", toggleData, next, keyBindId);
         data.set(toggleData, next, true);
         CombatHelper.playConfiguredSound(player, entry.getConfig(), next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
     }

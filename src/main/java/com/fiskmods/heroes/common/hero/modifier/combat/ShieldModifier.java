@@ -59,7 +59,7 @@ public class ShieldModifier extends AbstractCombatModifier {
         }
 
         boolean deployed = data.getBoolean(KEY_SHIELD) && cd == 0;
-        boolean blocking = deployed && (data.getBoolean(KEY_BLOCKING) || !CombatHelper.getBoolean(cfg, "isToggle", true));
+        boolean blocking = deployed && data.getBoolean(KEY_BLOCKING);
         data.incrementData(KEY_SHIELD_TIMER, 4, 4, deployed);
         data.incrementData(KEY_BLOCKING_TIMER, 3, 3, blocking);
     }
@@ -145,7 +145,9 @@ public class ShieldModifier extends AbstractCombatModifier {
             if (!pressed) return;
             boolean next = !data.getBoolean(KEY_SHIELD);
             data.set(KEY_SHIELD, next, true);
-            data.set(KEY_BLOCKING, next, true);
+            if (!next) {
+                data.set(KEY_BLOCKING, false, true);
+            }
             CombatHelper.playConfiguredSound(player, cfg, next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
         } else {
             boolean prev = data.getBoolean(KEY_SHIELD);

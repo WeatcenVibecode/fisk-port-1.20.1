@@ -18,6 +18,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class ClientEventHandler {
     private static final boolean[] LAST_ABILITY_STATE = new boolean[5];
     private static boolean lastAimState;
+    private static boolean lastAttackState;
+    private static boolean lastShieldBlockState;
 
     private ClientEventHandler() {}
 
@@ -39,9 +41,19 @@ public final class ClientEventHandler {
 
         HeroDataProvider.get(mc.player).ifPresent(data -> {
             ControlledFlightClient.tick(mc, mc.player, data);
-            // Hold-to-aim + Left-Click-to-fire for non-charging hold attacks (e.g. repulsor_blast)
-            if (data.getBoolean("fiskheroes:aiming") && mc.options.keyAttack.consumeClick()) {
+            // Hold-to-aim + Left-Click-to-fire for non-charging hold attacks (repulsor_blast, energy_bolt/crab cannon)
+            // Use raw isDown() edge detection because vanilla handleKeybinds() consumes keyAttack clicks earlier in the tick.
+            boolean atkDown = mc.options.keyAttack.isDown();
+            if (atkDown && !lastAttackState && data.getBoolean("fiskheroes:aiming")) {
                 ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.AIM_FIRE, 0, true));
+            }
+            lastAttackState = atkDown;
+
+            // Right-click hold enters shield block stance when shield is deployed
+            boolean blockDown = data.getBoolean("fiskheroes:shield") && mc.options.keyUse.isDown();
+            if (blockDown != lastShieldBlockState) {
+                lastShieldBlockState = blockDown;
+                ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SHIELD_BLOCK, 0, blockDown));
             }
         });
 

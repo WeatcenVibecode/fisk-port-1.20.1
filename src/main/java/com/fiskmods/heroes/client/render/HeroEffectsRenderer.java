@@ -388,7 +388,7 @@ public final class HeroEffectsRenderer {
                 // and bottom below camera — converging symmetrically onto the crosshair (0, 0, -effectiveLength).
                 boolean multiBeam = prop.constellation.beams.size() > 1;
                 float fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
-                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.25f - 0.12f;
+                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.15f - 0.22f;
                 float fz = (float) Math.min(-0.45, off[2] / 16.0);
                 Vec3 from = new Vec3(fx, fy, fz);
                 Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);
@@ -1286,7 +1286,7 @@ public final class HeroEffectsRenderer {
         float r = ((rgb >> 16) & 0xFF) / 255f;
         float g = ((rgb >> 8) & 0xFF) / 255f;
         float b = (rgb & 0xFF) / 255f;
-        float lineAlpha = Math.min(alpha, 0.72f);
+        float lineAlpha = Math.min(alpha, 0.92f);
         float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
         float maxScale = Math.max(0.5f, (float) Math.max(Math.abs(call.scaleX()), Math.abs(call.scaleY())));
         float thick = 0.012f / maxScale;
@@ -1416,8 +1416,14 @@ public final class HeroEffectsRenderer {
             model.renderToBuffer(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
-            model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            if (lightsTex.getPath().contains("mysterio_mask")) {
+                // Keep Mysterio's fishbowl mask translucent (never additive white blowout) during open/close animation
+                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(lightsTex));
+                model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha * 0.85f);
+            } else {
+                VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            }
         }
         poseStack.popPose();
     }
