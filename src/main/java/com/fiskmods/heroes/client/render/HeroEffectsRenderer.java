@@ -1059,8 +1059,12 @@ public final class HeroEffectsRenderer {
             drawCurvedShieldGrid(vc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, packedLight, 0.0f, true);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
-            drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f, false);
+            // Pure emissive shields (e.g. MK50 cannon_inner, MK85 energy shield) use fullbright translucent
+            // so cyan/gold hues don't clip to flat white against the bright sky like additive blending does.
+            VertexConsumer lvc = (baseTex == null)
+                    ? buffers.getBuffer(RenderType.entityTranslucent(lightsTex))
+                    : AdditiveVertexConsumer.of(buffers, lightsTex);
+            drawCurvedShieldGrid(lvc, mat, rows, cols, texW, texH, rowY, rowZ, colX, colZ, alpha, 0xF000F0, 0.001f, baseTex == null);
         }
         poseStack.popPose();
     }
@@ -1081,6 +1085,8 @@ public final class HeroEffectsRenderer {
             float zBias,
             boolean doubleSided
     ) {
+        // Give curved shields a slight physical thickness (matching 1.7.10 ModelRetractableShield 3D boxes)
+        float halfT = doubleSided ? 0.014f : 0.0f;
         for (int r = 0; r < rows; r++) {
             float v0 = (r * 2.0f) / texH;
             float v1 = ((r + 1) * 2.0f) / texH;
@@ -1097,9 +1103,9 @@ public final class HeroEffectsRenderer {
                 float z11 = rowZ[r + 1] + colZ[c + 1] + zBias;
                 float z01 = rowZ[r] + colZ[c + 1] + zBias;
 
-                drawTexturedQuad(vc, mat, x0, y0, z00, x0, y1, z10, x1, y1, z11, x1, y0, z01, u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
+                drawTexturedQuad(vc, mat, x0, y0, z00 + halfT, x0, y1, z10 + halfT, x1, y1, z11 + halfT, x1, y0, z01 + halfT, u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
                 if (doubleSided) {
-                    drawTexturedQuad(vc, mat, x1, y0, z01, x1, y1, z11, x0, y1, z10, x0, y0, z00, u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
+                    drawTexturedQuad(vc, mat, x1, y0, z01 - halfT, x1, y1, z11 - halfT, x0, y1, z10 - halfT, x0, y0, z00 - halfT, u1, v0, u0, v1, 1f, 1f, 1f, alpha, light);
                 }
             }
         }
