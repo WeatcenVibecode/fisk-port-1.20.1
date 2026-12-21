@@ -108,7 +108,8 @@ public final class BeamTrailRenderer {
 
         // Core: white-hot (mixed slightly with the tint so it never washes out to pure white);
         // coreless beams (e.g. Mysterio) draw a solid tinted body instead of relying on bloom only.
-        VertexConsumer coreVc = buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE_TEX));
+        // Uses depth-write OFF so water and player armor behind the beam are never occluded/mis-sorted.
+        VertexConsumer coreVc = buffers.getBuffer(FiskRenderTypes.beamCore(WHITE_TEX));
         if (hasCore) {
             drawBeamBox(coreVc, mat, hw, hh, length, mixRgb(coreRgb, tintRgb, CORE_TINT_MIX), alpha);
         } else {

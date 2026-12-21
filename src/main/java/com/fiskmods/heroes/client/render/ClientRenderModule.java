@@ -218,6 +218,13 @@ public final class ClientRenderModule {
             sleeve.zRot = 0.0f;
             sleeve.visible = true;
 
+            // Always draw the player's vanilla skin arm underneath first so transparent/untransformed
+            // suit textures (e.g. MK50/MK85 arc reactor when nanite_timer == 0) never leave an empty void.
+            ResourceLocation skinTex = player.getSkinTextureLocation();
+            VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
+            arm.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            sleeve.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+
             poseStack.pushPose();
             // Scale armor sleeve slightly above bare arm so textures never z-fight
             poseStack.scale(1.015f, 1.015f, 1.015f);

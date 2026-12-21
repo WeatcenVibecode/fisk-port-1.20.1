@@ -60,6 +60,11 @@ public class TransformationModifier implements IHeroModifier {
         String boundKey = entry.getConfig().has("key") ? entry.getConfig().get("key").getAsString() : "TRANSFORM";
         if (!keyBindId.equals(boundKey)) return;
 
+        if (data.getBoolean("fiskheroes:mask_open")
+                || data.getFloat("fiskheroes:mask_open_timer") > 0.0f
+                || data.getFloat("fiskheroes:mask_open_timer2") > 0.0f) {
+            return;
+        }
         String toggleData = "fiskheroes:dyn/nanites";
         if (entry.getConfig().has("transformation") && entry.getConfig().get("transformation").isJsonObject()) {
             JsonObject t = entry.getConfig().getAsJsonObject("transformation");

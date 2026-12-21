@@ -47,8 +47,19 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
     ) {
         poseStack.pushPose();
         float scale = entity.getRenderScale();
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.rotLerp(partialTick, entity.xRotO, entity.getXRot())));
+        float yaw;
+        float pitch;
+        net.minecraft.world.phys.Vec3 vel = entity.getDeltaMovement();
+        if (vel.lengthSqr() > 1.0e-6) {
+            double horiz = Math.sqrt(vel.x * vel.x + vel.z * vel.z);
+            yaw = (float) Math.toDegrees(Math.atan2(-vel.z, vel.x));
+            pitch = (float) Math.toDegrees(Math.atan2(vel.y, horiz));
+        } else {
+            yaw = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f;
+            pitch = Mth.rotLerp(partialTick, entity.xRotO, entity.getXRot());
+        }
+        poseStack.mulPose(Axis.YP.rotationDegrees(yaw));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(pitch));
 
         EnergyProjectileEntity.Kind kind = entity.getKind();
         if (kind == EnergyProjectileEntity.Kind.REPULSOR

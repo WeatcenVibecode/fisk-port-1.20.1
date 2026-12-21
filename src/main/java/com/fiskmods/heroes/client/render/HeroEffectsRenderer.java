@@ -60,9 +60,9 @@ public final class HeroEffectsRenderer {
             if (isFirstPersonArm && isThirdPersonOnlyEffect(call)) {
                 continue;
             }
-            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false);
+            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false, isFirstPersonArm);
             if (call.mirror() && !isFirstPersonArm) {
-                renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true);
+                renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true, false);
             }
         }
     }
@@ -90,7 +90,13 @@ public final class HeroEffectsRenderer {
         boolean energyProj = data.getBoolean("fiskheroes:energy_projection");
         boolean chargedBeam = data.getBoolean("fiskheroes:beam_shooting");
         boolean heatVision = data.getBoolean("fiskheroes:heat_vision");
-        if (!energyProj && !chargedBeam && !heatVision) {
+        boolean charging = !chargedBeam && data.getBoolean("fiskheroes:beam_charging");
+        float charge = charging ? (float) entityProxy.getInterpolatedData("fiskheroes:beam_charge") : 0.0f;
+        if (charging && charge <= 0.01f) {
+            charge = data.getFloat("fiskheroes:beam_charge");
+        }
+        boolean showRing = charging && charge > 0.01f;
+        if (!energyProj && !chargedBeam && !heatVision && !showRing) {
             return;
         }
 
@@ -103,12 +109,9 @@ public final class HeroEffectsRenderer {
         if (heatVision) {
             renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f, false);
         }
-        // Render translucent charging ring while charged_beam is charging (0 < charge < 1)
-        if (!chargedBeam && entityProxy.getData("fiskheroes:beam_charging") instanceof Boolean bc && bc) {
-            float charge = (float) entityProxy.getInterpolatedData("fiskheroes:beam_charge");
-            if (charge > 0.01f) {
-                renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge);
-            }
+        // Render translucent radial charge ring while charged_beam is charging (both 1st and 3rd person)
+        if (showRing) {
+            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge);
         }
     }
 
@@ -337,7 +340,7 @@ public final class HeroEffectsRenderer {
 
         for (Map<String, Object> entry : prop.constellation.beams) {
             String anchor = entry.get("anchor") instanceof String s ? s : defaultAnchor;
-            if (isFirstPersonArm && !"rightArm".equals(anchor) && !"leftArm".equals(anchor) && !entry.containsKey("firstPerson")) {
+            if (isFirstPersonArm && "head".equals(anchor) && !entry.containsKey("firstPerson")) {
                 continue;
             }
             double[] off = toDoubleTriple(entry.get(isFirstPersonArm && entry.containsKey("firstPerson") ? "firstPerson" : "offset"), 0.0);
@@ -401,30 +404,39 @@ public final class HeroEffectsRenderer {
             boolean isFirstPersonArm,
             float charge
     ) {
-        if (isFirstPersonArm || prop == null) {
+        if (prop == null) {
             return;
         }
         int rgb = prop.color.rgb;
         int r = (rgb >> 16) & 0xFF;
         int g = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
-        int a = Math.max(40, Math.min(180, Math.round(140f * Math.min(1f, charge * 1.4f))));
+        int a = Math.max(60, Math.min(200, Math.round(160f * Math.min(1f, charge * 1.4f))));
 
         poseStack.pushPose();
-        if (model != null) {
-            ModelPart part = resolveAnchorPart(model, prop.anchor.bone);
-            if (part != null) {
-                part.translateAndRotate(poseStack);
+        float innerR;
+        float outerR;
+        if (isFirstPersonArm) {
+            // Diegetic crosshair ring in front of the camera
+            poseStack.translate(0.0f, 0.0f, -1.6f);
+            innerR = 0.095f;
+            outerR = 0.145f;
+        } else {
+            if (model != null) {
+                ModelPart part = resolveAnchorPart(model, prop.anchor.bone);
+                if (part != null) {
+                    part.translateAndRotate(poseStack);
+                }
             }
+            // Center slightly in front of body/head emitter
+            poseStack.translate(0.0f, 0.18f, -0.35f);
+            innerR = 0.28f;
+            outerR = 0.44f;
         }
-        // Center slightly in front of body/head emitter
-        poseStack.translate(0.0f, 0.18f, 0.22f);
-        com.mojang.blaze3d.vertex.VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(new ResourceLocation("minecraft", "textures/misc/white.png")));
+        VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamCore(WHITE_TEX));
         org.joml.Matrix4f mat = poseStack.last().pose();
         int segments = 32;
         int active = Math.max(1, Math.round(segments * Math.max(0f, Math.min(1f, charge))));
-        float innerR = 0.28f;
-        float outerR = 0.44f;
         for (int i = 0; i < active; i++) {
             double a0 = -Math.PI * 0.5 + (2.0 * Math.PI * i) / segments;
             double a1 = -Math.PI * 0.5 + (2.0 * Math.PI * (i + 1)) / segments;
@@ -450,7 +462,8 @@ public final class HeroEffectsRenderer {
             String renderLayer,
             RenderScriptObjects.EffectDrawCall call,
             float timeTicks,
-            boolean mirroredPass
+            boolean mirroredPass,
+            boolean isFirstPersonArm
     ) {
         if ("fiskheroes:opening_mask".equals(call.type())) {
             if (call.opacity() <= 0.005 || model == null || mirroredPass) {
@@ -514,16 +527,26 @@ public final class HeroEffectsRenderer {
 
         float xSign = mirroredPass ? 1.0f : -1.0f;
         float rotSign = mirroredPass ? -1.0f : 1.0f;
-        poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
-        // 1.7.10 AbstractHeroEffectPositioned applies RotationOrder.ZYX
-        if (call.rotZ() != 0) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * rotSign));
-        }
-        if (call.rotY() != 0) {
-            poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * rotSign));
-        }
-        if (call.rotX() != 0) {
-            poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
+        boolean curvedFirstPersonShield = isFirstPersonArm && "fiskheroes:shield".equals(call.type())
+                && (Math.abs(call.curveX()) > 0.01 || Math.abs(call.curveY()) > 0.01);
+        if (curvedFirstPersonShield) {
+            // Keep curved shields (MK50/MK85) oriented upright in front of the forearm in first-person
+            // while leaving flat blades (curve == 0) untouched.
+            poseStack.translate(call.offsetX() * xSign / 16.0f * 0.65f, 0.35f, -0.08f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(15.0f * rotSign));
+        } else {
+            poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
+            // 1.7.10 AbstractHeroEffectPositioned applies RotationOrder.ZYX
+            if (call.rotZ() != 0) {
+                poseStack.mulPose(Axis.ZP.rotationDegrees((float) call.rotZ() * rotSign));
+            }
+            if (call.rotY() != 0) {
+                poseStack.mulPose(Axis.YP.rotationDegrees((float) call.rotY() * rotSign));
+            }
+            if (call.rotX() != 0) {
+                poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
+            }
         }
         float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX()) * (mirroredPass ? -1.0f : 1.0f);
         float sy = (float) (call.scaleY() == 0.0 ? 1.0 : call.scaleY());

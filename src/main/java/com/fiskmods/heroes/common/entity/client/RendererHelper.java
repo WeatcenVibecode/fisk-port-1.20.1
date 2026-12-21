@@ -44,7 +44,7 @@ final class RendererHelper {
             int alpha,
             boolean additive
     ) {
-        RenderType rt = additive ? RenderType.eyes(WHITE_TEXTURE) : RenderType.entityTranslucentEmissive(WHITE_TEXTURE);
+        RenderType rt = additive ? RenderType.eyes(WHITE_TEXTURE) : com.fiskmods.heroes.client.render.FiskRenderTypes.beamCore(WHITE_TEXTURE);
         drawBoxWithType(poseStack, buffer, rt, halfX, halfY, halfZ, rgb, alpha, LightTexture.FULL_BRIGHT);
     }
 

@@ -48,7 +48,7 @@ public class ChargedBeamModifier extends AbstractBeamModifier {
                     CombatHelper.playConfiguredSound(entity, cfg, "SHOOT", 1.0f, 1.0f);
                 }
             } else {
-                fireBeamTick(entity, entry, data, null, true);
+                fireBeamTick(entity, entry, data, ParticleTypes.LAVA, true);
                 int remaining = data.getInt(KEY_SHOOT_TICKS) - 1;
                 if (remaining <= 0) {
                     stopShooting(entity, cfg, data, cooldownTime);

@@ -46,7 +46,7 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
         // The 3D beam itself is drawn client-side (BeamTrailRenderer). Spraying up to 24 particles per tick along
         // the whole beam piled up into an opaque white cloud around the camera (Iteration 3 visual bug 1), so only
         // a small impact puff is spawned at the hit point now.
-        if (particle != null) {
+        if (particle != null && (hit.entity() != null || hit.blockPos() != null)) {
             CombatHelper.spawnImpactParticles(entity.level(), particle, hit.hitPos(), IMPACT_PARTICLES_PER_TICK);
         }
 
