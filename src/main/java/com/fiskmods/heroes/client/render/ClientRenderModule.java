@@ -89,6 +89,10 @@ public final class ClientRenderModule {
         boolean maskOpen = data != null && data.getBoolean("fiskheroes:mask_open");
         if (!maskOpen) {
             model.hat.visible = false;
+            if (hero.getId().getPath().contains("mysterio")) {
+                // Hide player head inside Mysterio's closed fishbowl dome so face pixels never show through
+                model.head.visible = false;
+            }
         }
         model.jacket.visible = false;
         model.leftSleeve.visible = false;

@@ -143,15 +143,10 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                 }
                 if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || resourceManager.getResource(lightsTex).isPresent())) {
                     if (slot == EquipmentSlot.HEAD && lightsTex.getPath().contains("mysterio_mask")) {
-                        // Mysterio's fishbowl mask is translucent pearlescent glass, NOT additive glow
+                        // Mysterio's fishbowl helmet glows bright pearlescent white/cyan at fullbright 0xF000F0
+                        // (opaque full alpha so the player's dark head never shows through the glass).
                         VertexConsumer gvc = buffers.getBuffer(RenderType.entityTranslucent(lightsTex));
-                        slotModel.renderToBuffer(poseStack, gvc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity * 0.85f);
-                        // Also render Mysterio's green suit lights on the helmet layer so they stay lit while masked
-                        ResourceLocation suitLights = new ResourceLocation(slotHero.getId().getNamespace(), "textures/heroes/mysterio_lights_layer1.png");
-                        if (resourceManager.getResource(suitLights).isPresent()) {
-                            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, suitLights);
-                            slotModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
-                        }
+                        slotModel.renderToBuffer(poseStack, gvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
                     } else {
                         VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
                         slotModel.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);

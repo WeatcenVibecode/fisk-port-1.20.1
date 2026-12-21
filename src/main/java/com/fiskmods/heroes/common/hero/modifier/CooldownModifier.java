@@ -27,21 +27,23 @@ public class CooldownModifier implements IHeroModifier {
         float recovery = cd.has("recovery") ? cd.get("recovery").getAsFloat() : 1.0f;
 
         boolean active = toggleData != null && data.getBoolean(toggleData);
-        float current = data.getFloat(cooldownData);
+        double current = data.getDouble(cooldownData);
         if (active) {
-            float next = Math.min(1.0f, current + (1.0f / duration));
+            double next = Math.min(1.0, current + (1.0 / duration));
             if (next != current) {
-                data.set(cooldownData, next, false);
+                boolean notify = Math.floor(next * 100.0) != Math.floor(current * 100.0) || next >= 1.0;
+                data.set(cooldownData, (float) next, notify);
             }
-            if (next >= 1.0f && toggleData != null) {
+            if (next >= 1.0 && toggleData != null) {
                 com.fiskmods.heroes.FiskHeroesMod.LOGGER.info("[FiskHeroes] Cooldown timeout: {} reached 1.0 (duration={}, prev={}), turning off {}",
                         cooldownData, duration, current, toggleData);
                 data.set(toggleData, false, true);
             }
-        } else if (current > 0.0f) {
-            float next = Math.max(0.0f, current - (recovery / duration));
+        } else if (current > 0.0) {
+            double next = Math.max(0.0, current - (recovery / (double) duration));
             if (next != current) {
-                data.set(cooldownData, next, false);
+                boolean notify = Math.floor(next * 100.0) != Math.floor(current * 100.0) || next <= 0.0;
+                data.set(cooldownData, (float) next, notify);
             }
         }
     }

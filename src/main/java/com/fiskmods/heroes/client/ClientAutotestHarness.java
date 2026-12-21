@@ -782,6 +782,40 @@ public final class ClientAutotestHarness {
                 CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 18,
                 (sp, data) -> data.set("fiskheroes:spell_menu", true, true)));
 
+        list.add(new Scenario("autotest_11_mysterio_mask_front.png", "fiskheroes:mysterio",
+                CameraType.THIRD_PERSON_FRONT, 0.0f, 0.0f, 18, null));
+
+        list.add(new Scenario("autotest_12_mysterio_beam_fp.png", "fiskheroes:mysterio",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:aiming", true, true);
+                    data.set("fiskheroes:aiming_timer", 1.0f, true);
+                    data.set("fiskheroes:aimed_timer", 1.0f, true);
+                    data.set("fiskheroes:energy_projection", true, true);
+                    data.set("fiskheroes:energy_projection_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_13_mk50_cannon_fp.png", "fiskheroes:iron_man_mk50",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:aiming", true, true);
+                    data.set("fiskheroes:aiming_timer", 1.0f, true);
+                    data.set("fiskheroes:aimed_timer", 1.0f, true);
+                }));
+
+        list.add(new Scenario("autotest_14_mk85_beams_fp.png", "fiskheroes:iron_man_mk85",
+                CameraType.FIRST_PERSON, 0.0f, 0.0f, 20,
+                (sp, data) -> {
+                    data.set("fiskheroes:dyn/nanites", true, true);
+                    data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    data.set("fiskheroes:beam_charging", true, true);
+                    data.set("fiskheroes:beam_shooting", true, true);
+                    data.set("fiskheroes:beam_shoot_ticks", 40, true);
+                    data.set("fiskheroes:beam_charge", 1.0f, true);
+                }));
+
         return list;
     }
 

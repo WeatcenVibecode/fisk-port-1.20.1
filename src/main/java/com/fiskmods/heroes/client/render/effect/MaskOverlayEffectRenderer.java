@@ -132,9 +132,9 @@ public final class MaskOverlayEffectRenderer {
         }
         if (lightsTex != null) {
             if (lightsTex.getPath().contains("mysterio_mask")) {
-                // Keep Mysterio's fishbowl mask translucent (never additive white blowout) during open/close animation
+                // Keep Mysterio's fishbowl mask bright pearlescent fullbright glow during open/close animation
                 VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(lightsTex));
-                model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha * 0.85f);
+                model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
             } else {
                 VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
                 model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);

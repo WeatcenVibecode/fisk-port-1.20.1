@@ -52,8 +52,8 @@ public final class ShieldEffectRenderer {
         float curveYDeg = (float) call.curveY() / Math.max(1, segments);
 
         poseStack.pushPose();
-        // Match 1.7.10 ModelRetractableShield facing (+X in world = local +Z before YP 90)
-        poseStack.mulPose(Axis.YP.rotationDegrees(90.0f));
+        // Exact 1.7.10 ModelRetractableShield orientation: NO extra YP(90) rotation!
+        // The spine sits in the Y-Z plane with front faces pointing along +X.
 
         if (baseTex != null) {
             VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));

@@ -133,9 +133,13 @@ public final class BeamEffectRenderer {
                 // First-person: preserve signed Y so top emitters stay above camera, mid near eye level,
                 // and bottom below camera — converging symmetrically onto the crosshair (0, 0, -effectiveLength).
                 boolean multiBeam = prop.constellation.beams.size() > 1;
-                float fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
-                // Lower single-hand beams (e.g. Mysterio) down to actual first-person hand height instead of eye level
-                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.36f;
+                boolean hasFpOverride = entry.containsKey("firstPerson");
+                float fx = (float) (-off[0] / 16.0) * (multiBeam && !hasFpOverride ? 1.15f : 1.0f);
+                // In 1.7.10 firstPerson coordinates, positive Y points DOWN from the camera (so hands are at -off[1]/16).
+                // Without a firstPerson override (e.g. MK85's 6 backpack beams), preserve signed vertical fan around the camera.
+                float fy = hasFpOverride
+                        ? (float) (-off[1] / 16.0) * 1.45f - 0.10f
+                        : (multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.12f - 0.36f);
                 float fz = (float) Math.min(-0.45, off[2] / 16.0);
                 Vec3 from = new Vec3(fx, fy, fz);
                 Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);

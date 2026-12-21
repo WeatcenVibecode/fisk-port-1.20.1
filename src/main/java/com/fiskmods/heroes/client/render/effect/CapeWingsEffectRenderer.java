@@ -47,11 +47,11 @@ public final class CapeWingsEffectRenderer {
         smoothedMotion += (rawMotion - smoothedMotion) * 0.10f;
         float smoothMotion = smoothedMotion;
 
-        // Generous dynamic clearance so walking arms/legs never clip through the cape
-        float walkFlare = Math.min(34.0f, smoothMotion * 160.0f);
-        float tiltDeg = 12.0f + Math.max(walkFlare, Math.min(62.0f, smoothMotion * 95.0f));
-        float zClearance = 0.205f + Math.min(0.14f, smoothMotion * 0.65f);
-        poseStack.translate(0.0f, -0.02f, zClearance);
+        // Keep the cape flush against the shoulders (no Z push-away), lifting it UP smoothly via tilt angle
+        // when moving so swinging arms and legs never clip through.
+        float walkLift = Math.min(48.0f, smoothMotion * 210.0f);
+        float tiltDeg = 6.0f + Math.max(walkLift, Math.min(72.0f, smoothMotion * 115.0f));
+        poseStack.translate(0.0f, -0.02f, 0.165f);
         poseStack.mulPose(Axis.XP.rotationDegrees(tiltDeg));
         Matrix4f mat = poseStack.last().pose();
 

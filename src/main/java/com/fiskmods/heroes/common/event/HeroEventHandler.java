@@ -142,6 +142,7 @@ public final class HeroEventHandler {
                 }
                 data.set("fiskheroes:dyn/nanites", false, false);
                 data.set("fiskheroes:dyn/nanite_timer", 0.0f, false);
+                data.set("fiskheroes:dyn/nanite_cooldown", 0.0f, true);
                 data.set("fiskheroes:shield_timer", 0.0f, false);
                 data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
                 data.set("fiskheroes:blade_timer", 0.0f, false);

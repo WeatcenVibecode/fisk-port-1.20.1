@@ -194,14 +194,29 @@ public final class HeroEffectsRenderer {
 
         float xSign = mirroredPass ? 1.0f : -1.0f;
         float rotSign = mirroredPass ? -1.0f : 1.0f;
-        boolean isCannonPart = Math.abs(call.rotY()) > 1.0 || Math.abs(call.rotZ()) > 45.0;
-        boolean curvedFirstPersonShield = isFirstPersonArm && "fiskheroes:shield".equals(call.type())
-                && !isCannonPart
-                && (Math.abs(call.curveX()) > 0.01 || Math.abs(call.curveY()) > 0.01);
-        if (curvedFirstPersonShield) {
-            poseStack.translate(call.offsetX() * xSign / 16.0f * 0.65f, 0.35f, -0.08f);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-15.0f));
-            poseStack.mulPose(Axis.YP.rotationDegrees(15.0f * rotSign));
+        if ("fiskheroes:shield".equals(call.type())) {
+            // Exact 1.7.10 HeroEffectShield.render transform (lambda$render$1 / lambda$render$2):
+            //   f = min(unfold * 5, 1)
+            //   normal:   translate(-lerp(2.9, ox, f), lerp(5.0, oy, f), oz * f) -> rotate X, Y, Z (all * f)
+            //   mirrored: translate(-2.9 * (1 - f), 0, 0) -> rotateY(180)
+            //             -> translate(-ox * f, lerp(5.0, oy, f), oz * f) -> rotate X, Y, Z (all * f)
+            float f = (float) Math.min(Math.max(0.0, call.unfold()) * 5.0, 1.0);
+            float ox = (float) call.offsetX();
+            float oy = (float) call.offsetY();
+            float oz = (float) call.offsetZ();
+            float rx = (float) call.rotX() * f;
+            float ry = (float) call.rotY() * f;
+            float rz = (float) call.rotZ() * f;
+            if (mirroredPass) {
+                poseStack.translate(-2.9f * (1.0f - f) / 16.0f, 0.0f, 0.0f);
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
+                poseStack.translate(-ox * f / 16.0f, (5.0f + (oy - 5.0f) * f) / 16.0f, oz * f / 16.0f);
+            } else {
+                poseStack.translate(-(2.9f + (ox - 2.9f) * f) / 16.0f, (5.0f + (oy - 5.0f) * f) / 16.0f, oz * f / 16.0f);
+            }
+            if (rx != 0.0f) poseStack.mulPose(Axis.XP.rotationDegrees(rx));
+            if (ry != 0.0f) poseStack.mulPose(Axis.YP.rotationDegrees(ry));
+            if (rz != 0.0f) poseStack.mulPose(Axis.ZP.rotationDegrees(rz));
         } else {
             poseStack.translate(call.offsetX() * xSign / 16.0f, call.offsetY() / 16.0f, call.offsetZ() / 16.0f);
             // 1.7.10 AbstractHeroEffectPositioned applies RotationOrder.ZYX
@@ -214,10 +229,10 @@ public final class HeroEffectsRenderer {
             if (call.rotX() != 0) {
                 poseStack.mulPose(Axis.XP.rotationDegrees((float) call.rotX()));
             }
-        }
-        if (mirroredPass) {
-            // Match 1.7.10 AbstractHeroEffectPositioned.MirrorScalingMode.ROTATED (glRotatef(180, 0, 1, 0))
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
+            if (mirroredPass) {
+                // Match 1.7.10 AbstractHeroEffectPositioned.MirrorScalingMode.ROTATED (glRotatef(180, 0, 1, 0))
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
+            }
         }
         float sx = (float) (call.scaleX() == 0.0 ? 1.0 : call.scaleX());
         float sy = (float) (call.scaleY() == 0.0 ? 1.0 : call.scaleY());
