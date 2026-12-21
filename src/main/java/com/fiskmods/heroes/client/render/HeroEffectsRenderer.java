@@ -1278,12 +1278,13 @@ public final class HeroEffectsRenderer {
             float alpha
     ) {
         if (call.shape() == null) return;
-        VertexConsumer vc = AdditiveVertexConsumer.of(buffers, WHITE_TEX);
+        VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamCore(WHITE_TEX));
         Matrix4f mat = poseStack.last().pose();
         int rgb = call.colorRgb();
         float r = ((rgb >> 16) & 0xFF) / 255f;
         float g = ((rgb >> 8) & 0xFF) / 255f;
         float b = (rgb & 0xFF) / 255f;
+        float lineAlpha = Math.min(alpha, 0.72f);
         float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
         float maxScale = Math.max(0.5f, (float) Math.max(Math.abs(call.scaleX()), Math.abs(call.scaleY())));
         float thick = 0.012f / maxScale;
@@ -1337,8 +1338,8 @@ public final class HeroEffectsRenderer {
             float ex = (float) (-end[0] * prog / 16.0);
             float ey = (float) (end[1] * prog / 16.0);
             float ez = (float) (end[2] * prog / 16.0);
-            float hw = (float) Math.max(0.008, (size[0] * 0.018 * prog) / maxScale);
-            float hh = (float) Math.max(0.008, (size[1] * 0.018 * prog) / maxScale);
+            float hw = (float) Math.max(0.005, (size[0] * 0.012 * prog) / maxScale);
+            float hh = (float) Math.max(0.005, (size[1] * 0.012 * prog) / maxScale);
             float dx = ex - sx;
             float dz = ez - sz;
             float segLen = (float) Math.sqrt(dx * dx + dz * dz);
@@ -1346,13 +1347,9 @@ public final class HeroEffectsRenderer {
             float pz = segLen > 1e-4f ? (dx / segLen) * hw : 0f;
 
             drawTexturedQuad(vc, mat, sx, sy - hh, sz, sx, sy + hh, sz, ex, ey + hh, ez, ex, ey - hh, ez,
-                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-            drawTexturedQuad(vc, mat, ex, ey - hh, ez, ex, ey + hh, ez, sx, sy + hh, sz, sx, sy - hh, sz,
-                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+                    0f, 0f, 1f, 1f, r, g, b, lineAlpha, 0xF000F0);
             drawTexturedQuad(vc, mat, sx - px, sy, sz - pz, sx + px, sy, sz + pz, ex + px, ey, ez + pz, ex - px, ey, ez - pz,
-                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-            drawTexturedQuad(vc, mat, ex - px, ey, ez - pz, ex + px, ey, ez + pz, sx + px, sy, sz + pz, sx - px, sy, sz - pz,
-                    0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+                    0f, 0f, 1f, 1f, r, g, b, lineAlpha, 0xF000F0);
         }
     }
 
