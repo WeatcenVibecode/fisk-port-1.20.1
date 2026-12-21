@@ -31,6 +31,8 @@ import javax.annotation.Nullable;
 public final class ParticleEmitterEngine {
     private static final int MAX_PER_EMITTER_PER_TICK = 8;
     private static final Vector3f MYSTERIO_GREEN = new Vector3f(0.25f, 0.9f, 0.45f);
+    private static final Vector3f BOOSTER_SMOKE = new Vector3f(0.86f, 0.89f, 0.94f);
+    private static final Vector3f BOOSTER_SMOKE_LARGE = new Vector3f(0.90f, 0.92f, 0.96f);
 
     private ParticleEmitterEngine() {}
 
@@ -117,8 +119,8 @@ public final class ParticleEmitterEngine {
     @Nullable
     public static ParticleOptions resolveType(String type) {
         return switch (type) {
-            case "SMOKE", "SMOKE_SMALL" -> ParticleTypes.SMOKE;
-            case "BIG_SMOKE", "minecraft:largesmoke" -> ParticleTypes.LARGE_SMOKE;
+            case "SMOKE", "SMOKE_SMALL" -> new DustParticleOptions(BOOSTER_SMOKE, 0.55f);
+            case "BIG_SMOKE", "minecraft:largesmoke" -> new DustParticleOptions(BOOSTER_SMOKE_LARGE, 0.95f);
             case "CRYO_SMOKE" -> ParticleTypes.SNOWFLAKE;
             case "BLUE_FLAME" -> ParticleTypes.SOUL_FIRE_FLAME;
             case "FLAME_BALL" -> ParticleTypes.FLAME;

@@ -19,7 +19,8 @@
     "client.CameraScaleMixin",
     "client.HumanoidModelMixin",
     "client.MinecraftTimerMixin",
-    "client.SoundEngineMixin"
+    "client.SoundEngineMixin",
+    "client.CreativeModeInventoryScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

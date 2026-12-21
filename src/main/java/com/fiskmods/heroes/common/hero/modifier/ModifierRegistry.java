@@ -19,7 +19,7 @@ public final class ModifierRegistry {
         register(new ControlledFlightModifier(new ResourceLocation("fiskheroes", "controlled_flight")));
         register(new FlightModifier(new ResourceLocation("fiskheroes", "flight")));
         register(new FlightModifier(new ResourceLocation("fiskheroes", "hover")));
-        register(new FlightModifier(new ResourceLocation("fiskheroes", "propelled_flight")));
+        register(new PropelledFlightModifier());
         register(new GlidingModifier());
         register(new SuperSpeedModifier());
         register(new RegenerationModifier(new ResourceLocation("fiskheroes", "healing_factor")));

@@ -179,7 +179,7 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         FskEvalContext ctx = new FskEvalContext();
         HeroPoseEvaluator.seedHumanoidBones(ctx, model);
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
-        HeroPoseEvaluator.evaluateAnimations(renderer.getCustomAnimations().values(), proxy, ctx);
+        HeroPoseEvaluator.evaluateWithEvents(renderer, data, proxy, ctx);
         HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
         syncPlayerOuterLayerPoses(model);
     }

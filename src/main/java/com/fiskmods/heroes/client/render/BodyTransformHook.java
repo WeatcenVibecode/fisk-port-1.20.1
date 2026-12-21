@@ -40,7 +40,7 @@ public final class BodyTransformHook {
         float limbSwing = entity.walkAnimation.position(partialTick);
         FskEvalContext ctx = new FskEvalContext();
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
-        HeroPoseEvaluator.evaluateAnimations(renderer.getCustomAnimations().values(),
+        HeroPoseEvaluator.evaluateWithEvents(renderer, data,
                 ClientRenderEntityBridge.createRenderProxy(entity, data, partialTick), ctx);
         applyOps(ctx.getOut().ops, 1.0f, poseStack); // original passes 1 for the GLProxy.RENDER path
     }

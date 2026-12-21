@@ -16,7 +16,18 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 public final class ModCreativeTabs {
+    private static final EquipmentSlot[] ARMOR_ORDER = {
+            EquipmentSlot.HEAD,
+            EquipmentSlot.CHEST,
+            EquipmentSlot.LEGS,
+            EquipmentSlot.FEET
+    };
+
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FiskHeroesMod.MOD_ID);
 
     public static final RegistryObject<CreativeModeTab> FISK_HEROES_TAB = TABS.register("fiskheroes", () ->
@@ -29,10 +40,11 @@ public final class ModCreativeTabs {
                                 : new ItemStack(ModItems.SUPERHERO_CHESTPLATE.get());
                     })
                     .displayItems((params, output) -> {
-                        for (Hero hero : HeroRegistry.getAll()) {
-                            if (hero.isHidden()) continue;
-                            for (EquipmentSlot slot : hero.getRequiredSlots()) {
-                                output.accept(SuperheroArmorItem.createSuitPiece(hero, slot));
+                        for (Hero hero : sortedVisibleHeroes()) {
+                            for (EquipmentSlot slot : ARMOR_ORDER) {
+                                if (hero.getRequiredSlots().contains(slot)) {
+                                    output.accept(SuperheroArmorItem.createSuitPiece(hero, slot));
+                                }
                             }
                         }
                         for (Item item : BlocksItemsModule.getAllItems()) {
@@ -44,6 +56,54 @@ public final class ModCreativeTabs {
                     })
                     .build()
     );
+
+    /**
+     * Builds the 9-column creative tab layout with two suits per row separated by an empty center column:
+     * {@code [HEAD, CHEST, LEGS, FEET] | EMPTY | [HEAD, CHEST, LEGS, FEET]}.
+     * Missing suit pieces stay blank so armor columns remain aligned.
+     */
+    public static List<ItemStack> buildSpacedDisplayItems() {
+        List<ItemStack> items = new ArrayList<>();
+        List<Hero> heroes = sortedVisibleHeroes();
+        for (int i = 0; i < heroes.size(); i++) {
+            Hero hero = heroes.get(i);
+            List<EquipmentSlot> required = hero.getRequiredSlots();
+            for (EquipmentSlot slot : ARMOR_ORDER) {
+                items.add(required.contains(slot)
+                        ? SuperheroArmorItem.createSuitPiece(hero, slot)
+                        : ItemStack.EMPTY);
+            }
+            if ((i & 1) == 0) {
+                // Center separator column between left and right suits
+                items.add(ItemStack.EMPTY);
+            }
+        }
+        // Pad the rest of the row if there is an odd number of heroes so misc items start on a fresh row
+        int rem = items.size() % 9;
+        if (rem != 0) {
+            for (int i = rem; i < 9; i++) {
+                items.add(ItemStack.EMPTY);
+            }
+        }
+        for (Item item : BlocksItemsModule.getAllItems()) {
+            items.add(new ItemStack(item));
+        }
+        for (Item item : SideModulesBootstrap.getAllItems()) {
+            items.add(new ItemStack(item));
+        }
+        return items;
+    }
+
+    private static List<Hero> sortedVisibleHeroes() {
+        List<Hero> heroes = new ArrayList<>();
+        for (Hero hero : HeroRegistry.getAll()) {
+            if (!hero.isHidden()) {
+                heroes.add(hero);
+            }
+        }
+        heroes.sort(Comparator.comparing(h -> h.getId().getPath()));
+        return heroes;
+    }
 
     private ModCreativeTabs() {}
 

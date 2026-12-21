@@ -48,6 +48,41 @@ public final class HeroPoseEvaluator {
         return ctx;
     }
 
+    /**
+     * Evaluates the renderer's custom animations plus any active animation events
+     * ({@code FLIGHT_DIVE}, {@code FLIGHT_DIVE_ROLL}) registered via {@code utils.addAnimationEvent}.
+     */
+    public static FskEvalContext evaluateWithEvents(
+            com.fiskmods.heroes.client.pack.HeroRenderer renderer,
+            com.fiskmods.heroes.common.data.IHeroData data,
+            Object entityProxy,
+            FskEvalContext ctx
+    ) {
+        evaluateAnimations(renderer.getCustomAnimations().values(), entityProxy, ctx);
+        Map<String, com.fiskmods.heroes.client.pack.RenderScriptObjects.AnimationEventResource> events = renderer.getAnimationEvents();
+        if (!events.isEmpty() && data.getBoolean("fiskheroes:flight_diving")) {
+            evaluateEvent(events.get("FLIGHT_DIVE"), entityProxy, ctx);
+            if (data.getFloat("fiskheroes:barrel_roll_timer") != 0.0f) {
+                evaluateEvent(events.get("FLIGHT_DIVE_ROLL"), entityProxy, ctx);
+            }
+        }
+        return ctx;
+    }
+
+    private static void evaluateEvent(
+            com.fiskmods.heroes.client.pack.RenderScriptObjects.AnimationEventResource event,
+            Object entityProxy,
+            FskEvalContext ctx
+    ) {
+        if (event == null || event.entries.isEmpty()) {
+            return;
+        }
+        AnimationResource anim = event.entries.get(0).anim();
+        if (anim != null) {
+            anim.evaluate(entityProxy, ctx);
+        }
+    }
+
     public static void applyToHumanoidModel(FskEvalContext ctx, HumanoidModel<?> model) {
         Map<String, FskEvalContext.BoneTransform> bones = ctx.extractBoneTransforms();
         applyBone(bones.get("head"), model.head);
