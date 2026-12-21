@@ -104,12 +104,7 @@ public class LivingEntityBridge implements IEntityBridge {
 
     @Override
     public void playSound(String soundId, float volume, float pitch) {
-        if (entity.level().isClientSide() || soundId == null) return;
-        ResourceLocation rl = ResourceLocation.tryParse(soundId);
-        if (rl == null) return;
-        SoundEvent event = SoundEvent.createVariableRangeEvent(rl);
-        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(),
-                event, entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL, volume, pitch);
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, soundId, volume, pitch);
     }
 
     private ItemStack held() {

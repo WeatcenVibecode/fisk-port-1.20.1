@@ -163,12 +163,8 @@ public final class MovementHelper {
             return;
         }
         List<String> soundIds = resolveSoundIds(hero, entry, eventKey);
-        SoundSource source = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
         for (String soundId : soundIds) {
-            ResourceLocation rl = ResourceLocation.tryParse(soundId);
-            if (rl == null) continue;
-            SoundEvent event = SoundEvent.createVariableRangeEvent(rl);
-            entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), event, source, 1.0f, 1.0f);
+            com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, soundId, 1.0f, 1.0f);
         }
     }
 

@@ -1,0 +1,332 @@
+{
+  "class.assassin.slash": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/assassin/slash1",
+      "fisktag:class/assassin/slash2",
+      "fisktag:class/assassin/slash3",
+      "fisktag:class/assassin/slash4"
+    ]
+  },
+  "class.infantry.armor.break": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/infantry/armor_break"
+    ]
+  },
+  "class.infantry.armor.disable": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/infantry/armor_disable"
+    ]
+  },
+  "class.infantry.armor.enable": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/infantry/armor_enable"
+    ]
+  },
+  "class.scout.leap": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/scout/leap1",
+      "fisktag:class/scout/leap2",
+      "fisktag:class/scout/leap3"
+    ]
+  },
+  "class.scout.leap.energy": {
+    "category": "player",
+    "sounds": [
+      "fisktag:class/scout/leap_energy"
+    ]
+  },
+  "explode": {
+    "category": "ambient",
+    "sounds": [
+      "fisktag:explode1",
+      "fisktag:explode2",
+      "fisktag:explode3",
+      "fisktag:explode4"
+    ]
+  },
+  "johnwick": {
+    "category": "master",
+    "sounds": [
+      "fisktag:john_wick"
+    ]
+  },
+  "loadout.click": {
+    "category": "master",
+    "sounds": [
+      "fisktag:loadout/click"
+    ]
+  },
+  "loadout.close": {
+    "category": "master",
+    "sounds": [
+      "fisktag:loadout/close"
+    ]
+  },
+  "loadout.hover": {
+    "category": "master",
+    "sounds": [
+      "fisktag:loadout/hover"
+    ]
+  },
+  "loadout.open": {
+    "category": "master",
+    "sounds": [
+      "fisktag:loadout/open"
+    ]
+  },
+  "match.defeat": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fisktag:match/defeat",
+        "stream": true
+      }
+    ]
+  },
+  "match.draw": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fisktag:match/draw",
+        "stream": true
+      }
+    ]
+  },
+  "match.start": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fisktag:match/start",
+        "stream": true
+      }
+    ]
+  },
+  "match.victory": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "fisktag:match/victory",
+        "stream": true
+      }
+    ]
+  },
+  "point.ambient.loop.blue": {
+    "category": "ambient",
+    "sounds": [
+      "fisktag:point/ambient_loop_blue"
+    ]
+  },
+  "point.ambient.loop.red": {
+    "category": "ambient",
+    "sounds": [
+      "fisktag:point/ambient_loop_red"
+    ]
+  },
+  "point.capture": {
+    "category": "ambient",
+    "sounds": [
+      "fisktag:point/capture1",
+      "fisktag:point/capture2"
+    ]
+  },
+  "point.contest": {
+    "category": "ambient",
+    "sounds": [
+      "fisktag:point/contest"
+    ]
+  },
+  "point.enter": {
+    "category": "player",
+    "sounds": [
+      "fisktag:point/enter"
+    ]
+  },
+  "point.exit": {
+    "category": "player",
+    "sounds": [
+      "fisktag:point/exit"
+    ]
+  },
+  "weapon.automatic.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/automatic/shoot1",
+      "fisktag:weapon/automatic/shoot2",
+      "fisktag:weapon/automatic/shoot3",
+      "fisktag:weapon/automatic/shoot4"
+    ]
+  },
+  "weapon.automatic.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/automatic/start"
+    ]
+  },
+  "weapon.automatic.start.loop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/automatic/start_loop"
+    ]
+  },
+  "weapon.automatic.stop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/automatic/stop"
+    ]
+  },
+  "weapon.mortar.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/mortar/shoot1",
+      "fisktag:weapon/mortar/shoot2",
+      "fisktag:weapon/mortar/shoot3"
+    ]
+  },
+  "weapon.pistol.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/pistol/shoot1",
+      "fisktag:weapon/pistol/shoot2",
+      "fisktag:weapon/pistol/shoot3",
+      "fisktag:weapon/pistol/shoot4"
+    ]
+  },
+  "weapon.railgun.charged": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/railgun/charged"
+    ]
+  },
+  "weapon.railgun.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/railgun/shoot"
+    ]
+  },
+  "weapon.railgun.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/railgun/start"
+    ]
+  },
+  "weapon.railgun.start.loop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/railgun/start_loop"
+    ]
+  },
+  "weapon.rifle.scope.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rifle/scope_start"
+    ]
+  },
+  "weapon.rifle.scope.stop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rifle/scope_stop"
+    ]
+  },
+  "weapon.rifle.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rifle/shoot1",
+      "fisktag:weapon/rifle/shoot2",
+      "fisktag:weapon/rifle/shoot3",
+      "fisktag:weapon/rifle/shoot4",
+      "fisktag:weapon/rifle/shoot5"
+    ]
+  },
+  "weapon.rocketlauncher.scope.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rocket_launcher/scope_start"
+    ]
+  },
+  "weapon.rocketlauncher.scope.stop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rocket_launcher/scope_stop"
+    ]
+  },
+  "weapon.rocketlauncher.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/rocket_launcher/shoot1",
+      "fisktag:weapon/rocket_launcher/shoot2"
+    ]
+  },
+  "weapon.scatterblaster.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/scatter_blaster/shoot1",
+      "fisktag:weapon/scatter_blaster/shoot2",
+      "fisktag:weapon/scatter_blaster/shoot3"
+    ]
+  },
+  "weapon.shotgun.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/shotgun/shoot1",
+      "fisktag:weapon/shotgun/shoot2",
+      "fisktag:weapon/shotgun/shoot3",
+      "fisktag:weapon/shotgun/shoot4"
+    ]
+  },
+  "weapon.sniper.scope.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/sniper/scope_start"
+    ]
+  },
+  "weapon.sniper.scope.stop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/sniper/scope_stop"
+    ]
+  },
+  "weapon.sniper.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/sniper/shoot1",
+      "fisktag:weapon/sniper/shoot2",
+      "fisktag:weapon/sniper/shoot3"
+    ]
+  },
+  "weapon.teslagun.charged": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/tesla_gun/charged"
+    ]
+  },
+  "weapon.teslagun.shoot": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/tesla_gun/shoot1",
+      "fisktag:weapon/tesla_gun/shoot2"
+    ]
+  },
+  "weapon.teslagun.start": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/tesla_gun/start"
+    ]
+  },
+  "weapon.teslagun.start.loop": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/tesla_gun/start_loop"
+    ]
+  },
+  "weapon.teslagun.started": {
+    "category": "player",
+    "sounds": [
+      "fisktag:weapon/tesla_gun/started"
+    ]
+  }
+}

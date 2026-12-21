@@ -574,7 +574,9 @@ public final class HeroEffectsRenderer {
 
         float xSign = mirroredPass ? 1.0f : -1.0f;
         float rotSign = mirroredPass ? -1.0f : 1.0f;
+        boolean isCannonPart = Math.abs(call.rotY()) > 1.0 || Math.abs(call.rotZ()) > 45.0;
         boolean curvedFirstPersonShield = isFirstPersonArm && "fiskheroes:shield".equals(call.type())
+                && !isCannonPart
                 && (Math.abs(call.curveX()) > 0.01 || Math.abs(call.curveY()) > 0.01);
         if (curvedFirstPersonShield) {
             // Keep curved shields (MK50/MK85) oriented upright in front of the forearm in first-person
@@ -983,7 +985,7 @@ public final class HeroEffectsRenderer {
         float unfold = (float) Math.max(0.0, Math.min(1.0, call.unfold()));
         float cell = (2.0f / 16.0f) * unfold;
 
-        double stepRadX = Math.toRadians(call.curveX() * unfold) / rows;
+        double stepRadX = Math.toRadians(call.curveX() * unfold) / Math.max(1, rows - 2);
         double stepRadY = Math.toRadians(call.curveY() * unfold) / Math.max(1, segments);
 
         float[] rowY = new float[rows + 1];

@@ -128,12 +128,7 @@ public final class CombatHelper {
     }
 
     public static void playSound(LivingEntity entity, @Nullable String soundId, float volume, float pitch) {
-        if (entity == null || entity.level().isClientSide() || soundId == null || soundId.isEmpty()) return;
-        ResourceLocation rl = ResourceLocation.tryParse(soundId);
-        if (rl == null) return;
-        SoundEvent event = SoundEvent.createVariableRangeEvent(rl);
-        SoundSource source = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
-        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), event, source, volume, pitch);
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, soundId, volume, pitch);
     }
 
     public static RaycastTarget raycast(LivingEntity shooter, double range, double radius) {
