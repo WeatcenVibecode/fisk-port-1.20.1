@@ -101,6 +101,36 @@ public class SentryEntity extends PathfinderMob {
         this.entityData.define(DATA_ACCENT_COLOR, 0xFACC15);
     }
 
+    private int maxLifetimeTicks = -1;
+
+    public void setMaxLifetimeTicks(int ticks) {
+        this.maxLifetimeTicks = ticks;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide() && maxLifetimeTicks > 0 && this.tickCount >= maxLifetimeTicks) {
+            this.discard();
+        }
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (!this.level().isClientSide() && maxLifetimeTicks < 0 && player.getUUID().equals(getOwnerUuid())) {
+            // Re-enter the sentry armor on right-click
+            for (EquipmentSlot slot : ARMOR_SLOTS) {
+                ItemStack sentryPiece = this.getItemBySlot(slot);
+                if (!sentryPiece.isEmpty() && player.getItemBySlot(slot).isEmpty()) {
+                    player.setItemSlot(slot, sentryPiece.copy());
+                }
+            }
+            this.discard();
+            return net.minecraft.world.InteractionResult.CONSUME;
+        }
+        return super.mobInteract(player, hand);
+    }
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -117,8 +147,17 @@ public class SentryEntity extends PathfinderMob {
                 return super.canUse() && !isAlliedTo(SentryEntity.this.getLastHurtByMob());
             }
         });
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, true,
-                target -> !isAlliedTo(target)));
+        // Only target entities that attacked the owner or that the owner attacked
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true, target -> {
+            if (isAlliedTo(target) || target == getOwnerPlayer()) {
+                return false;
+            }
+            Player owner = getOwnerPlayer();
+            if (owner == null) {
+                return false;
+            }
+            return target == owner.getLastHurtByMob() || target == owner.getLastHurtMob();
+        }));
     }
 
     public void equipHeroArmor(@Nullable String heroId) {

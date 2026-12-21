@@ -36,7 +36,7 @@ public class EnergyProjectionModifier extends AbstractBeamModifier {
         boolean active = data.getBoolean(KEY_ACTIVE);
         data.incrementData(KEY_TIMER, 4, 4, active);
         if (active && entity != null) {
-            fireBeamTick(entity, entry, data, ParticleTypes.LAVA, true);
+            fireBeamTick(entity, entry, data, ParticleTypes.FALLING_LAVA, true);
         }
     }
 

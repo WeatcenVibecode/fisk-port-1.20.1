@@ -24,7 +24,8 @@ public class HeroKeyBindPacket {
         ABILITY_SLOT,
         MASK_TOGGLE,
         SPEED_DELTA,
-        EQUIP_ITEM
+        EQUIP_ITEM,
+        AIM_FIRE
     }
 
     private final ActionType action;
@@ -76,6 +77,14 @@ public class HeroKeyBindPacket {
                                 CombatHelper.playSound(player,
                                         hero.getSoundEvents().get(open ? "MASK_OPEN" : "MASK_CLOSE") instanceof String s ? s : null,
                                         0.85f, 1.0f);
+                            }
+                        }
+                    }
+                    case AIM_FIRE -> {
+                        if (pkt.pressed && data.getBoolean("fiskheroes:aiming")) {
+                            for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                                IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
+                                mod.onKeyBind(player, hero, entry, data, "AIM_FIRE", true);
                             }
                         }
                     }

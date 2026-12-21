@@ -37,7 +37,13 @@ public final class ClientEventHandler {
             return;
         }
 
-        HeroDataProvider.get(mc.player).ifPresent(data -> ControlledFlightClient.tick(mc, mc.player, data));
+        HeroDataProvider.get(mc.player).ifPresent(data -> {
+            ControlledFlightClient.tick(mc, mc.player, data);
+            // Hold-to-aim + Left-Click-to-fire for non-charging hold attacks (e.g. repulsor_blast)
+            if (data.getBoolean("fiskheroes:aiming") && mc.options.keyAttack.consumeClick()) {
+                ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.AIM_FIRE, 0, true));
+            }
+        });
 
         for (int i = 0; i < ClientKeyBindings.ABILITY_KEYS.length; i++) {
             KeyMapping key = ClientKeyBindings.ABILITY_KEYS[i];

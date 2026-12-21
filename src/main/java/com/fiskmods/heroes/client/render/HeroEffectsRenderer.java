@@ -60,10 +60,33 @@ public final class HeroEffectsRenderer {
             if (isFirstPersonArm && isThirdPersonOnlyEffect(call)) {
                 continue;
             }
+            if (isFirstPersonArm && call.ignoreAnchor()) {
+                // Camera-centered effects (e.g. Mysterio's big charging rune) render in onRenderHand camera space
+                continue;
+            }
             renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false, isFirstPersonArm);
             if (call.mirror() && !isFirstPersonArm) {
                 renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, true, false);
             }
+        }
+    }
+
+    public static void renderCameraCenteredFirstPersonEffects(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            int packedLight,
+            @Nullable HumanoidModel<?> model,
+            HeroRenderer heroRenderer,
+            RenderEntityProxy entityProxy,
+            String renderLayer,
+            float timeTicks
+    ) {
+        List<RenderScriptObjects.EffectDrawCall> calls = heroRenderer.renderEffects(entityProxy, renderLayer, true);
+        for (RenderScriptObjects.EffectDrawCall call : calls) {
+            if (!call.ignoreAnchor() || isThirdPersonOnlyEffect(call)) {
+                continue;
+            }
+            renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false, true);
         }
     }
 
@@ -95,23 +118,29 @@ public final class HeroEffectsRenderer {
         if (charging && charge <= 0.01f) {
             charge = data.getFloat("fiskheroes:beam_charge");
         }
-        boolean showRing = charging && charge > 0.01f;
-        if (!energyProj && !chargedBeam && !heatVision && !showRing) {
+        int cdTicks = data.getInt("fiskheroes:cooldown");
+        boolean coolingDown = !chargedBeam && !charging && cdTicks > 0;
+        float cdProgress = coolingDown ? Math.max(0.0f, Math.min(1.0f, cdTicks / 40.0f)) : 0.0f;
+        boolean showChargeRing = charging && charge > 0.01f;
+        boolean showCooldownRing = coolingDown && cdProgress > 0.01f && heroRenderer.findProperty("fiskheroes:charged_beam") != null;
+        if (!energyProj && !chargedBeam && !heatVision && !showChargeRing && !showCooldownRing) {
             return;
         }
 
         if (energyProj) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f, false);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"), entityProxy, isFirstPersonArm, timeTicks, 24.0f, false, false);
         }
         if (chargedBeam) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f, true);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:charged_beam"), entityProxy, isFirstPersonArm, timeTicks, 32.0f, true, false);
         }
         if (heatVision) {
-            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f, false);
+            renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"), entityProxy, isFirstPersonArm, timeTicks, 28.0f, false, true);
         }
-        // Render translucent radial charge ring while charged_beam is charging (both 1st and 3rd person)
-        if (showRing) {
-            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge);
+        // Render translucent radial charge ring (fills 0->1) or cooldown ring (drains 1->0) in both 1st and 3rd person
+        if (showChargeRing) {
+            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge, false);
+        } else if (showCooldownRing) {
+            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, cdProgress, true);
         }
     }
 
@@ -184,6 +213,13 @@ public final class HeroEffectsRenderer {
             double[] dir = toDoubleTriple(cfg.get("direction"), 0.0);
             Vec3 base = TentacleGeometry.scriptToModel(off[0], off[1], off[2]);
             Vec3 direction = TentacleGeometry.scriptToModel(dir[0], dir[1], dir[2]);
+            // Bias resting tentacles gently toward the player's look direction instead of hanging flat behind
+            if (entity != null && aimTarget != null) {
+                Vec3 lookBias = aimTarget.subtract(base);
+                if (lookBias.lengthSqr() > 1.0e-4) {
+                    direction = direction.normalize().scale(0.65).add(lookBias.normalize().scale(0.35)).normalize();
+                }
+            }
             List<Vec3> joints = TentacleGeometry.buildChain(base, direction, segLen, maxSegments, smooth, timeTicks, i);
             if (joints.size() < 2) {
                 continue;
@@ -302,7 +338,8 @@ public final class HeroEffectsRenderer {
             boolean isFirstPersonArm,
             float timeTicks,
             float beamLength,
-            boolean isChargedBeam
+            boolean isChargedBeam,
+            boolean isHeatVision
     ) {
         if (prop == null || prop.constellation == null || !prop.isConditionMet(entityProxy)) {
             return;
@@ -340,17 +377,19 @@ public final class HeroEffectsRenderer {
 
         for (Map<String, Object> entry : prop.constellation.beams) {
             String anchor = entry.get("anchor") instanceof String s ? s : defaultAnchor;
-            if (isFirstPersonArm && "head".equals(anchor) && !entry.containsKey("firstPerson")) {
+            if (isFirstPersonArm && isHeatVision && "head".equals(anchor) && !entry.containsKey("firstPerson")) {
                 continue;
             }
             double[] off = toDoubleTriple(entry.get(isFirstPersonArm && entry.containsKey("firstPerson") ? "firstPerson" : "offset"), 0.0);
             double[] size = toDoubleTriple(entry.get("size"), 1.5);
 
             if (isFirstPersonArm) {
-                // First-person: spawn cleanly in front of the camera sides and converge straight onto crosshair (0, 0, -effectiveLength)
-                float fx = (float) (-off[0] / 16.0);
-                float fy = (float) (-Math.max(0.1, Math.abs(off[1]) / 16.0) * 0.6);
-                float fz = (float) Math.min(-0.35, off[2] / 16.0);
+                // First-person: preserve signed Y so top emitters stay above camera, mid near eye level,
+                // and bottom below camera — converging symmetrically onto the crosshair (0, 0, -effectiveLength).
+                boolean multiBeam = prop.constellation.beams.size() > 1;
+                float fx = (float) (-off[0] / 16.0) * (multiBeam ? 1.15f : 1.0f);
+                float fy = multiBeam ? (float) ((off[1] - 1.5) / 16.0) * 0.95f : (float) (off[1] / 16.0) * 0.25f - 0.12f;
+                float fz = (float) Math.min(-0.45, off[2] / 16.0);
                 Vec3 from = new Vec3(fx, fy, fz);
                 Vec3 to = new Vec3(0.0, 0.0, -effectiveLength);
                 Vec3 dir = to.subtract(from);
@@ -361,7 +400,8 @@ public final class HeroEffectsRenderer {
                 poseStack.pushPose();
                 poseStack.translate(from.x, from.y, from.z);
                 poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0.0f, 0.0f, -1.0f, (float) dir.x, (float) dir.y, (float) dir.z));
-                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * 0.6f, (float) size[1] * 0.6f, timeTicks);
+                float fpScale = isChargedBeam && multiBeam ? 0.32f : 0.48f;
+                BeamTrailRenderer.renderBeam(poseStack, buffers, beamDef, rgb, len, (float) size[0] * fpScale, (float) size[1] * fpScale, timeTicks);
                 poseStack.popPose();
             } else {
                 // Compute emitter origin in entity model space (without rotating the beam by arm/head tilt)
@@ -395,14 +435,15 @@ public final class HeroEffectsRenderer {
         }
     }
 
-    /** Draws a translucent radial charge ring while a charged_beam is charging (0 < charge <= 1). */
+    /** Draws a translucent radial charge ring (fills 0->1) or cooldown ring (drains 1->0) in 1st and 3rd person. */
     private static void renderChargedBeamRing(
             PoseStack poseStack,
             MultiBufferSource buffers,
             @Nullable HumanoidModel<?> model,
             @Nullable RenderScriptObjects.RenderProperty prop,
             boolean isFirstPersonArm,
-            float charge
+            float progress,
+            boolean isCooldown
     ) {
         if (prop == null) {
             return;
@@ -411,14 +452,20 @@ public final class HeroEffectsRenderer {
         int r = (rgb >> 16) & 0xFF;
         int g = (rgb >> 8) & 0xFF;
         int b = rgb & 0xFF;
-        int a = Math.max(60, Math.min(200, Math.round(160f * Math.min(1f, charge * 1.4f))));
+        if (isCooldown) {
+            // Soften tint slightly while draining on cooldown
+            r = Math.round(r * 0.7f);
+            g = Math.round(g * 0.7f);
+            b = Math.round(b * 0.7f);
+        }
+        int a = Math.max(70, Math.min(210, Math.round((isCooldown ? 130f : 175f) * Math.min(1f, progress * 1.4f))));
 
         poseStack.pushPose();
         float innerR;
         float outerR;
         if (isFirstPersonArm) {
             // Diegetic crosshair ring in front of the camera
-            poseStack.translate(0.0f, 0.0f, -1.6f);
+            poseStack.translate(0.0f, 0.0f, -1.55f);
             innerR = 0.095f;
             outerR = 0.145f;
         } else {
@@ -428,15 +475,15 @@ public final class HeroEffectsRenderer {
                     part.translateAndRotate(poseStack);
                 }
             }
-            // Center slightly in front of body/head emitter
-            poseStack.translate(0.0f, 0.18f, -0.35f);
-            innerR = 0.28f;
-            outerR = 0.44f;
+            // Place clearly in front of the player's torso/head, facing forward along -Z
+            poseStack.translate(0.0f, 0.12f, -0.45f);
+            innerR = 0.30f;
+            outerR = 0.48f;
         }
         VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamCore(WHITE_TEX));
         org.joml.Matrix4f mat = poseStack.last().pose();
         int segments = 32;
-        int active = Math.max(1, Math.round(segments * Math.max(0f, Math.min(1f, charge))));
+        int active = Math.max(1, Math.round(segments * Math.max(0f, Math.min(1f, progress))));
         for (int i = 0; i < active; i++) {
             double a0 = -Math.PI * 0.5 + (2.0 * Math.PI * i) / segments;
             double a1 = -Math.PI * 0.5 + (2.0 * Math.PI * (i + 1)) / segments;
@@ -764,9 +811,12 @@ public final class HeroEffectsRenderer {
         float vHeight = lenPx / 32.0f;
 
         poseStack.pushPose();
-        // Exact 1.7.10 CapeRenderHandler attachment offset and slight natural tilt
-        poseStack.translate(0.0f, -0.02f, 0.1575f);
-        float tiltDeg = 6.0f + (float) Math.min(60.0, entityProxy.motionInterpolated().length() * 80.0);
+        // Exact 1.7.10 CapeRenderHandler attachment offset plus dynamic walking clearance so legs never clip through
+        double motionLen = entityProxy.motionInterpolated().length();
+        float walkFlare = (float) Math.min(28.0, motionLen * 120.0);
+        float tiltDeg = 8.0f + Math.max(walkFlare, (float) Math.min(60.0, motionLen * 80.0));
+        float zClearance = 0.165f + (float) Math.min(0.10, motionLen * 0.45);
+        poseStack.translate(0.0f, -0.02f, zClearance);
         poseStack.mulPose(Axis.XP.rotationDegrees(tiltDeg));
         Matrix4f mat = poseStack.last().pose();
 

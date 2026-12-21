@@ -85,5 +85,12 @@ public final class FiskHeroesClientInit {
             pm.leftPants.copyFrom(pm.leftLeg);
             pm.rightPants.copyFrom(pm.rightLeg);
         }
+        // Hide the player's bare outer hat/hair layer while wearing a closed hero helmet/mask
+        // so skin pixels never poke through helmets (e.g. Mysterio's glass bowl).
+        boolean helmetEquipped = !entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
+        boolean maskClosed = !data.getBoolean("fiskheroes:mask_open") && data.getFloat("fiskheroes:mask_open_timer2") <= 0.05f;
+        if (helmetEquipped && maskClosed) {
+            model.hat.visible = false;
+        }
     }
 }

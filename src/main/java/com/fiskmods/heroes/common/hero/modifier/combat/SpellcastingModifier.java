@@ -211,12 +211,18 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                     }
                 }
                 if (caster.level() instanceof ServerLevel sl) {
+                    com.fiskmods.heroes.common.hero.Hero casterHero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(caster);
+                    String heroId = casterHero != null ? casterHero.getId().toString() : "fiskheroes:mysterio";
                     for (int i = 0; i < quantity; i++) {
                         double ang = (2.0 * Math.PI * i) / quantity;
                         double dx = caster.getX() + Math.cos(ang) * 2.5;
                         double dz = caster.getZ() + Math.sin(ang) * 2.5;
                         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, dx, caster.getY() + 1.0, dz, 14, 0.25, 0.7, 0.25, 0.02);
                         sl.sendParticles(ParticleTypes.CLOUD, dx, caster.getY() + 0.9, dz, 8, 0.25, 0.5, 0.25, 0.01);
+                        com.fiskmods.heroes.common.entity.SentryEntity clone = new com.fiskmods.heroes.common.entity.SentryEntity(sl, caster, heroId);
+                        clone.moveTo(dx, caster.getY(), dz, caster.getYRot(), caster.getXRot());
+                        clone.setMaxLifetimeTicks(200);
+                        sl.addFreshEntity(clone);
                     }
                 }
                 if (summon != null && spellRl != null) {

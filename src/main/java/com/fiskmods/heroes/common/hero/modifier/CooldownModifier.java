@@ -34,6 +34,8 @@ public class CooldownModifier implements IHeroModifier {
                 data.set(cooldownData, next, false);
             }
             if (next >= 1.0f && toggleData != null) {
+                com.fiskmods.heroes.FiskHeroesMod.LOGGER.info("[FiskHeroes] Cooldown timeout: {} reached 1.0 (duration={}, prev={}), turning off {}",
+                        cooldownData, duration, current, toggleData);
                 data.set(toggleData, false, true);
             }
         } else if (current > 0.0f) {

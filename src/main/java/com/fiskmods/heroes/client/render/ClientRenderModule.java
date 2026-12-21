@@ -218,6 +218,17 @@ public final class ClientRenderModule {
             sleeve.zRot = 0.0f;
             sleeve.visible = true;
 
+            poseStack.pushPose();
+            // Tilt the first-person arm forward/inward while firing or charging beam attacks (matching 1.7.10 dual_aiming)
+            boolean beamAim = data.getBoolean("fiskheroes:energy_projection")
+                    || data.getBoolean("fiskheroes:beam_shooting")
+                    || (data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f);
+            if (beamAim && isRight) {
+                poseStack.translate(-0.22f, 0.08f, -0.10f);
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-24.0f));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-18.0f));
+                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-20.0f));
+            }
             // Always draw the player's vanilla skin arm underneath first so transparent/untransformed
             // suit textures (e.g. MK50/MK85 arc reactor when nanite_timer == 0) never leave an empty void.
             ResourceLocation skinTex = player.getSkinTextureLocation();
@@ -254,6 +265,7 @@ public final class ClientRenderModule {
                         player.tickCount + partialTick
                 );
             }
+            poseStack.popPose();
             event.setCanceled(true);
         } finally {
             arm.x = ax; arm.y = ay; arm.z = az;
@@ -294,6 +306,16 @@ public final class ClientRenderModule {
                     mc.player.tickCount + event.getPartialTick()
             );
         }
+        HeroEffectsRenderer.renderCameraCenteredFirstPersonEffects(
+                event.getPoseStack(),
+                event.getMultiBufferSource(),
+                event.getPackedLight(),
+                model,
+                renderer,
+                proxy,
+                "CHESTPLATE",
+                mc.player.tickCount + event.getPartialTick()
+        );
         HeroEffectsRenderer.renderActiveBeams(
                 event.getPoseStack(),
                 event.getMultiBufferSource(),

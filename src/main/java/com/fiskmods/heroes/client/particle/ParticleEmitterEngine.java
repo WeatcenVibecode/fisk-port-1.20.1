@@ -119,8 +119,8 @@ public final class ParticleEmitterEngine {
     @Nullable
     public static ParticleOptions resolveType(String type) {
         return switch (type) {
-            case "SMOKE", "SMOKE_SMALL" -> new DustParticleOptions(BOOSTER_SMOKE, 0.55f);
-            case "BIG_SMOKE", "minecraft:largesmoke" -> new DustParticleOptions(BOOSTER_SMOKE_LARGE, 0.95f);
+            case "SMOKE", "SMOKE_SMALL" -> new DustParticleOptions(BOOSTER_SMOKE, 0.35f);
+            case "BIG_SMOKE", "minecraft:largesmoke" -> new DustParticleOptions(BOOSTER_SMOKE_LARGE, 0.58f);
             case "CRYO_SMOKE" -> ParticleTypes.SNOWFLAKE;
             case "BLUE_FLAME" -> ParticleTypes.SOUL_FIRE_FLAME;
             case "FLAME_BALL" -> ParticleTypes.FLAME;

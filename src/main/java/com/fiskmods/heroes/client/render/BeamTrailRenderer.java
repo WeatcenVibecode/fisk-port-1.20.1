@@ -111,9 +111,9 @@ public final class BeamTrailRenderer {
         // Uses depth-write OFF so water and player armor behind the beam are never occluded/mis-sorted.
         VertexConsumer coreVc = buffers.getBuffer(FiskRenderTypes.beamCore(WHITE_TEX));
         if (hasCore) {
-            drawBeamBox(coreVc, mat, hw, hh, length, mixRgb(coreRgb, tintRgb, CORE_TINT_MIX), alpha);
+            drawBeamBox(coreVc, mat, hw, hh, length, mixRgb(coreRgb, tintRgb, CORE_TINT_MIX), Math.max(0.95f, alpha));
         } else {
-            drawBeamBox(coreVc, mat, hw, hh, length, tintRgb, Math.max(0.55f, alpha));
+            drawBeamBox(coreVc, mat, hw, hh, length, tintRgb, Math.max(0.85f, alpha));
         }
 
         VertexConsumer bloomVc = buffers.getBuffer(RenderType.eyes(WHITE_TEX));

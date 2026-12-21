@@ -155,11 +155,18 @@ public final class HeroEventHandler {
             data.incrementData("fiskheroes:mask_open_timer", 5, maskOpen);
             data.incrementData("fiskheroes:mask_open_timer2", 20, maskOpen);
             if (!maskOpen) {
-                if (data.getFloat("fiskheroes:mask_open_timer") < 1e-4f) {
+                if (data.getFloat("fiskheroes:mask_open_timer") < 0.02f) {
                     data.set("fiskheroes:mask_open_timer", 0.0f, false);
                 }
-                if (data.getFloat("fiskheroes:mask_open_timer2") < 1e-4f) {
+                if (data.getFloat("fiskheroes:mask_open_timer2") < 0.02f) {
                     data.set("fiskheroes:mask_open_timer2", 0.0f, false);
+                }
+            } else {
+                if (data.getFloat("fiskheroes:mask_open_timer") > 0.98f) {
+                    data.set("fiskheroes:mask_open_timer", 1.0f, false);
+                }
+                if (data.getFloat("fiskheroes:mask_open_timer2") > 0.98f) {
+                    data.set("fiskheroes:mask_open_timer2", 1.0f, false);
                 }
             }
             data.set("fiskheroes:time_since_damaged", Math.min(2000, data.getInt("fiskheroes:time_since_damaged") + 1), false);
