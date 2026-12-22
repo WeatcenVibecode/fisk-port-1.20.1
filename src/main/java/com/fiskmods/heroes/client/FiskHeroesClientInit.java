@@ -81,7 +81,7 @@ public final class FiskHeroesClientInit {
         }
         ModelRestPose.remember(model);
         float partial = net.minecraft.client.Minecraft.getInstance().getFrameTime();
-        applyCustomAnimations(model, hero, entity, limbSwing, limbSwingAmount, partial);
+        applyCustomAnimations(model, hero, entity, limbSwing, limbSwingAmount);
         // Original order: the gliding pose is laid over the hero's own animations
         com.fiskmods.heroes.client.render.GlidePose.apply(model, entity, partial);
         if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
@@ -98,8 +98,7 @@ public final class FiskHeroesClientInit {
             Hero hero,
             LivingEntity entity,
             float limbSwing,
-            float limbSwingAmount,
-            float partial
+            float limbSwingAmount
     ) {
         HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
         if (renderer == null || renderer.getCustomAnimations().isEmpty() && renderer.getAnimationEvents().isEmpty()) {
@@ -110,10 +109,10 @@ public final class FiskHeroesClientInit {
             return;
         }
 
-        RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(entity, data, partial);
+        RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(entity, data, 1.0f);
         FskEvalContext ctx = new FskEvalContext();
         HeroPoseEvaluator.seedHumanoidBones(ctx, model);
-        ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partial);
+        ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, 1.0f);
         HeroPoseEvaluator.evaluateWithEvents(renderer, data, proxy, ctx);
         HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
         // Keep arms raised and following look direction while firing or charging beam abilities
