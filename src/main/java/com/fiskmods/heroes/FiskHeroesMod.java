@@ -51,6 +51,7 @@ public class FiskHeroesMod {
         com.fiskmods.heroes.common.pizza.PizzaBoxRecipe.register(modBus);
         EntitiesWorldModule.register(modBus);
         com.fiskmods.heroes.common.spell.SpellEntities.register(modBus);
+        com.fiskmods.heroes.common.projectile.GadgetEntities.register(modBus);
         SideModulesBootstrap.register(modBus);
         ModCreativeTabs.register(modBus);
         modBus.addListener(this::onCommonSetup);

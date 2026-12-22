@@ -1,4 +1,6 @@
 {
+  "death.attack.fiskheroes.gadget": "%1$s was struck down by %2$s",
+  "death.attack.fiskheroes.gadget.player": "%1$s was struck down by %2$s",
   "death.attack.fiskheroes.spell": "%1$s was slain by %2$s's magic",
   "death.attack.fiskheroes.spell.player": "%1$s was slain by %2$s's magic",
   "item.fiskheroes.creetle_jar": "Creetle Jar",

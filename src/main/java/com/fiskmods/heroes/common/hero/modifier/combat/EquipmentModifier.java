@@ -178,6 +178,15 @@ public class EquipmentModifier extends AbstractCombatModifier {
         DamageProfile profile = CombatHelper.getDamageProfile(gadgetCfg, selected);
         ResourceLocation gadgetRl = ResourceLocation.tryParse(selected);
 
+        com.fiskmods.heroes.common.projectile.GadgetType thrown = gadgetRl == null ? null
+                : com.fiskmods.heroes.common.projectile.GadgetType.byId(gadgetRl.getPath());
+        if (thrown != null) {
+            if (!user.level().isClientSide()) {
+                com.fiskmods.heroes.common.projectile.GadgetEntity.throwFrom(user, thrown, profile, gadgetCfg);
+            }
+            return true;
+        }
+
         CombatEntityHooks.ProjectileLauncher hook = CombatEntityHooks.getProjectileLauncher();
         if (hook != null && gadgetRl != null && hook.launch(user, gadgetRl, profile, gadgetCfg, origin, dir)) {
             return true;
@@ -190,39 +199,7 @@ public class EquipmentModifier extends AbstractCombatModifier {
     private static void executeGadgetFallback(LivingEntity user, String selected, JsonObject gadgetCfg,
                                               @Nullable DamageProfile profile, Vec3 origin, Vec3 dir) {
         CombatHelper.RaycastTarget hit = CombatHelper.raycast(user, 28.0, 0.25);
-        Vec3 impact = hit.hitPos();
-
-        if (selected.endsWith("smoke_pellet")) {
-            if (!user.level().isClientSide()) {
-                AABB area = new AABB(impact, impact).inflate(5.0);
-                for (LivingEntity target : user.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != user && e.isAlive())) {
-                    target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0));
-                }
-                if (user.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, impact.x, impact.y + 0.5, impact.z, 30, 1.8, 0.8, 1.8, 0.02);
-                }
-            }
-        } else if (selected.endsWith("freeze_grenade")) {
-            float radius = CombatHelper.getFloat(gadgetCfg, "radius", 4.0f);
-            if (!user.level().isClientSide()) {
-                AABB area = new AABB(impact, impact).inflate(radius);
-                for (LivingEntity target : user.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != user && e.isAlive())) {
-                    CombatHelper.applyDamageProfile(user, target, profile, 16.0f, 1.0f, dir, 0.2f);
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 3));
-                    target.setTicksFrozen(180);
-                }
-            }
-        } else if (selected.endsWith("grenade")) {
-            float radius = CombatHelper.getFloat(gadgetCfg, "radius", 8.0f);
-            if (!user.level().isClientSide()) {
-                user.level().explode(user, impact.x, impact.y, impact.z,
-                        Math.min(4.0f, radius * 0.5f), Level.ExplosionInteraction.NONE);
-                AABB area = new AABB(impact, impact).inflate(radius);
-                for (LivingEntity target : user.level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && e != user)) {
-                    CombatHelper.applyDamageProfile(user, target, profile, 30.0f, 1.0f, target.position().subtract(impact), 0.6f);
-                }
-            }
-        } else if (hit.entity() != null) {
+        if (hit.entity() != null) {
             CombatHelper.applyDamageProfile(user, hit.entity(), profile, 8.0f, 1.0f, dir, 0.2f);
         }
     }
