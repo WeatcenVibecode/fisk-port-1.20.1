@@ -94,6 +94,11 @@ public final class ClientEventHandler {
             ControlledFlightClient.tick(mc, mc.player, data);
             GlideClient.tick(mc.player, data);
             TentacleLiftClient.tick(mc.player, hero, data);
+            // Original ModifierSonicWaves: screaming downward holds the body up
+            if (data.getBoolean("fiskheroes:sonic_waves") && !mc.player.getAbilities().flying && !mc.isPaused()) {
+                float down = Math.max(mc.player.getXRot() - 45.0f, 0.0f) / 45.0f;
+                mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0.0, 0.05 * down, 0.0));
+            }
             // Hold-to-aim + Right-Click-to-fire for non-charging hold attacks (repulsor_blast, energy_bolt/crab cannon)
             // Use raw isDown() edge detection because vanilla handleKeybinds() consumes keyUse clicks earlier in the tick.
             boolean useDown = mc.options.keyUse.isDown();

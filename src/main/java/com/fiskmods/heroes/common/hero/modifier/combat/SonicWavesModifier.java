@@ -32,6 +32,9 @@ public class SonicWavesModifier extends AbstractBeamModifier {
         boolean active = data.getBoolean(KEY_ACTIVE);
         data.incrementData(KEY_TIMER, 4, 4, active);
         if (!active) return;
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().flying)) {
+            entity.fallDistance = Math.max(entity.fallDistance - 0.4f * Math.max(entity.getXRot() - 45.0f, 0.0f) / 45.0f, 0.0f);
+        }
 
         JsonObject cfg = entry.getConfig();
         DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
