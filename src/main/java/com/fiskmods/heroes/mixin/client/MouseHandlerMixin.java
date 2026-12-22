@@ -14,13 +14,13 @@ public abstract class MouseHandlerMixin {
 
     @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = TURN), index = 0)
     private double fiskheroes$invertYaw(double yaw) {
-        double turned = HeroCamera.mouseYaw(yaw);
+        double turned = HeroCamera.mouseYaw(yaw) * com.fiskmods.fisktag.client.weapon.WeaponClientEvents.scopeMouseFactor();
         return WebClient.isViewInverted() ? -turned : turned;
     }
 
     @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = TURN), index = 1)
     private double fiskheroes$invertPitch(double pitch) {
-        double turned = HeroCamera.mousePitch(pitch);
+        double turned = HeroCamera.mousePitch(pitch) * com.fiskmods.fisktag.client.weapon.WeaponClientEvents.scopeMouseFactor();
         return WebClient.isViewInverted() ? -turned : turned;
     }
 }

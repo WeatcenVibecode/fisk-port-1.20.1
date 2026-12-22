@@ -236,6 +236,10 @@ public final class BlocksItemsModule {
     public static final RegistryObject<RecipeSerializer<SuitFabricatorRecipe>> SUIT_FABRICATOR_RECIPE_SERIALIZER =
             RECIPE_SERIALIZERS.register("suit_fabricating", () -> SuitFabricatorRecipe.Serializer.INSTANCE);
 
+    public static final RegistryObject<RecipeSerializer<?>> BOW_REPAIR_SERIALIZER = RECIPE_SERIALIZERS.register(
+            "bow_repair", () -> new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(
+                    com.fiskmods.heroes.common.recipe.BowRepairRecipe::new));
+
     private BlocksItemsModule() {}
 
     public static void register(IEventBus modBus) {

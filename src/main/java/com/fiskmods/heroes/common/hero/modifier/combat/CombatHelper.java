@@ -188,6 +188,16 @@ public final class CombatHelper {
         if (!hurt) {
             return false;
         }
+        // Original ModifierArchery: a shuriken breaks a bow held sideways to block it
+        if (profile != null && profile.getTypes().containsKey("SHURIKEN")
+                && target.getMainHandItem().getItem() instanceof com.fiskmods.heroes.common.item.weapons.CompoundBowItem
+                && com.fiskmods.heroes.common.data.HeroDataProvider.get(target)
+                        .map(d -> d.getBoolean(ArcheryModifier.KEY_HORIZONTAL_BOW)).orElse(false)) {
+            com.fiskmods.heroes.common.item.weapons.CompoundBowItem.setBroken(target.getMainHandItem(), true);
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                    net.minecraft.sounds.SoundEvents.ITEM_BREAK, target.getSoundSource(), 0.8f,
+                    0.8f + target.getRandom().nextFloat() * 0.4f);
+        }
 
         if (profile != null) {
             Map<String, Object> props = profile.getProperties();

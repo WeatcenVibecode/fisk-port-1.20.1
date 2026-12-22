@@ -4,8 +4,31 @@
     "parent": "builtin/entity"
   },
   "perspectives": {
-    "gui": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } },
-    "ground": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } },
-    "fixed": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } }
-  }
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "fiskheroes:item/compound_bow"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "fiskheroes:item/compound_bow"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "fiskheroes:item/compound_bow"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "fiskheroes:broken": 1
+      },
+      "model": "fiskheroes:item/compound_bow_broken"
+    }
+  ]
 }

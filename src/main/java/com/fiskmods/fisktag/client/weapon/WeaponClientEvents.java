@@ -104,6 +104,27 @@ public final class WeaponClientEvents {
         event.setRoll(event.getRoll() + shake[2]);
     }
 
+    /**
+     * The original lowers the sensitivity setting itself while scoped; this is the same change as a factor on the
+     * mouse movement, which the game has already scaled by {@code (sensitivity * 0.6 + 0.2)^3}.
+     */
+    public static double scopeMouseFactor() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        FiskTagWeaponDef def = FiskTagWeaponAnimation.heldWeapon(player);
+        if (def == null || !def.hasScope() || !mc.options.getCameraType().isFirstPerson()) {
+            return 1.0;
+        }
+        float scope = WeaponClientState.scope(player, mc.getFrameTime());
+        if (scope <= 0) {
+            return 1.0;
+        }
+        double sensitivity = mc.options.sensitivity().get();
+        double scoped = sensitivity * (1.0 - def.scopeZoom() * 0.7 * scope);
+        double ratio = (scoped * 0.6 + 0.2) / (sensitivity * 0.6 + 0.2);
+        return ratio * ratio * ratio;
+    }
+
     /** Scope zoom (original {@code ClientRenderHandler.onFOVUpdate}). */
     private static void onFov(ComputeFovModifierEvent event) {
         Minecraft mc = Minecraft.getInstance();
