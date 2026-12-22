@@ -53,7 +53,7 @@ public class TentaclesModifier extends AbstractCombatModifier {
         tickCooldown(data);
         boolean active = data.getBoolean(KEY_TENTACLES);
         data.incrementData(KEY_TIMER, 5, 5, active);
-        data.incrementData(KEY_EXTEND_TIMER, 12, 12, active);
+        data.incrementData(KEY_EXTEND_TIMER, 10, 10, active);
         data.incrementData(KEY_GRAB_TIMER, 5, 5, active && grabId(data) > -1);
         float prevJab = data.getFloat(KEY_JAB_TIMER);
         float nextJab = Math.max(0.0f, prevJab - JAB_DECAY);

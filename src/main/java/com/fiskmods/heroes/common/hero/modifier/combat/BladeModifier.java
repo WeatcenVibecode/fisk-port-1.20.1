@@ -19,7 +19,7 @@ public class BladeModifier extends AbstractCombatModifier {
 
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
-        data.incrementData(KEY_BLADE_TIMER, 4, 4, data.getBoolean(KEY_BLADE));
+        data.incrementData(KEY_BLADE_TIMER, 8, 8, data.getBoolean(KEY_BLADE));
     }
 
     @Override

@@ -141,7 +141,8 @@ class CombatModifiersTest {
         // Aim up until aimed_timer reaches 1.0
         CombatModifiers.ENERGY_BOLT.onKeyBind(null, mk50, boltEntry, data, "AIM", true);
         assertTrue(data.getBoolean("fiskheroes:aiming"));
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 15; i++) { // original: 4 ticks to raise the arm + 10 to unfold the weapon
+            com.fiskmods.heroes.common.data.AnimationVars.tickAim(data);
             CombatModifiers.ENERGY_BOLT.tick(null, mk50, boltEntry, data);
         }
         assertEquals(1.0f, data.getFloat("fiskheroes:aiming_timer"), 1e-4f);
@@ -222,7 +223,7 @@ class CombatModifiersTest {
         ModifierEntry bladeEntry = findModifier("mk50_nanites", "blade");
         CombatModifiers.BLADE.onKeyBind(null, mk50, bladeEntry, data, "BLADE", true);
         assertTrue(data.getBoolean(BladeModifier.KEY_BLADE));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 8; i++) {
             CombatModifiers.BLADE.tick(null, mk50, bladeEntry, data);
         }
         assertEquals(1.0f, data.getFloat(BladeModifier.KEY_BLADE_TIMER), 1e-4f);

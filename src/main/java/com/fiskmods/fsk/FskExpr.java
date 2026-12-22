@@ -7,10 +7,9 @@ package com.fiskmods.fsk;
 public interface FskExpr {
     double eval(FskEvalContext ctx);
 
-    /** Original {@code FskMath.curve}: sine ease {@code (sin((2x-1)*PI/2)+1)/2}, input clamped to 0..1. */
+    /** Original {@code FskMath.curve}: sine ease {@code (sin((2x-1)*PI/2)+1)/2}; like the original it does not clamp. */
     static double curve(double x) {
-        double c = clamp(x, 0.0, 1.0);
-        return (Math.sin((c * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0;
+        return (Math.sin((x * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0;
     }
 
     static double clamp(double val, double min, double max) {
@@ -29,11 +28,16 @@ public interface FskExpr {
         return a + t * diff;
     }
 
-    static double animate(double t, double duration, double delay) {
-        if (duration <= 0.0) {
-            return t >= delay ? 1.0 : 0.0;
-        }
-        return clamp((t - delay) / duration, 0.0, 1.0);
+    /** Original {@code FskMath.animate}: progress through the window, and 0 both before and after it. */
+    static double animate(double frame, double duration, double frameStart) {
+        return frame > frameStart && frame <= frameStart + duration ? (frame - frameStart) / duration : 0.0;
+    }
+
+    static double wrapAngleTo180(double value) {
+        value %= 360.0;
+        if (value >= 180.0) value -= 360.0;
+        if (value < -180.0) value += 360.0;
+        return value;
     }
 
     static double animate2(double t, double duration, double delay, double fadeIn, double fadeOut) {
@@ -61,7 +65,7 @@ public interface FskExpr {
             case "exp" -> Math.exp(arg(args, 0));
             case "floor" -> Math.floor(arg(args, 0));
             case "ceil" -> Math.ceil(arg(args, 0));
-            case "round" -> Math.rint(arg(args, 0));
+            case "round" -> (double) Math.round(arg(args, 0));
             case "signum" -> Math.signum(arg(args, 0));
             case "curve" -> curve(arg(args, 0));
             case "min" -> Math.min(arg(args, 0), arg(args, 1));
@@ -70,7 +74,18 @@ public interface FskExpr {
             case "lerp" -> lerp(arg(args, 0), arg(args, 1), arg(args, 2));
             case "animate" -> animate(arg(args, 0), arg(args, 1), arg(args, 2));
             case "animate2" -> animate2(arg(args, 0), arg(args, 1), arg(args, 2), arg(args, 3), arg(args, 4));
-            case "if" -> arg(args, 0) != 0.0 ? arg(args, 1) : arg(args, 2);
+            case "if" -> arg(args, 0) == 1.0 ? arg(args, 1) : arg(args, 2);
+            case "log10" -> Math.log10(arg(args, 0));
+            case "cbrt" -> Math.cbrt(arg(args, 0));
+            case "sinh" -> Math.sinh(arg(args, 0));
+            case "cosh" -> Math.cosh(arg(args, 0));
+            case "tanh" -> Math.tanh(arg(args, 0));
+            case "expm1" -> Math.expm1(arg(args, 0));
+            case "hypot" -> Math.hypot(arg(args, 0), arg(args, 1));
+            case "logn" -> Math.log(arg(args, 1)) / Math.log(arg(args, 0));
+            case "root" -> Math.pow(arg(args, 0), 1.0 / arg(args, 1));
+            case "rotlerp" -> lerpAngle(arg(args, 0), arg(args, 1), arg(args, 2));
+            case "wrapto180" -> wrapAngleTo180(arg(args, 0));
             default -> throw new IllegalArgumentException("Unknown FSK function: " + name);
         };
     }

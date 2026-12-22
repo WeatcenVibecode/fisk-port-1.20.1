@@ -19,6 +19,14 @@ public interface IEntityBridge {
 
     double getMotionY();
 
+    default boolean isInvulnerable() {
+        return false;
+    }
+
+    default boolean isBlocking() {
+        return false;
+    }
+
     double getX();
 
     double getY();

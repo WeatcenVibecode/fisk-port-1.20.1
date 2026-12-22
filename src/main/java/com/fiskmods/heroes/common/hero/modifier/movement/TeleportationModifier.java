@@ -27,6 +27,8 @@ public class TeleportationModifier implements IHeroModifier {
     public static final String DATA_LAST_Y = "fiskheroes:teleport_last_y";
     public static final String DATA_LAST_Z = "fiskheroes:teleport_last_z";
     public static final String DATA_COUNT = "fiskheroes:teleport_count";
+    public static final String DATA_DELAY = "fiskheroes:teleport_delay";
+    private static final int TELEPORT_DELAY_TICKS = 6;
 
     private static final double DEFAULT_RANGE = 64.0;
     private static final int COOLDOWN_TICKS = 10;
@@ -43,13 +45,25 @@ public class TeleportationModifier implements IHeroModifier {
         if (cd > 0) {
             data.set(DATA_COOLDOWN, cd - 1, false);
         }
+
+        // Original ModifierTeleportation: a 6 tick wind-up (TELEPORT_DELAY) with its animation, then the jump
+        int delay = data.getInt(DATA_DELAY);
+        data.incrementData("fiskheroes:teleport_timer", 5, delay > 0);
+        if (delay > 0) {
+            data.set(DATA_DELAY, delay - 1, true);
+            if (delay == 1 && entity instanceof ServerPlayer player) {
+                player.fallDistance = 0.0f;
+                player.teleportTo(data.getDouble(DATA_LAST_X), data.getDouble(DATA_LAST_Y), data.getDouble(DATA_LAST_Z));
+                MovementHelper.playSoundEvent(player, hero, entry, "TELEPORT");
+            }
+        }
     }
 
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if (!pressed || data == null) return;
         if (!MovementHelper.matchesKey(entry, keyBindId, "TELEPORT")) return;
-        if (data.getInt(DATA_COOLDOWN) > 0) return;
+        if (data.getInt(DATA_COOLDOWN) > 0 || data.getInt(DATA_DELAY) > 0) return;
         if (player == null || player.level() == null) return;
 
         double range = getRange(entry);
@@ -62,9 +76,7 @@ public class TeleportationModifier implements IHeroModifier {
         }
 
         recordTeleport(data, dest, COOLDOWN_TICKS);
-        player.fallDistance = 0.0f;
-        player.teleportTo(dest.x, dest.y, dest.z);
-        MovementHelper.playSoundEvent(player, hero, entry, "TELEPORT");
+        data.set(DATA_DELAY, TELEPORT_DELAY_TICKS, true);
     }
 
     public static double getRange(@Nullable ModifierEntry entry) {

@@ -108,6 +108,9 @@ public class EquipmentModifier extends AbstractCombatModifier {
         }
 
         CombatHelper.playConfiguredSound(user, gadgetCfg, "USE", 0.9f, 1.0f);
+        if (selected.contains("web")) {
+            com.fiskmods.heroes.common.data.AnimationVars.onWebShot(data);
+        }
 
         Vec3 origin = user.getEyePosition();
         Vec3 dir = user.getLookAngle().normalize();

@@ -1,0 +1,107 @@
+package com.fiskmods.heroes.common.data;
+
+import com.fiskmods.heroes.common.hero.Hero;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.world.entity.player.Player;
+
+import javax.annotation.Nullable;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The animation variables of the original {@code Vars} table that are not owned by a single modifier: each one is an
+ * interpolation timer rising/falling over a fixed number of ticks while its condition holds (original
+ * {@code SHHelper.incr} calls). Runs once per server tick, also without a hero so the values drain smoothly.
+ */
+public final class AnimationVars {
+    /** Ticks since a web gadget fired from the left / right hand (original {@code TICKS_SINCE_WEBSHOOT}). */
+    public static final String WEB_SHOOT_LEFT = "fiskheroes:web_shoot_ticks_left";
+    public static final String WEB_SHOOT_RIGHT = "fiskheroes:web_shoot_ticks_right";
+    private static final int DEFAULT_MASK_TICKS = 5;
+    private static Map<String, Integer> maskTicks;
+
+    private AnimationVars() {}
+
+    public static void tick(Player player, @Nullable Hero hero, IHeroData data) {
+        boolean flying = data.getBoolean("fiskheroes:flying");
+        boolean gliding = data.getBoolean("fiskheroes:gliding");
+
+        // DataVarLevitate
+        data.incrementData("fiskheroes:levitate_timer", 6, !player.isSprinting() && flying);
+        // ModifierIntangibility, ModifierChargedPunch
+        data.incrementData("fiskheroes:intangibility_timer", 10, data.getBoolean("fiskheroes:intangible"));
+        data.incrementData("fiskheroes:punchmode_timer", 5, data.getBoolean("fiskheroes:punchmode"));
+        // ModifierGliding
+        data.incrementData("fiskheroes:wing_animation_timer", 6, gliding);
+        data.incrementData("fiskheroes:gliding_timer", 10, 6, gliding);
+        // ModifierWebSwinging
+        data.incrementData("fiskheroes:web_rappel_timer", 8,
+                data.getBoolean("fiskheroes:web_swinging") && data.getBoolean("fiskheroes:web_attached") && player.isShiftKeyDown());
+        // CommonSuitHandler: the arm stays raised for 14 ticks after a shot
+        webAim(data, WEB_SHOOT_RIGHT, "fiskheroes:web_aim_right_timer");
+        webAim(data, WEB_SHOOT_LEFT, "fiskheroes:web_aim_left_timer");
+
+        boolean maskOpen = data.getBoolean("fiskheroes:mask_open");
+        int ticks = maskToggleTicks(hero);
+        data.incrementData("fiskheroes:mask_open_timer", ticks, maskOpen);
+        data.incrementData("fiskheroes:mask_open_timer2", ticks, maskOpen);
+
+        tickAim(data);
+    }
+
+    /** Arm raise (4 ticks), then the weapon unfolds (10 ticks); the weapon fires only when both are complete. */
+    public static void tickAim(IHeroData data) {
+        data.incrementData("fiskheroes:aiming_timer", 4, data.getBoolean("fiskheroes:aiming"));
+        data.incrementData("fiskheroes:aimed_timer", 10, data.getFloat("fiskheroes:aiming_timer") >= 1.0f);
+    }
+
+    /** A web gadget was fired: alternate hands like the original {@code IWebGadget.doUseAnimation}. */
+    public static void onWebShot(IHeroData data) {
+        int left = ticksSince(data, WEB_SHOOT_LEFT);
+        int right = ticksSince(data, WEB_SHOOT_RIGHT);
+        data.set(right < 8 && right < left ? WEB_SHOOT_LEFT : WEB_SHOOT_RIGHT, 0, false);
+    }
+
+    private static int ticksSince(IHeroData data, String key) {
+        return data.getRaw(key) == null ? 255 : data.getInt(key);
+    }
+
+    private static void webAim(IHeroData data, String ticksKey, String timerKey) {
+        int since = ticksSince(data, ticksKey);
+        if (since < 255 && data.getRaw(ticksKey) != null) {
+            data.set(ticksKey, since + 1, false);
+        }
+        data.incrementData(timerKey, 3, 6, since + 1 < 14 && data.getRaw(ticksKey) != null);
+    }
+
+    /** {@code maskToggleTicks} of the hero's default iteration in {@code heropack.json}. */
+    public static int maskToggleTicks(@Nullable Hero hero) {
+        if (maskTicks == null) {
+            maskTicks = loadMaskTicks();
+        }
+        return hero == null ? DEFAULT_MASK_TICKS : maskTicks.getOrDefault(hero.getId().toString(), DEFAULT_MASK_TICKS);
+    }
+
+    private static Map<String, Integer> loadMaskTicks() {
+        Map<String, Integer> out = new HashMap<>();
+        try (InputStream in = AnimationVars.class.getResourceAsStream("/heropack.json")) {
+            if (in != null) {
+                JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                JsonObject alts = root.has("alts") ? root.getAsJsonObject("alts") : new JsonObject();
+                for (var entry : alts.entrySet()) {
+                    JsonObject def = entry.getValue().getAsJsonObject().getAsJsonObject("$DEFAULT");
+                    if (def != null && def.has("maskToggleTicks")) {
+                        out.put(entry.getKey(), def.get("maskToggleTicks").getAsInt());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            com.fiskmods.heroes.FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read heropack.json: {}", e.toString());
+        }
+        return out;
+    }
+}

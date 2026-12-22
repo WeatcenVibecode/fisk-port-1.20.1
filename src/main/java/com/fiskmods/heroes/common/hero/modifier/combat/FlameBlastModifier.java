@@ -20,7 +20,6 @@ public class FlameBlastModifier extends AbstractBeamModifier {
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         boolean aiming = data.getBoolean("fiskheroes:aiming");
-        updateAimTimers(data, aiming);
         boolean active = data.getBoolean(KEY_ACTIVE) || (aiming && data.getFloat("fiskheroes:aimed_timer") >= 1.0f);
         if (active) {
             fireBeamTick(entity, entry, data, ParticleTypes.FLAME, true);

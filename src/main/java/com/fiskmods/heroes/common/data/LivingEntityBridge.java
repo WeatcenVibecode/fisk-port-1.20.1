@@ -67,6 +67,16 @@ public class LivingEntityBridge implements IEntityBridge {
     }
 
     @Override
+    public boolean isInvulnerable() {
+        return entity.isInvulnerable();
+    }
+
+    @Override
+    public boolean isBlocking() {
+        return entity.isBlocking();
+    }
+
+    @Override
     public double getMotionY() {
         // Players move themselves: on the server only the position delta shows the real fall speed
         if (entity instanceof net.minecraft.server.level.ServerPlayer) {

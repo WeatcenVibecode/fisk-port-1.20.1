@@ -11,7 +11,7 @@ public final class FskParser {
     private enum TokenType {
         NUMBER, VAR, IDENT, STRING,
         LPAREN, RPAREN, COMMA,
-        PLUS, MINUS, STAR, SLASH, CARET, PRIME,
+        PLUS, MINUS, STAR, SLASH, CARET, PERCENT, PRIME,
         EQ, PLUSEQ, MINUSEQ, STAREQ, SLASHEQ,
         AT, ARROW, ANGLE_ARROW,
         LT, LE, GT, GE, EQEQ, NEQ, ANDAND, OROR, BANG,
@@ -103,7 +103,7 @@ public final class FskParser {
         while (match(TokenType.OROR)) {
             FskExpr right = parseAnd();
             FskExpr l = left;
-            left = ctx -> (l.eval(ctx) != 0.0 || right.eval(ctx) != 0.0) ? 1.0 : 0.0;
+            left = ctx -> (l.eval(ctx) != 1.0 && right.eval(ctx) != 1.0) ? 0.0 : 1.0; // original OR
         }
         return left;
     }
@@ -113,7 +113,7 @@ public final class FskParser {
         while (match(TokenType.ANDAND)) {
             FskExpr right = parseEquality();
             FskExpr l = left;
-            left = ctx -> (l.eval(ctx) != 0.0 && right.eval(ctx) != 0.0) ? 1.0 : 0.0;
+            left = ctx -> (l.eval(ctx) == 1.0 && right.eval(ctx) == 1.0) ? 1.0 : 0.0; // original AND
         }
         return left;
     }
@@ -175,6 +175,10 @@ public final class FskParser {
                     double d = right.eval(ctx);
                     return d == 0.0 ? 0.0 : l.eval(ctx) / d;
                 };
+            } else if (match(TokenType.PERCENT)) {
+                FskExpr right = parseUnary();
+                FskExpr l = left;
+                left = ctx -> l.eval(ctx) % right.eval(ctx);
             } else if (startsImplicitFactor(peek().type())) {
                 FskExpr right = parsePower();
                 FskExpr l = left;
@@ -203,7 +207,7 @@ public final class FskParser {
         }
         if (match(TokenType.BANG)) {
             FskExpr inner = parseUnary();
-            return ctx -> inner.eval(ctx) == 0.0 ? 1.0 : 0.0;
+            return ctx -> inner.eval(ctx) == 1.0 ? 0.0 : 1.0; // original NOT
         }
         return parsePower();
     }
@@ -253,6 +257,9 @@ public final class FskParser {
                 }
                 if ("true".equals(ident)) {
                     return ctx -> 1.0;
+                }
+                if ("e".equals(ident) && !check(TokenType.LPAREN)) {
+                    return ctx -> Math.E;
                 }
                 if ("false".equals(ident)) {
                     return ctx -> 0.0;
@@ -470,6 +477,7 @@ public final class FskParser {
                 case '*' -> TokenType.STAR;
                 case '/' -> TokenType.SLASH;
                 case '^' -> TokenType.CARET;
+                case '%' -> TokenType.PERCENT;
                 case '\'' -> TokenType.PRIME;
                 case '=' -> TokenType.EQ;
                 case '@' -> TokenType.AT;

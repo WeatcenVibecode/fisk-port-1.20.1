@@ -21,7 +21,6 @@ public class RepulsorBlastModifier extends AbstractProjectileAbilityModifier {
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         tickCooldown(data);
         if (entity == null) {
-            updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
         }
     }
 

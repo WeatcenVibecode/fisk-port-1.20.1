@@ -60,8 +60,8 @@ public class ShieldModifier extends AbstractCombatModifier {
 
         boolean deployed = data.getBoolean(KEY_SHIELD) && cd == 0;
         boolean blocking = deployed && data.getBoolean(KEY_BLOCKING);
-        data.incrementData(KEY_SHIELD_TIMER, 4, 4, deployed);
-        data.incrementData(KEY_BLOCKING_TIMER, 3, 3, blocking);
+        data.incrementData(KEY_SHIELD_TIMER, 10, 10, deployed);
+        data.incrementData(KEY_BLOCKING_TIMER, 5, 5, blocking);
     }
 
     @Override

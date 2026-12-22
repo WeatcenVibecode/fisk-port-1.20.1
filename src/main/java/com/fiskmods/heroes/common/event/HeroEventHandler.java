@@ -109,6 +109,7 @@ public final class HeroEventHandler {
             if (hero == null) {
                 clearHeroAttributes(player);
                 com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);
+                com.fiskmods.heroes.common.data.AnimationVars.tick(player, null, data);
                 float prevScale = data.getRaw("fiskheroes:scale") instanceof Number n ? n.floatValue() : 1.0f;
                 if (Math.abs(prevScale - 1.0f) > 1e-4f) {
                     data.set("fiskheroes:scale", 1.0f, true);
@@ -158,8 +159,6 @@ public final class HeroEventHandler {
             }
 
             boolean maskOpen = data.getBoolean("fiskheroes:mask_open");
-            data.incrementData("fiskheroes:mask_open_timer", 5, maskOpen);
-            data.incrementData("fiskheroes:mask_open_timer2", 20, maskOpen);
             if (!maskOpen) {
                 if (data.getFloat("fiskheroes:mask_open_timer") < 0.02f) {
                     data.set("fiskheroes:mask_open_timer", 0.0f, false);
@@ -179,6 +178,8 @@ public final class HeroEventHandler {
 
             HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
 
+            com.fiskmods.heroes.common.data.AnimationVars.tick(player, hero, data);
+
             boolean aiming = data.getBoolean("fiskheroes:aiming");
             if (aiming && hero.getSuppliedFunctions().containsKey("canAim")) {
                 Object allowed = hero.getSuppliedFunctions().get("canAim").invoke(proxy);
@@ -187,8 +188,6 @@ public final class HeroEventHandler {
                     data.set("fiskheroes:aiming", false, true);
                 }
             }
-            data.incrementData("fiskheroes:aiming_timer", 4, 4, aiming);
-            data.incrementData("fiskheroes:aimed_timer", 4, 2, aiming && data.getFloat("fiskheroes:aiming_timer") >= 1.0f);
 
             if (hero.getTickHandler() != null) {
                 hero.getTickHandler().tick(proxy, MANAGER_PROXY);
@@ -229,12 +228,12 @@ public final class HeroEventHandler {
             if (!hasShield) {
                 data.set("fiskheroes:shield", false, false);
                 data.set("fiskheroes:shield_blocking", false, false);
-                data.incrementData("fiskheroes:shield_timer", 4, false);
-                data.incrementData("fiskheroes:shield_blocking_timer", 4, false);
+                data.incrementData("fiskheroes:shield_timer", 10, false);
+                data.incrementData("fiskheroes:shield_blocking_timer", 5, false);
             }
             if (!hasBlade) {
                 data.set("fiskheroes:blade", false, false);
-                data.incrementData("fiskheroes:blade_timer", 4, false);
+                data.incrementData("fiskheroes:blade_timer", 8, false);
             }
             if (!hasChargedBeam) {
                 data.set("fiskheroes:beam_charging", false, false);

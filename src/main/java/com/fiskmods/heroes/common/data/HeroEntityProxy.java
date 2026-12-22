@@ -41,6 +41,14 @@ public class HeroEntityProxy {
         return bridge.isPunching();
     }
 
+    public boolean isInvulnerable() {
+        return bridge.isInvulnerable();
+    }
+
+    public boolean isBlocking() {
+        return bridge.isBlocking();
+    }
+
     public boolean isBookPlayer() {
         return false;
     }

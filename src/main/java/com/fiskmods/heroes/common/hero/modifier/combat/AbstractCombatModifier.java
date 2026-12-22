@@ -57,8 +57,4 @@ public abstract class AbstractCombatModifier implements IHeroModifier {
         return false;
     }
 
-    protected static void updateAimTimers(IHeroData data, boolean aiming) {
-        data.incrementData("fiskheroes:aiming_timer", 4, 4, aiming);
-        data.incrementData("fiskheroes:aimed_timer", 4, 2, aiming && data.getFloat("fiskheroes:aiming_timer") >= 1.0f);
-    }
 }

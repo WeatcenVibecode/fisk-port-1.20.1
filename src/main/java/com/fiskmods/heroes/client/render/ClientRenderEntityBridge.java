@@ -38,7 +38,6 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
 
         Hero hero = HeroHelper.getHero(entity);
         String suitName = hero != null ? hero.getId().toString() : "";
-        Vec3 delta = entity.getDeltaMovement();
         float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
         float punch = entity.getAttackAnim(partialTick);
 
@@ -61,7 +60,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
                 partialTick,
                 entity.tickCount,
                 pitch,
-                delta.length(),
+                new Vec3(entity.getX() - entity.xo, entity.getY() - entity.yo, entity.getZ() - entity.zo).length(),
                 punch,
                 false,
                 "NONE",

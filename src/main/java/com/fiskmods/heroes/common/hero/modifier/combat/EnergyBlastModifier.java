@@ -19,7 +19,6 @@ public class EnergyBlastModifier extends AbstractProjectileAbilityModifier {
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         tickCooldown(data);
-        updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
     }
 
     @Override

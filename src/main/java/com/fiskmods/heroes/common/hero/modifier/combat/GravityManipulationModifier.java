@@ -27,7 +27,6 @@ public class GravityManipulationModifier extends AbstractCombatModifier {
 
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
-        updateAimTimers(data, data.getBoolean("fiskheroes:aiming"));
         if (!data.getBoolean(KEY_ACTIVE)) return;
 
         JsonObject cfg = entry.getConfig();

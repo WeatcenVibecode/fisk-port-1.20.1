@@ -102,6 +102,8 @@ public class RenderEntityProxy {
     public boolean isPunching() { return heroProxy.isPunching(); }
     public boolean isUsingItem() { return heroProxy.isUsingItem(); }
     public boolean isBookPlayer() { return heroProxy.isBookPlayer(); }
+    public boolean isInvulnerable() { return heroProxy.isInvulnerable(); }
+    public boolean isBlocking() { return wearer != null && wearer.isBlocking(); }
     public boolean isWearingFullSuit() { return wearingFullSuit; }
     public float rotPitch() { return rotPitch; }
     public double getPunchTimerInterpolated() { return punchTimer; }
@@ -159,6 +161,7 @@ public class RenderEntityProxy {
         }
         public String getDisplayType() { return displayType; }
         public boolean isStatic() { return staticFlag; }
+        public boolean isSkinShown() { return true; }
     }
 
     public static final class TentacleView {
