@@ -255,6 +255,7 @@ public enum HeroWeaponClient implements IClientItemExtensions {
             if (event.getSkin(skin) instanceof PlayerRenderer renderer) {
                 renderer.addLayer(new OffhandLayer(renderer));
                 renderer.addLayer(new EquippedWeaponLayer(renderer));
+                renderer.addLayer(new QuiverLayer(renderer));
             }
         }
     }

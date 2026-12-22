@@ -32,6 +32,19 @@ final class AugmentAutotestScript {
         if (server == null || mc.player == null) {
             return;
         }
+        if (fileName.startsWith("aug_quiver")) {
+            if (t == 4) {
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+                    ItemStack quiver = new ItemStack(BlocksItemsModule.QUIVER.get());
+                    com.fiskmods.heroes.common.item.weapons.QuiverItem.saveSlots(quiver, java.util.List.of(
+                            new ItemStack(net.minecraft.world.item.Items.ARROW, 20),
+                            new ItemStack(net.minecraft.world.item.Items.ARROW, 12)));
+                    sp.getInventory().setItem(9, quiver);
+                });
+            }
+            return;
+        }
         if (t == 4) {
             server.execute(() -> {
                 ServerPlayer sp = server.getPlayerList().getPlayers().get(0);

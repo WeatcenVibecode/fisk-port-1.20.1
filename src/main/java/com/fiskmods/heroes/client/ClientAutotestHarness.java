@@ -732,6 +732,9 @@ public final class ClientAutotestHarness {
         // The Suit Augmentor's screen (see AugmentAutotestScript)
         list.add(new Scenario("aug_gui.png", "fiskheroes:iron_man", CameraType.FIRST_PERSON, 0.0f, 0.0f, 30, null, false, false));
 
+        list.add(new Scenario("aug_quiver.png", "fiskheroes:dark_archer", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_quiver_side.png", "fiskheroes:dark_archer", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, true, false));
+
         // Web slinging and ceiling crawling (scripted input, see WebAutotestScript)
         list.add(new Scenario("web_swing_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -40.0f, 64, null, false, false));
         list.add(new Scenario("web_swing_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -40.0f, 64, null, false, false));
