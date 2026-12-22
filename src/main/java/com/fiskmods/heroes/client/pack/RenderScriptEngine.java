@@ -29,9 +29,26 @@ public class RenderScriptEngine {
     }
 
     private final ScriptSourceResolver resolver;
+    private final String scriptDir;
 
     public RenderScriptEngine(ScriptSourceResolver resolver) {
+        this(resolver, "renderers/heroes/");
+    }
+
+    /** @param scriptDir folder that {@code extend} and {@code implement} ids are resolved in (heroes, weapons) */
+    public RenderScriptEngine(ScriptSourceResolver resolver, String scriptDir) {
         this.resolver = resolver;
+        this.scriptDir = scriptDir;
+    }
+
+    /** A script evaluated with its {@code extend} chain, before {@code init} runs. */
+    public record LoadedScript(ScriptableObject scope, Map<String, String> textures) {}
+
+    /** Evaluates a script for renderers other than heroes; the caller must be inside {@link #enterContext()}. */
+    public LoadedScript evaluateScript(Context cx, ResourceLocation id, String scriptSource) {
+        Map<String, String> textures = new LinkedHashMap<>();
+        ScriptableObject scope = evaluateRecursive(cx, cx.initSafeStandardObjects(), id, scriptSource, textures, new ArrayList<>(), 0);
+        return new LoadedScript(scope, textures);
     }
 
     public static Context enterContext() {
@@ -247,11 +264,11 @@ public class RenderScriptEngine {
         return raw.contains(":") ? new ResourceLocation(raw) : new ResourceLocation("fiskheroes", raw);
     }
 
-    private static String resolveRendererPath(ResourceLocation rl) {
+    private String resolveRendererPath(ResourceLocation rl) {
         String path = rl.getPath();
         if (!path.endsWith(".js")) {
             path = path + ".js";
         }
-        return "assets/" + rl.getNamespace() + "/renderers/heroes/" + path;
+        return "assets/" + rl.getNamespace() + "/" + scriptDir + path;
     }
 }

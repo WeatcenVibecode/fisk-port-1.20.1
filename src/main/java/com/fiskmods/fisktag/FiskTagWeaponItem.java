@@ -1,5 +1,6 @@
 package com.fiskmods.fisktag;
 
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
+import java.util.function.Consumer;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -53,7 +56,8 @@ public class FiskTagWeaponItem extends Item {
             return def;
         }
         return new FiskTagWeaponDef(weaponId, "weapon.fisktag." + weaponId + ".name",
-                "DOUBLE", 12, 1.0f, 10, 20, 0.5f, true, 1.0f, List.of(), null);
+                "DOUBLE", 12, 1.0f, 10, 20, 0.5f, true, 1.0f, List.of(), null, FiskTagWeaponDef.Activation.NORMAL,
+                FiskTagWeaponDef.Recoil.DEFAULT, FiskTagWeaponDef.Spread.DEFAULT);
     }
 
     public static int getAmmo(ItemStack stack, FiskTagWeaponDef def) {
@@ -109,8 +113,23 @@ public class FiskTagWeaponItem extends Item {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
             fireWeapon(serverLevel, player, stack, def);
         }
+        if (level.isClientSide) {
+            com.fiskmods.fisktag.client.weapon.WeaponClientExtensions.used(player);
+        }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        // No arm swing: the shot is shown by the weapon's recoil
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.fisktag.client.weapon.WeaponClientExtensions.INSTANCE);
+    }
+
+    /** Cooldown and ammo change the stack's tag while it is held, which must not lower and raise the weapon. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem();
     }
 
     private void fireWeapon(ServerLevel level, Player shooter, ItemStack stack, FiskTagWeaponDef def) {
@@ -129,9 +148,10 @@ public class FiskTagWeaponItem extends Item {
         Vec3 eyePos = shooter.getEyePosition();
         Vec3 baseLook = shooter.getLookAngle();
         List<FiskTagWeaponDef.ProjectileDef> projDefs = def.projectiles().isEmpty()
-                ? List.of(new FiskTagWeaponDef.ProjectileDef("BEAM", 1, 0.5f, 64.0f, 32.0f, null, 0.0f, 0, false))
+                ? List.of(new FiskTagWeaponDef.ProjectileDef("BEAM", 1, 0.5f, 64.0f, 32.0f, null, 0.0f, 0, false, 1))
                 : def.projectiles();
 
+        List<Vec3> beamEnds = new ArrayList<>();
         for (FiskTagWeaponDef.ProjectileDef proj : projDefs) {
             int count = Math.max(1, proj.count());
             float range = proj.range() > 0 ? proj.range() : 64.0f;
@@ -149,7 +169,11 @@ public class FiskTagWeaponItem extends Item {
                         e -> e instanceof LivingEntity && !e.isSpectator() && e != shooter && e.isPickable());
 
                 Vec3 beamEnd = entityHit != null ? entityHit.getLocation() : clippedEnd;
-                spawnBeamParticles(level, particle, eyePos.add(0, -0.1, 0), beamEnd);
+                if ("BEAM".equalsIgnoreCase(proj.type())) {
+                    beamEnds.add(beamEnd); // drawn by the clients with the weapon renderer's beam
+                } else {
+                    spawnBeamParticles(level, particle, eyePos.add(0, -0.1, 0), beamEnd);
+                }
 
                 if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
                     boolean headshot = def.allowHeadshots() && entityHit.getLocation().y >= (target.getEyeY() - 0.35);
@@ -162,6 +186,11 @@ public class FiskTagWeaponItem extends Item {
                             Math.min(4.0f, proj.impactRadius()), Level.ExplosionInteraction.NONE);
                 }
             }
+        }
+
+        FiskTagWeaponAnimation.onShot(shooter, def);
+        if (shooter instanceof ServerPlayer serverShooter) {
+            FiskTagNetwork.sendToTrackingAndSelf(serverShooter, new FiskTagShotPacket(shooter.getId(), beamEnds));
         }
 
         level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),

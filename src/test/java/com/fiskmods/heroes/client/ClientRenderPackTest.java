@@ -46,8 +46,8 @@ class ClientRenderPackTest {
         assertTrue(report.errors().isEmpty(), () -> "Expected 0 RenderPack errors, got:\n" + String.join("\n", report.errors()));
         assertEquals(114, report.renderers(), "Expected all 114 hero renderer scripts to load");
         assertEquals(16, report.externalModules(), "Expected all 16 external renderer modules to load");
-        assertEquals(13, report.tabulaModels(), "Expected all 13 Tabula .tbl models");
-        assertEquals(14, report.beams(), "Expected all 14 beam definitions");
+        assertEquals(28, report.tabulaModels(), "Expected all 13 hero and 15 FiskTag Tabula .tbl models");
+        assertEquals(19, report.beams(), "Expected all 14 hero and 5 FiskTag beam definitions");
         assertEquals(17, report.trails(), "Expected all 17 trail definitions");
         assertEquals(6, report.shapes(), "Expected all 6 shape definitions");
         assertTrue(report.meshes() >= 2, "Expected cape mesh definitions to load");
@@ -118,7 +118,7 @@ class ClientRenderPackTest {
 
     @Test
     void tabulaModelsParseAndBuild1201ModelTrees() {
-        assertEquals(13, RenderAssetsRegistry.getAllTabula().size());
+        assertEquals(28, RenderAssetsRegistry.getAllTabula().size());
         for (Map.Entry<ResourceLocation, TabulaModel> entry : RenderAssetsRegistry.getAllTabula().entrySet()) {
             TabulaModel tbl = entry.getValue();
             assertTrue(tbl.getTotalCubeCount() > 0, "Expected cubes in " + entry.getKey());

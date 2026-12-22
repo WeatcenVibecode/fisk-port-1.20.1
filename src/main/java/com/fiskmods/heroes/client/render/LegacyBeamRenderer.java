@@ -57,15 +57,26 @@ public final class LegacyBeamRenderer {
      */
     public static void render(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition def, int rgb,
                               float widthPx, float heightPx, Vec3 src, Vec3 dst, float alpha, float time, long seed, float scale) {
-        render(poseStack, buffers, def, rgb, widthPx, heightPx, src, dst, alpha, time, seed, scale, 0);
+        render(poseStack, buffers, def, rgb, widthPx, heightPx, src, dst, alpha, time, seed, scale, Taper.NONE, 0);
+    }
+
+    /** Multipliers of a beam's two ends (original {@code opacity0/1} and {@code scale0/1}), for shot tracers. */
+    public record Taper(float startAlpha, float endAlpha, float startWidth, float endWidth) {
+        public static final Taper NONE = new Taper(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    public static void render(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition def, int rgb, float widthPx,
+                              float heightPx, Vec3 src, Vec3 dst, Taper taper, float time, long seed, float scale) {
+        render(poseStack, buffers, def, rgb, widthPx, heightPx, src, dst, 1.0f, time, seed, scale, taper, 0);
     }
 
     private static void render(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition def, int rgb, float widthPx,
-                               float heightPx, Vec3 src, Vec3 dst, float alpha, float time, long seed, float scale, int depth) {
+                               float heightPx, Vec3 src, Vec3 dst, float alpha, float time, long seed, float scale, Taper taper,
+                               int depth) {
         if (def == null || alpha <= 0.0f) return;
         if (def.getParent() != null && depth < 4) {
             render(poseStack, buffers, RenderAssetsRegistry.getBeam(def.getParent().toString()), rgb, widthPx, heightPx, src, dst,
-                    alpha, time, seed, scale, depth + 1);
+                    alpha, time, seed, scale, taper, depth + 1);
         }
         Vec3 delta = dst.subtract(src);
         double dist = delta.length();
@@ -82,13 +93,14 @@ public final class LegacyBeamRenderer {
             BeamModelDefinition.Extra x = def.getExtra(i);
             float w = widthPx * a.scale();
             float h = heightPx * a.scale();
-            float opacity0 = alpha * a.opacity();
-            float opacity1 = alpha * x.opacityEnd();
+            float opacity0 = alpha * a.opacity() * taper.startAlpha();
+            float opacity1 = alpha * x.opacityEnd() * taper.endAlpha();
             if ("LIGHTNING".equalsIgnoreCase(a.type())) {
                 lightning(poseStack, buffers, a, x, rgb, w, h, a.scale(), dist, opacity0, opacity1, time, seed, scale,
                         3 + (fancy ? 4 : 0));
             } else {
-                laser(poseStack, buffers, a, x, rgb, w, h, dist, opacity0, opacity1, time, scale, 6 + (fancy ? 10 : 0));
+                laser(poseStack, buffers, a, x, rgb, w, h, dist, opacity0, opacity1, time, scale, 6 + (fancy ? 10 : 0),
+                        taper.startWidth(), taper.endWidth());
             }
         }
         poseStack.popPose();
@@ -96,7 +108,7 @@ public final class LegacyBeamRenderer {
 
     private static void laser(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition.Aspect a,
                               BeamModelDefinition.Extra x, int rgb, float w, float h, double dist, float opacity0, float opacity1,
-                              float time, float scale, int baseLayers) {
+                              float time, float scale, int baseLayers, float startWidth, float endWidth) {
         poseStack.pushPose();
         if (a.spin() != 0.0f) {
             poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(time * a.spin()));
@@ -120,15 +132,17 @@ public final class LegacyBeamRenderer {
                 for (int seg = 0; seg < segments; seg++) {
                     double l0 = dist * seg / segments;
                     double l1 = dist * (seg + 1) / segments;
-                    double d0 = pulseAt(a, seg, segments, scale, dist, time);
-                    double d1 = pulseAt(a, seg + 1, segments, scale, dist, time);
+                    double d0 = pulseAt(a, seg, segments, scale, dist, time) * lerp(startWidth, endWidth, (float) seg / segments);
+                    double d1 = pulseAt(a, seg + 1, segments, scale, dist, time)
+                            * lerp(startWidth, endWidth, (seg + 1.0f) / segments);
                     float a0 = layer.alpha() * lerp(opacity0, opacity1, (float) seg / segments);
                     float a1 = layer.alpha() * lerp(opacity0, opacity1, (seg + 1.0f) / segments);
                     box(vc, mat, (float) (halfW * d0), (float) (halfH * d0), (float) l0, (float) (halfW * d1), (float) (halfH * d1),
                             (float) l1, color, a0, a1, minV, maxV, seg == 0, seg == segments - 1);
                 }
             } else {
-                box(vc, mat, (float) halfW, (float) halfH, 0.0f, (float) halfW, (float) halfH, (float) dist, color,
+                box(vc, mat, (float) halfW * startWidth, (float) halfH * startWidth, 0.0f, (float) halfW * endWidth,
+                        (float) halfH * endWidth, (float) dist, color,
                         layer.alpha() * opacity0, layer.alpha() * opacity1, minV, maxV, true, true);
             }
         }

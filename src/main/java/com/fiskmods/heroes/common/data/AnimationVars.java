@@ -52,7 +52,9 @@ public final class AnimationVars {
         data.incrementData("fiskheroes:mask_open_timer2", ticks, maskOpen);
         com.fiskmods.heroes.common.hero.modifier.combat.SentryModeModifier.tickSuitOpen(player, data);
 
+        com.fiskmods.fisktag.FiskTagWeaponAnimation.tickAimRule(player, data);
         tickAim(data);
+        com.fiskmods.fisktag.FiskTagWeaponAnimation.tick(player, data);
     }
 
     /** Arm raise (4 ticks), then the weapon unfolds (10 ticks); the weapon fires only when both are complete. */

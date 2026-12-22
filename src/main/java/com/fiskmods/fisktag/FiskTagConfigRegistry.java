@@ -130,8 +130,9 @@ public final class FiskTagConfigRegistry {
                             : (imp.has("rangeOnHit") ? imp.get("rangeOnHit").getAsFloat() : 0.0f);
                     maxArcs = imp.has("maxArcs") ? imp.get("maxArcs").getAsInt() : 0;
                 }
+                int trail = p.has("trail") ? p.get("trail").getAsInt() : 0;
                 projectiles.add(new FiskTagWeaponDef.ProjectileDef(
-                        type, count, spread, range, speed, impactType, impactRadius, maxArcs, piercing));
+                        type, count, spread, range, speed, impactType, impactRadius, maxArcs, piercing, trail));
             }
         }
 
@@ -143,8 +144,34 @@ public final class FiskTagConfigRegistry {
             }
         }
 
+        FiskTagWeaponDef.Activation activation = FiskTagWeaponDef.Activation.NORMAL;
+        if (root.has("activation") && root.get("activation").isJsonObject()) {
+            JsonObject a = root.getAsJsonObject("activation");
+            activation = new FiskTagWeaponDef.Activation(
+                    a.has("type") ? a.get("type").getAsString() : "NORMAL",
+                    a.has("windup") ? a.get("windup").getAsInt() : 4,
+                    !a.has("spinAnimation") || a.get("spinAnimation").getAsBoolean());
+        }
+        FiskTagWeaponDef.Recoil recoil = FiskTagWeaponDef.Recoil.DEFAULT;
+        if (root.has("recoil") && root.get("recoil").isJsonObject()) {
+            JsonObject r = root.getAsJsonObject("recoil");
+            recoil = new FiskTagWeaponDef.Recoil(number(r, "amount", 0), number(r, "cameraShake", 0));
+        }
+        FiskTagWeaponDef.Spread spreadFactors = FiskTagWeaponDef.Spread.DEFAULT;
+        if (root.has("spread") && root.get("spread").isJsonObject()) {
+            JsonObject sp = root.getAsJsonObject("spread");
+            spreadFactors = new FiskTagWeaponDef.Spread(number(sp, "baseFactor", 1), number(sp, "movingFactor", 1),
+                    number(sp, "sneakingFactor", 1), number(sp, "sprintingFactor", 1), number(sp, "fallingFactor", 1),
+                    number(sp, "scopingFactor", 1));
+        }
+
         return new FiskTagWeaponDef(id, name, pose, cooldown, damage, ammoCapacity, reloadTicks,
-                scopeZoom, allowHeadshots, headshotBonus, List.copyOf(projectiles), shootSound);
+                scopeZoom, allowHeadshots, headshotBonus, List.copyOf(projectiles), shootSound,
+                activation, recoil, spreadFactors);
+    }
+
+    private static float number(JsonObject object, String key, float fallback) {
+        return object.has(key) ? object.get(key).getAsFloat() : fallback;
     }
 
     private static GameConfig parseConfig(String id, String json) {

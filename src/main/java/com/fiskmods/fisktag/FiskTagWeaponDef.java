@@ -18,8 +18,29 @@ public record FiskTagWeaponDef(
         boolean allowHeadshots,
         float headshotDamageBonus,
         List<ProjectileDef> projectiles,
-        @Nullable String shootSound
+        @Nullable String shootSound,
+        Activation activation,
+        Recoil recoil,
+        Spread spread
 ) {
+    /** {@code activation} of the weapon JSON; {@code NORMAL} when absent (original {@code ActivationAuto} defaults). */
+    public record Activation(String type, int windup, boolean spinAnimation) {
+        public static final Activation NORMAL = new Activation("NORMAL", 4, true);
+    }
+
+    public record Recoil(float amount, float cameraShake) {
+        public static final Recoil DEFAULT = new Recoil(0.5f, 1.5f);
+    }
+
+    /** Accuracy multipliers of the original {@code Spread}, which also move the crosshair apart. */
+    public record Spread(float base, float moving, float sneaking, float sprinting, float falling, float scoping) {
+        public static final Spread DEFAULT = new Spread(1, 1, 1, 1, 1, 0.5f);
+    }
+
+    public boolean hasScope() {
+        return scopeZoom > 0.0f;
+    }
+
     public record ProjectileDef(
             String type,
             int count,
@@ -29,7 +50,8 @@ public record FiskTagWeaponDef(
             @Nullable String impactType,
             float impactRadius,
             int maxArcs,
-            boolean piercing
+            boolean piercing,
+            int trail
     ) {}
 
     public float primaryRange() {

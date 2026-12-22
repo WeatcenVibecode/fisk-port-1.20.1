@@ -136,7 +136,11 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:shield", false, false);
                 data.set("fiskheroes:shield_blocking", false, false);
                 data.set("fiskheroes:blade", false, false);
-                data.set("fiskheroes:aiming", false, false);
+                // A FiskTag weapon aims without a suit during a match
+                boolean armed = com.fiskmods.fisktag.FiskTagWeaponAnimation.aimsWithoutSuit(player);
+                if (!armed) {
+                    data.set("fiskheroes:aiming", false, false);
+                }
                 data.set("fiskheroes:beam_charging", false, false);
                 data.set("fiskheroes:beam_shooting", false, false);
                 data.set("fiskheroes:energy_projection", false, false);
@@ -157,8 +161,10 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:shield_timer", 0.0f, false);
                 data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
                 data.set("fiskheroes:blade_timer", 0.0f, false);
-                data.set("fiskheroes:aiming_timer", 0.0f, false);
-                data.set("fiskheroes:aimed_timer", 0.0f, false);
+                if (!armed) {
+                    data.set("fiskheroes:aiming_timer", 0.0f, false);
+                    data.set("fiskheroes:aimed_timer", 0.0f, false);
+                }
                 data.set("fiskheroes:beam_charge", 0.0f, false);
                 data.set("fiskheroes:beam_shooting_timer", 0.0f, false);
                 data.set("fiskheroes:energy_projection_timer", 0.0f, false);

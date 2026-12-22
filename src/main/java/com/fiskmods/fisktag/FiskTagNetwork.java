@@ -35,6 +35,13 @@ public final class FiskTagNetwork {
         CHANNEL.registerMessage(packetId++, SyncFiskTagHudPacket.class,
                 SyncFiskTagHudPacket::encode, SyncFiskTagHudPacket::decode, SyncFiskTagHudPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, FiskTagShotPacket.class,
+                FiskTagShotPacket::encode, FiskTagShotPacket::decode, FiskTagShotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object packet) {

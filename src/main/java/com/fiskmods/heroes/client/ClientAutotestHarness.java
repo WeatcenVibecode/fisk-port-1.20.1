@@ -419,6 +419,13 @@ public final class ClientAutotestHarness {
                 }
             }
 
+            // Weapon scenarios wear no suit and arm themselves; nothing held carries over between shots
+            sp.getInventory().clearContent();
+            if (scenario.heroId().isEmpty()) {
+                applyScenarioData(sp, scenario, true, true);
+                return;
+            }
+
             Hero hero = HeroRegistry.findByNameOrAlias(scenario.heroId());
             if (hero == null) {
                 LOGGER.warn("[FiskHeroes-Autotest] Unknown hero '{}'", scenario.heroId());
@@ -435,6 +442,10 @@ public final class ClientAutotestHarness {
 
             applyScenarioData(sp, scenario, true, true);
         });
+    }
+
+    private static Scenario weaponScenario(String fileName, int ticks) {
+        return new Scenario(fileName, "", CameraType.FIRST_PERSON, 0.0f, 0.0f, ticks, null, false, false);
     }
 
     /** Weapon each aiming hero must hold for its "Aim" key to work. */
@@ -705,6 +716,18 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("web_ceiling_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -70.0f, 70, null, false, false));
         list.add(new Scenario("web_zip_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -20.0f, 34, null, false, false));
         list.add(new Scenario("sentry_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 80, null, false, false));
+
+        // FiskTag weapons without a suit (scripted, several shots per scenario, see WeaponAutotestScript)
+        for (String weapon : WeaponAutotestScript.WEAPONS) {
+            list.add(weaponScenario("weapon_" + weapon + ".png", 34));
+        }
+        list.add(weaponScenario("weapon_scope_sniper.png", 40));
+        list.add(weaponScenario("weapon_scope_rifle.png", 40));
+        list.add(weaponScenario("weapon_shot_rifle.png", 20));
+        list.add(weaponScenario("weapon_shot_sniper.png", 20));
+        list.add(weaponScenario("weapon_shot_pistols_fp.png", 20));
+        list.add(weaponScenario("weapon_gui.png", 24));
+        list.add(weaponScenario("weapon_ground.png", 30));
 
         // Flight (scripted input, several shots per scenario, see FlightAutotestScript)
         list.add(new Scenario("flight_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));

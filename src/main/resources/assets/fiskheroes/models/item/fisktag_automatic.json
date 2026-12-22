@@ -1,6 +1,3 @@
 {
-    "parent":  "minecraft:item/generated",
-    "textures":  {
-                     "layer0":  "minecraft:item/crossbow_standby"
-                 }
+  "parent": "builtin/entity"
 }

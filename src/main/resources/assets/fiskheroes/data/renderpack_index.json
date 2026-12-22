@@ -207,7 +207,14 @@
                        "assets/fiskheroes/models/animations/web_swing_shoot_right.fsk",
                        "assets/fiskheroes/models/animations/wings/controlled_flight.fsk",
                        "assets/fiskheroes/models/animations/wings/controlled_gliding.fsk",
-                       "assets/fiskheroes/models/animations/wings/gliding.fsk"
+                       "assets/fiskheroes/models/animations/wings/gliding.fsk",
+                       "assets/fisktag/models/animations/automatic.fsk",
+                       "assets/fisktag/models/animations/blade_pose.fsk",
+                       "assets/fisktag/models/animations/burst_rifle.fsk",
+                       "assets/fisktag/models/animations/dual_hand.fsk",
+                       "assets/fisktag/models/animations/mortar.fsk",
+                       "assets/fisktag/models/animations/rifle.fsk",
+                       "assets/fisktag/models/animations/tesla_gun.fsk"
                    ],
     "animJson":  [
                      "assets/fiskheroes/models/animations/flight/cap_falcon.anim.json",
@@ -234,7 +241,22 @@
                    "assets/fiskheroes/models/tabula/ock_claw.tbl",
                    "assets/fiskheroes/models/tabula/paper_mask.tbl",
                    "assets/fiskheroes/models/tabula/prometheus_sheath.tbl",
-                   "assets/fiskheroes/models/tabula/sombrero.tbl"
+                   "assets/fiskheroes/models/tabula/sombrero.tbl",
+                   "assets/fisktag/models/tabula/assassin_blade.tbl",
+                   "assets/fisktag/models/tabula/assassin_blade_gilly.tbl",
+                   "assets/fisktag/models/tabula/automatic.tbl",
+                   "assets/fisktag/models/tabula/burst_rifle.tbl",
+                   "assets/fisktag/models/tabula/mortar.tbl",
+                   "assets/fisktag/models/tabula/pistol.tbl",
+                   "assets/fisktag/models/tabula/railgun.tbl",
+                   "assets/fisktag/models/tabula/rifle.tbl",
+                   "assets/fisktag/models/tabula/rocket_launcher.tbl",
+                   "assets/fisktag/models/tabula/scatter_blaster.tbl",
+                   "assets/fisktag/models/tabula/scout_boot.tbl",
+                   "assets/fisktag/models/tabula/shotgun.tbl",
+                   "assets/fisktag/models/tabula/sniper.tbl",
+                   "assets/fisktag/models/tabula/tank_chest.tbl",
+                   "assets/fisktag/models/tabula/tesla_gun.tbl"
                ],
     "beams":  [
                   "assets/fiskheroes/models/beams/atom_booster.json",
@@ -250,7 +272,12 @@
                   "assets/fiskheroes/models/beams/mysterio_beam.json",
                   "assets/fiskheroes/models/beams/mysterio_glyph.json",
                   "assets/fiskheroes/models/beams/mysterio_glyph_big.json",
-                  "assets/fiskheroes/models/beams/repulsor_blast.json"
+                  "assets/fiskheroes/models/beams/repulsor_blast.json",
+                  "assets/fisktag/models/beams/railgun_beam.json",
+                  "assets/fisktag/models/beams/rocket_launcher_beam.json",
+                  "assets/fisktag/models/beams/sniper_beam.json",
+                  "assets/fisktag/models/beams/tesla_gun.json",
+                  "assets/fisktag/models/beams/tesla_gun_charge.json"
               ],
     "trails":  [
                    "assets/fiskheroes/models/trails/anti_monitor.json",
