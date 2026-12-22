@@ -209,21 +209,29 @@ class MovementModifiersTest {
         assertEquals(1.0f, antData.getFloat("fiskheroes:scale"), 1e-4f);
         assertEquals(0, antData.getInt("fiskheroes:size_state"));
 
-        modifier.onKeyBind(null, antMan, smallEntry, antData, "SIZE_MANIPULATION", true);
+        // Wheel down shrinks over seven ticks, wheel up grows back
+        modifier.scroll(null, antMan, smallEntry, antData, -1);
         assertEquals(-1, antData.getInt("fiskheroes:size_state"));
         modifier.tick(null, antMan, smallEntry, antData);
+        assertTrue(antData.getFloat("fiskheroes:scale") > 0.5f);
+        for (int i = 0; i < 8; i++) {
+            modifier.tick(null, antMan, smallEntry, antData);
+        }
         assertEquals(0.0625f, antData.getFloat("fiskheroes:scale"), 1e-4f);
         assertEquals(0, antData.getInt("fiskheroes:size_state"));
 
-        modifier.onKeyBind(null, antMan, smallEntry, antData, "SIZE_MANIPULATION", true);
-        assertEquals(1, antData.getInt("fiskheroes:size_state"));
-        modifier.tick(null, antMan, smallEntry, antData);
+        modifier.scroll(null, antMan, smallEntry, antData, 1);
+        for (int i = 0; i < 8; i++) {
+            modifier.tick(null, antMan, smallEntry, antData);
+        }
         assertEquals(1.0f, antData.getFloat("fiskheroes:scale"), 1e-4f);
         assertEquals(0, antData.getInt("fiskheroes:size_state"));
 
         // Giant mode variant (1.0 -> 5.0)
-        antData.set("fiskheroes:size_state", 1, true);
-        modifier.tick(null, antMan, giantEntry, antData);
+        modifier.scroll(null, antMan, giantEntry, antData, 1);
+        for (int i = 0; i < 8; i++) {
+            modifier.tick(null, antMan, giantEntry, antData);
+        }
         assertEquals(5.0f, antData.getFloat("fiskheroes:scale"), 1e-4f);
         assertEquals(0, antData.getInt("fiskheroes:size_state"));
 
@@ -233,20 +241,20 @@ class MovementModifiersTest {
         modifier.tick(null, antiMonitor, antiSize, antiData);
         assertEquals(1.1f, antiData.getFloat("fiskheroes:scale"), 1e-4f);
 
-        modifier.onKeyBind(null, antiMonitor, antiSize, antiData, "SIZE_MANIPULATION", true);
+        modifier.scroll(null, antiMonitor, antiSize, antiData, 1);
         assertEquals(1, antiData.getInt("fiskheroes:size_state"));
         modifier.tick(null, antiMonitor, antiSize, antiData);
         float midScale = antiData.getFloat("fiskheroes:scale");
         assertTrue(midScale > 1.1f && midScale < 12.0f, "Gradual grow should step smoothly, got " + midScale);
         assertEquals(1, antiData.getInt("fiskheroes:size_state"));
 
-        for (int i = 0; i < 25; i++) {
+        for (int i = 0; i < 65; i++) {
             modifier.tick(null, antiMonitor, antiSize, antiData);
         }
         assertEquals(12.0f, antiData.getFloat("fiskheroes:scale"), 1e-4f);
         assertEquals(0, antiData.getInt("fiskheroes:size_state"));
 
-        // Releasing keybind mid-transition in non-instant mode pauses at intermediate scale
+        // The wheel turned the other way pauses a gradual change
         Hero atomSmasher = HeroRegistry.get(MovementHelper.id("atom_smasher"));
         Power radiokinesis = PowerRegistry.get(MovementHelper.id("radiokinesis"));
         assertNotNull(atomSmasher);
@@ -254,11 +262,11 @@ class MovementModifiersTest {
         ModifierEntry radioSize = findModifier(radiokinesis, "fiskheroes:size_manipulation");
         HeroDataImpl radioData = new HeroDataImpl();
         modifier.tick(null, atomSmasher, radioSize, radioData);
-        modifier.onKeyBind(null, atomSmasher, radioSize, radioData, "SIZE_MANIPULATION", true);
+        modifier.scroll(null, atomSmasher, radioSize, radioData, 1);
         modifier.tick(null, atomSmasher, radioSize, radioData);
         float pausedScale = radioData.getFloat("fiskheroes:scale");
         assertTrue(pausedScale > 1.1f && pausedScale < 3.0f);
-        modifier.onKeyBind(null, atomSmasher, radioSize, radioData, "SIZE_MANIPULATION", false);
+        modifier.scroll(null, atomSmasher, radioSize, radioData, -1);
         assertEquals(0, radioData.getInt("fiskheroes:size_state"));
         modifier.tick(null, atomSmasher, radioSize, radioData);
         assertEquals(pausedScale, radioData.getFloat("fiskheroes:scale"), 1e-4f);

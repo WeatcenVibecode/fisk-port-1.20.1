@@ -6,7 +6,7 @@ import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
@@ -25,7 +25,6 @@ public class SizeManipulationModifier implements IHeroModifier {
     private static final float DEFAULT_MIN_SIZE = 0.0625f;
     private static final float DEFAULT_MAX_SIZE = 1.0f;
     private static final float EPSILON = 1e-4f;
-    private static final int GRADUAL_TRANSITION_TICKS = 20;
 
     @Override
     public ResourceLocation getId() {
@@ -101,28 +100,44 @@ public class SizeManipulationModifier implements IHeroModifier {
                 && entity.getRandom().nextInt(3) != 0 ? 0.0f : amount;
     }
 
-    @Override
-    public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
-        if (data == null) return;
-        if (!MovementHelper.matchesKey(entry, keyBindId, "SIZE_MANIPULATION")) return;
-
+    /**
+     * Original {@code onScrollWheel}: with the key held, the wheel up grows and down shrinks. An instant change runs
+     * to its end; a gradual one goes on until the end or until the wheel turned the other way stops it.
+     */
+    public void scroll(@Nullable LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data, int direction) {
+        int previous = data.getInt(DATA_SIZE_STATE);
+        int step = Integer.signum(direction);
+        if (step == 0 || previous == step || entity != null && entity.level().dimension()
+                == com.fiskmods.heroes.common.world.moon.QuantumRealm.LEVEL) {
+            return;
+        }
         JsonObject cfg = entry != null ? entry.getConfig() : null;
         boolean isInstant = MovementHelper.getBoolean(cfg, "isInstant", true);
         float baseScale = getDefaultScale(hero);
-        float minSize = getMinSize(cfg, baseScale);
         float maxSize = getMaxSize(cfg, baseScale);
-
-        if (!pressed) {
-            if (!isInstant && data.getInt(DATA_SIZE_STATE) != 0) {
-                data.set(DATA_SIZE_STATE, 0, true);
-            }
+        float scale = data.getRaw(DATA_SCALE) != null ? data.getFloat(DATA_SCALE) : baseScale;
+        if (isInstant && (previous != 0 || step > 0 && entity != null && !fits(entity, maxSize / scale))) {
             return;
         }
+        if (step > 0 && scale >= maxSize - EPSILON || step < 0 && scale <= getMinSize(cfg, baseScale) + EPSILON) {
+            return;
+        }
+        data.set(DATA_SIZE_STATE, Mth.clamp(previous + step, -1, 1), true);
+    }
 
-        float currentScale = data.getRaw(DATA_SCALE) != null ? data.getFloat(DATA_SCALE) : baseScale;
-        boolean sneaking = player != null && player.isShiftKeyDown();
-        int nextState = chooseNextSizeState(currentScale, baseScale, minSize, maxSize, sneaking);
-        data.set(DATA_SIZE_STATE, nextState, true);
+    /** Original {@code damageDealt}: a small fist hits harder, a large one by the cube root of its size. */
+    @Override
+    public float modifyOutgoingDamage(LivingEntity attacker, LivingEntity target, Hero hero, ModifierEntry entry,
+            IHeroData data, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!(attacker instanceof net.minecraft.world.entity.player.Player) || source.getDirectEntity() != attacker) {
+            return amount;
+        }
+        float scale = data.getRaw(DATA_SCALE) == null ? 1.0f : data.getFloat(DATA_SCALE);
+        if (scale > 0.0f && scale < 1.0f) {
+            float min = getMinSize(entry.getConfig(), getDefaultScale(hero));
+            return amount * (1.0f + min / scale * 0.25f);
+        }
+        return scale > 1.0f ? amount * (float) Math.cbrt(scale) : amount;
     }
 
     public static float getDefaultScale(@Nullable Hero hero) {
@@ -143,30 +158,16 @@ public class SizeManipulationModifier implements IHeroModifier {
         return Math.max(0.05f, max);
     }
 
-    public static int chooseNextSizeState(float currentScale, float defaultScale, float minSize, float maxSize, boolean sneaking) {
-        boolean canShrinkBelowDefault = minSize < defaultScale - EPSILON;
-        if (canShrinkBelowDefault) {
-            return currentScale > minSize + EPSILON ? -1 : 1;
-        }
-        if (sneaking || currentScale >= maxSize - EPSILON) {
-            return -1;
-        }
-        return 1;
-    }
-
+    /** Original increments: a seventh of the range a tick when instant, else a sixtieth, shrinking twice as fast. */
     public static float stepScale(float currentScale, int sizeState, float minSize, float maxSize, boolean isInstant) {
         if (sizeState == 0) {
             return currentScale;
         }
-        if (isInstant) {
-            return sizeState < 0 ? minSize : maxSize;
+        float step = (maxSize - minSize) / (isInstant ? 7.0f : 60.0f);
+        if (!isInstant && sizeState < 0) {
+            step *= 2.0f;
         }
-        float step = Math.max(0.02f, (maxSize - minSize) / GRADUAL_TRANSITION_TICKS);
-        if (sizeState < 0) {
-            float next = Math.max(minSize, currentScale - step);
-            return next <= minSize + EPSILON ? minSize : next;
-        }
-        float next = Math.min(maxSize, currentScale + step);
-        return next >= maxSize - EPSILON ? maxSize : next;
+        float next = Mth.clamp(currentScale + (sizeState < 0 ? -step : step), minSize, maxSize);
+        return Math.abs(next - minSize) < EPSILON ? minSize : Math.abs(next - maxSize) < EPSILON ? maxSize : next;
     }
 }

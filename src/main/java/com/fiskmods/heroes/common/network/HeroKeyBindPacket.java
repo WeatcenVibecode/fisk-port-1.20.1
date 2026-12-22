@@ -50,7 +50,9 @@ public class HeroKeyBindPacket {
         /** Scroll wheel with the gravity key held: value is the direction. */
         GRAVITY_SCROLL,
         /** Scroll wheel while telekinesis holds something: value is the direction. */
-        TELEKINESIS_SCROLL
+        TELEKINESIS_SCROLL,
+        /** Scroll wheel while the size key is held: value is the direction. */
+        SIZE_SCROLL
     }
 
     private final ActionType action;
@@ -155,6 +157,15 @@ public class HeroKeyBindPacket {
                         for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
                             if (ModifierRegistry.get(entry.getBaseId()) == CombatModifiers.GRAVITY_MANIPULATION) {
                                 CombatModifiers.GRAVITY_MANIPULATION.scroll(player, entry, data, pkt.value);
+                                break;
+                            }
+                        }
+                    }
+                    case SIZE_SCROLL -> {
+                        for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                            if (ModifierRegistry.get(entry.getBaseId())
+                                    instanceof com.fiskmods.heroes.common.hero.modifier.movement.SizeManipulationModifier size) {
+                                size.scroll(player, hero, entry, data, pkt.value);
                                 break;
                             }
                         }

@@ -49,6 +49,12 @@ public final class ClientEventHandler {
             event.setCanceled(true);
             return;
         }
+        if (keyHeld(hero, "SIZE_MANIPULATION")) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SIZE_SCROLL,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
+            return;
+        }
         if (keyHeld(hero, "GRAVITY_MANIPULATION")) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.GRAVITY_SCROLL,
                     event.getScrollDelta() > 0.0 ? 1 : -1, true));
