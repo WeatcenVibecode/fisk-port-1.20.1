@@ -151,6 +151,14 @@ public final class ClientEventHandler {
                     && data.getInt("fiskheroes:utility_belt_type") >= 0) {
                 ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.USE_GADGET, 0, true));
             }
+            // Original RIGHT_CLICK_AIR / RIGHT_CLICK_BLOCK abilities; a click on an entity is neither
+            if (useDown && !lastUseState && (mc.hitResult == null
+                    || mc.hitResult.getType() != net.minecraft.world.phys.HitResult.Type.ENTITY)) {
+                boolean onBlock = mc.hitResult != null
+                        && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK;
+                ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.RIGHT_CLICK,
+                        onBlock ? 1 : 0, true));
+            }
             lastUseState = useDown;
 
             // Right-click hold enters shield block stance when shield is deployed (and not aiming)

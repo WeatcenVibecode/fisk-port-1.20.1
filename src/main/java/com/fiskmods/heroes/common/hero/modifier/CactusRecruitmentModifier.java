@@ -50,7 +50,7 @@ public class CactusRecruitmentModifier implements IHeroModifier {
 
     @Override
     public void onKeyBind(@Nullable ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
-        if (data == null || !pressed || (!"AIM".equals(keyBindId) && !"RECRUIT_CACTUS".equals(keyBindId))) {
+        if (data == null || !pressed || !"RECRUIT_CACTUS".equals(keyBindId)) {
             return;
         }
         if (data.getInt(KEY_COOLDOWN) > 0) {

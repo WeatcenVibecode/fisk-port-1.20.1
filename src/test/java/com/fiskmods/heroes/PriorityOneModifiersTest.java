@@ -177,7 +177,7 @@ class PriorityOneModifiersTest {
                 .filter(m -> m.name().equals("fiskheroes:cactus_recruitment")).findFirst().orElseThrow();
 
         HeroDataImpl data = new HeroDataImpl();
-        cactusMod.onKeyBind(null, cactus, entry, data, "AIM", true);
+        cactusMod.onKeyBind(null, cactus, entry, data, "RECRUIT_CACTUS", true);
         assertEquals(100, data.getInt(CactusRecruitmentModifier.KEY_COOLDOWN));
 
         cactusMod.tick(null, cactus, entry, data);

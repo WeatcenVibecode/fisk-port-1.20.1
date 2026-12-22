@@ -34,6 +34,8 @@ public class HeroKeyBindPacket {
         EQUIP_SLOT,
         AIM_FIRE,
         SHIELD_BLOCK,
+        /** A use click: value 1 if a block is targeted (original {@code RIGHT_CLICK_AIR/BLOCK}). */
+        RIGHT_CLICK,
         TENTACLE_LIFT,
         /** Scroll wheel with the belt key held: value is the direction. */
         EQUIPMENT_SCROLL,
@@ -116,6 +118,7 @@ public class HeroKeyBindPacket {
                             }
                         }
                     }
+                    case RIGHT_CLICK -> com.fiskmods.heroes.common.combat.ClickAbilities.use(player, hero, data, proxy, pkt.value == 1);
                     case SHIELD_BLOCK -> {
                         boolean blocking = pkt.pressed && data.getBoolean("fiskheroes:shield");
                         if (data.getBoolean("fiskheroes:shield_blocking") != blocking) {
