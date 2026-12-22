@@ -1,6 +1,9 @@
 package com.fiskmods.heroes.common.item.weapons;
 
+import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -56,25 +59,37 @@ public class ChronosRifleItem extends AbstractEnergyGunItem {
 
     @Override
     protected void fireBurst(Level level, Player player, ItemStack stack, String mode) {
+        if (!MODE_STASIS.equals(mode)) {
+            fireBolt(level, player);
+            return;
+        }
         WeaponRaycastHelper.RaycastTarget hit = WeaponRaycastHelper.raycast(level, player, range);
         if (level instanceof ServerLevel sl) {
-            spawnBeamParticles(sl, player, hit.endPos(),
-                    MODE_STASIS.equals(mode) ? ParticleTypes.PORTAL : new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.45f, 0.85f, 1.0f), 0.45f));
+            spawnBeamParticles(sl, player, hit.endPos(), ParticleTypes.PORTAL);
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                MODE_STASIS.equals(mode) ? SoundEvents.ENDERMAN_TELEPORT : SoundEvents.BEACON_ACTIVATE,
-                SoundSource.PLAYERS, 0.7f, MODE_STASIS.equals(mode) ? 0.8f : 1.7f);
-
-        if (MODE_STASIS.equals(mode)) {
-            AABB area = new AABB(hit.endPos(), hit.endPos()).inflate(3.5);
-            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player)) {
-                target.hurt(player.damageSources().magic(), effectiveDamage(player, 0.75f));
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
-                target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 3));
-                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-            }
-        } else if (hit.entityHit() != null && hit.entityHit().getEntity() instanceof LivingEntity target) {
-            target.hurt(player.damageSources().indirectMagic(player, player), effectiveDamage(player, 1.0f));
+                SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.8f);
+        AABB area = new AABB(hit.endPos(), hit.endPos()).inflate(3.5);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player)) {
+            target.hurt(player.damageSources().magic(), effectiveDamage(player, 0.75f));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 4));
+            target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 3));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
         }
+    }
+
+    /** Original {@code ItemChronosRifle} and {@code ItemRipHuntersGun}: an energy bolt, explosive from the rifle. */
+    private void fireBolt(Level level, Player player) {
+        EnergyProjectileEntity bolt = new EnergyProjectileEntity(level, player, EnergyProjectileEntity.Kind.BOLT);
+        double yaw = Math.toRadians(player.getYRot());
+        bolt.setPos(player.getX() - Math.cos(yaw) * 0.16, player.getEyeY() - 0.1, player.getZ() - Math.sin(yaw) * 0.16);
+        bolt.setDamage(effectiveDamage(player, 1.0f));
+        bolt.setExplosive(temporalStasis);
+        bolt.launch(player.getLookAngle(), 1.0f);
+        level.addFreshEntity(bolt);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvent.createVariableRangeEvent(new ResourceLocation("fiskheroes",
+                        temporalStasis ? "item.chronosrifle.shoot" : "item.ripsgun.shoot")),
+                SoundSource.PLAYERS, 1.0f, 1.0f / (level.random.nextFloat() * 0.3f + 0.7f));
     }
 }

@@ -54,6 +54,10 @@ public final class ModNetwork {
                 TentacleAnchorPacket::encode, TentacleAnchorPacket::decode, TentacleAnchorPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        CHANNEL.registerMessage(packetId++, ShotRayPacket.class,
+                ShotRayPacket::encode, ShotRayPacket::decode, ShotRayPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

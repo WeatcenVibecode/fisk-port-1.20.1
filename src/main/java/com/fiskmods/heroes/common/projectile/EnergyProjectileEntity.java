@@ -1,7 +1,19 @@
 package com.fiskmods.heroes.common.projectile;
 
 import com.fiskmods.heroes.common.entity.EntitiesWorldModule;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import com.fiskmods.heroes.common.hero.DamageProfile;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.entity.IEntityAdditionalSpawnData;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -9,8 +21,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,16 +40,17 @@ import java.util.Locale;
  * Configurable superhero energy projectile supporting beams, bolts, blasts,
  * repulsors, fireballs, icicles, sonic waves, and lightning arcs.
  */
-public class EnergyProjectileEntity extends ThrowableProjectile {
+public class EnergyProjectileEntity extends ThrowableProjectile implements IEntityAdditionalSpawnData {
     public enum Kind {
         BEAM(0xFF3B30, 7.0f, 0.0f, 0.25f, 0.0f, 32.0f, 0, 0),
-        BOLT(0x00D4FF, 10.5f, 1.8f, 0.4f, 0.0f, 48.0f, 0, 0),
+        BOLT(0xFF0000, 10.5f, 0.0f, 0.0f, 0.001f, 48.0f, 0, 0),
         BLAST(0xA855F7, 10.5f, 2.5f, 0.8f, 0.0f, 48.0f, 0, 0),
         REPULSOR(0xFFC462, 12.0f, 0.5f, 1.0f, 0.0f, 48.0f, 0, 0),
-        FIREBALL(0xFF6B00, 6.0f, 2.5f, 0.5f, 0.01f, 40.0f, 4, 0),
-        ICICLE(0x7DD3FC, 4.0f, 0.0f, 0.2f, 0.02f, 36.0f, 0, 80),
+        FIREBALL(0xFF6B00, 6.0f, 2.5f, 0.0f, 0.01f, 40.0f, 0, 0),
+        ICICLE(0x7DD3FC, 4.0f, 0.0f, 0.0f, 0.025f, 36.0f, 0, 0),
         SONIC_WAVE(0xC084FC, 7.0f, 3.0f, 1.1f, 0.0f, 24.0f, 0, 0),
-        LIGHTNING(0x60A5FA, 9.0f, 1.5f, 0.3f, 0.0f, 40.0f, 0, 0);
+        LIGHTNING(0x60A5FA, 9.0f, 1.5f, 0.3f, 0.0f, 40.0f, 0, 0),
+        SPIKE(0x5A7D2A, 1.5f, 0.0f, 0.0f, 0.0175f, 18.0f, 0, 0);
 
         public final int defaultColor;
         public final float defaultDamage;
@@ -60,6 +71,30 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
             this.defaultRange = defaultRange;
             this.defaultIgniteSeconds = defaultIgniteSeconds;
             this.defaultSlowTicks = defaultSlowTicks;
+        }
+
+        /** Initial speed in blocks per tick (original {@code getVelocity} of each thrown entity). */
+        public float speed() {
+            return switch (this) {
+                case BOLT, ICICLE -> 4.0f;
+                case SPIKE -> 4.5f;
+                case FIREBALL -> 1.5f;
+                default -> 1.65f;
+            };
+        }
+
+        /** Ticks after which the original entities give up. */
+        public int lifetime() {
+            return switch (this) {
+                case BOLT -> 120;
+                case FIREBALL -> 1200;
+                default -> 200;
+            };
+        }
+
+        /** The kinds ported from their own original entity, which flies until it hits something. */
+        public boolean fliesUntilHit() {
+            return this == BOLT || this == FIREBALL || this == ICICLE || this == SPIKE;
         }
 
         public static Kind byName(@Nullable String name) {
@@ -93,6 +128,8 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
     private boolean explosive = false;
     private boolean piercing = false;
     private Vec3 spawnOrigin = Vec3.ZERO;
+    @Nullable
+    private DamageProfile profile;
 
     public EnergyProjectileEntity(EntityType<? extends EnergyProjectileEntity> type, Level level) {
         super(type, level);
@@ -130,7 +167,7 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
         this.maxRange = resolved.defaultRange;
         this.igniteSeconds = resolved.defaultIgniteSeconds;
         this.slowTicks = resolved.defaultSlowTicks;
-        this.explosive = (resolved == Kind.BLAST || resolved == Kind.FIREBALL);
+        this.explosive = resolved == Kind.BLAST;
     }
 
     public Kind getKind() {
@@ -205,6 +242,15 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
         this.piercing = piercing;
     }
 
+    public void setDamageProfile(@Nullable DamageProfile profile) {
+        this.profile = profile;
+    }
+
+    /** Sends the projectile off the way the original thrown entities leave their thrower. */
+    public void launch(Vec3 direction, float inaccuracy) {
+        this.shoot(direction.x, direction.y, direction.z, getKind().speed(), inaccuracy);
+    }
+
     public static float computeAoeDamage(float baseDamage, double distance, float radius) {
         return ProjectilePhysics.computeAoeDamage(baseDamage, distance, radius);
     }
@@ -228,32 +274,33 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
 
     @Override
     public void tick() {
+        double px = getX();
+        double py = getY();
+        double pz = getZ();
         super.tick();
         if (this.spawnOrigin.equals(Vec3.ZERO) && this.tickCount == 1) {
             this.spawnOrigin = this.position();
         }
+        Kind kind = getKind();
         if (!this.level().isClientSide) {
-            if (this.position().distanceToSqr(this.spawnOrigin) > (double) maxRange * maxRange || this.tickCount > 200) {
+            if (this.tickCount > kind.lifetime() || !kind.fliesUntilHit()
+                    && this.position().distanceToSqr(this.spawnOrigin) > (double) maxRange * maxRange) {
                 this.discard();
-                return;
             }
-        } else {
-            spawnKindParticle();
+        } else if (kind == Kind.FIREBALL) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.fiskmods.heroes.client.particle.ThrownShotParticles
+                    .fireTrail(this, this.getOwner(), px, py, pz));
         }
     }
 
-    private void spawnKindParticle() {
-        Kind kind = getKind();
-        switch (kind) {
-            case FIREBALL -> this.level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
-            case ICICLE -> this.level().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
-            case LIGHTNING, BOLT -> this.level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, 0, 0);
-            case REPULSOR -> {
-                // Clean glowing bolt with no vanilla END_ROD sparkle litter.
-            }
-            case SONIC_WAVE -> this.level().addParticle(ParticleTypes.SONIC_BOOM, getX(), getY(), getZ(), 0, 0, 0);
-            default -> {}
+    /** Hurts {@code hit} through the ability's damage profile when there is one. */
+    private boolean damage(Entity hit, float multiplier) {
+        Entity owner = this.getOwner();
+        if (profile != null && hit instanceof LivingEntity target && owner instanceof LivingEntity attacker) {
+            return CombatHelper.applyDamageProfile(attacker, target, profile, getDamage(), multiplier,
+                    this.getDeltaMovement().normalize(), 0.0f);
         }
+        return hit.hurt(this.damageSources().indirectMagic(this, owner), getDamage() * multiplier);
     }
 
     @Override
@@ -267,23 +314,33 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
         if (hit == owner) {
             return;
         }
-
-        float dmg = getDamage();
-        if (dmg > 0.0f) {
-            hit.hurt(this.damageSources().indirectMagic(this, owner), dmg);
+        switch (getKind()) {
+            case BOLT -> {
+                hit.invulnerableTime = 0;
+                damage(hit, 1.0f);
+                boltImpact(result.getLocation());
+            }
+            case ICICLE -> {
+                if (random.nextBoolean()) {
+                    hit.invulnerableTime = 0;
+                }
+                damage(hit, 1.0f);
+                shatter(result.getLocation());
+            }
+            case SPIKE -> {
+                if (random.nextBoolean()) {
+                    hit.invulnerableTime = 0;
+                }
+                if (!damage(hit, 1.0f)) {
+                    return; // flies on past whatever it cannot hurt
+                }
+            }
+            case FIREBALL -> fireExplosion(result.getLocation(), hit);
+            default -> {
+                damage(hit, 1.0f);
+                applyImpactEffects(result.getLocation(), hit);
+            }
         }
-        if (knockback > 0.0f && this.getDeltaMovement().lengthSqr() > 1e-6) {
-            Vec3 dir = this.getDeltaMovement().normalize();
-            hit.push(dir.x * knockback, 0.2 * knockback, dir.z * knockback);
-        }
-        if (igniteSeconds > 0) {
-            hit.setSecondsOnFire(igniteSeconds);
-        }
-        if (slowTicks > 0 && hit instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks, 2));
-        }
-
-        applyImpactEffects(result.getLocation(), hit);
         if (!piercing) {
             this.discard();
         }
@@ -292,10 +349,62 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
     @Override
     protected void onHitBlock(@Nonnull BlockHitResult result) {
         super.onHitBlock(result);
-        if (!this.level().isClientSide) {
-            applyImpactEffects(result.getLocation(), null);
-            this.discard();
+        if (this.level().isClientSide) {
+            return;
         }
+        switch (getKind()) {
+            case BOLT -> boltImpact(result.getLocation());
+            case ICICLE -> shatter(result.getLocation());
+            case SPIKE -> {
+            }
+            case FIREBALL -> fireExplosion(result.getLocation(), null);
+            default -> applyImpactEffects(result.getLocation(), null);
+        }
+        this.discard();
+    }
+
+    private void boltImpact(Vec3 pos) {
+        if (explosive) {
+            this.level().explode(this.getOwner(), pos.x, pos.y, pos.z, 1.25f, Level.ExplosionInteraction.NONE);
+        } else if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.SMOKE, pos.x, pos.y, pos.z, 8, 0.0, 0.0, 0.0, 0.03);
+        }
+    }
+
+    private void shatter(Vec3 pos) {
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()),
+                    pos.x, pos.y, pos.z, 8, 0.05, 0.05, 0.05, 0.05);
+        }
+        sound("entity.icicle.impact", pos, 1.0f, 0.9f + random.nextFloat() * 0.1f);
+    }
+
+    /** Original {@code EntityFireBlast.onImpact}: everything around takes damage falling off with distance. */
+    private void fireExplosion(Vec3 pos, @Nullable Entity direct) {
+        Entity owner = this.getOwner();
+        float radius = getAoeRadius();
+        float base = getDamage();
+        if (direct != null) {
+            damage(direct, 1.0f);
+        }
+        for (Entity entity : this.level().getEntities(this, AABB.ofSize(pos, radius * 2.0, radius * 2.0, radius * 2.0),
+                e -> e != owner && e != direct && e instanceof LivingEntity)) {
+            double distance = pos.distanceTo(entity.getBoundingBox().getCenter());
+            if (distance < radius && base > 0.0f) {
+                float scaled = (float) ((radius - distance) / radius);
+                damage(entity, Math.max(base * scaled, 1.0f) / base);
+            }
+        }
+        if (this.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.FLAME, pos.x, pos.y, pos.z, 60, 0.4, 0.4, 0.4, 0.08);
+            level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y, pos.z, 1, 0.0, 0.0, 0.0, 0.0);
+        }
+        sound("entity.fireball.explode", pos, 1.5f, 0.9f);
+    }
+
+    private void sound(String name, Vec3 pos, float volume, float pitch) {
+        this.level().playSound(null, pos.x, pos.y, pos.z,
+                SoundEvent.createVariableRangeEvent(new ResourceLocation("fiskheroes", name)), SoundSource.PLAYERS, volume, pitch);
     }
 
     private void applyImpactEffects(Vec3 pos, @Nullable Entity directHit) {
@@ -311,23 +420,46 @@ public class EnergyProjectileEntity extends ThrowableProjectile {
                 float splash = computeAoeDamage(getDamage(), dist, radius);
                 if (splash > 0.0f) {
                     target.hurt(this.damageSources().indirectMagic(this, owner), splash);
-                    if (igniteSeconds > 0) {
-                        target.setSecondsOnFire(Math.max(1, igniteSeconds / 2));
-                    }
-                    if (slowTicks > 0) {
-                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slowTicks / 2, 1));
-                    }
                 }
             }
         }
-
-        if (explosive && getKind() == Kind.BLAST) {
+        if (explosive) {
             this.level().explode(this, pos.x, pos.y, pos.z, Math.max(1.0f, radius), Level.ExplosionInteraction.NONE);
         }
-
         if (this.level() instanceof ServerLevel serverLevel) {
             serverLevel.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y, pos.z, 2, 0.1, 0.1, 0.1, 0.0);
         }
+    }
+
+    /** Clients fly the shot from its spawn data; the motion packet caps each axis at 3.9 blocks per tick. */
+    @Override
+    public void lerpMotion(double x, double y, double z) {
+        Vec3 own = this.getDeltaMovement();
+        if (Math.abs(x - Mth.clamp(own.x, -3.9, 3.9)) < 0.01 && Math.abs(y - Mth.clamp(own.y, -3.9, 3.9)) < 0.01
+                && Math.abs(z - Mth.clamp(own.z, -3.9, 3.9)) < 0.01) {
+            return;
+        }
+        super.lerpMotion(x, y, z);
+    }
+
+    @Override
+    public void writeSpawnData(FriendlyByteBuf buf) {
+        Entity owner = this.getOwner();
+        buf.writeVarInt(owner == null ? -1 : owner.getId());
+        // The vanilla spawn and motion packets cap speed at 3.9 per axis, below that of the bolts
+        Vec3 motion = this.getDeltaMovement();
+        buf.writeDouble(motion.x);
+        buf.writeDouble(motion.y);
+        buf.writeDouble(motion.z);
+    }
+
+    @Override
+    public void readSpawnData(FriendlyByteBuf buf) {
+        Entity owner = this.level().getEntity(buf.readVarInt());
+        if (owner != null) {
+            this.setOwner(owner);
+        }
+        this.setDeltaMovement(buf.readDouble(), buf.readDouble(), buf.readDouble());
     }
 
     @Override

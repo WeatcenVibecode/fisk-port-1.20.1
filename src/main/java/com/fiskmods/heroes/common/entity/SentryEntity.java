@@ -1,6 +1,5 @@
 package com.fiskmods.heroes.common.entity;
 
-import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
@@ -9,7 +8,11 @@ import com.fiskmods.heroes.common.hero.modifier.combat.SentryModeModifier;
 import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import com.fiskmods.heroes.common.network.ModNetwork;
 import com.fiskmods.heroes.common.network.SyncHeroDataPacket;
-import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
+import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.hero.modifier.combat.RepulsorBlastModifier;
+import com.google.gson.JsonObject;
+import net.minecraft.sounds.SoundEvent;
 import com.fiskmods.heroes.common.web.WebSwing;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -483,14 +486,15 @@ public class SentryEntity extends PathfinderMob {
         if (aim.lengthSqr() < 1e-6) {
             return;
         }
-        Vec3 dir = aim.normalize();
-        EnergyProjectileEntity bolt = new EnergyProjectileEntity(this.level(), this, EnergyProjectileEntity.Kind.REPULSOR);
-        bolt.setPos(origin.x + dir.x * 0.5, origin.y + dir.y * 0.5, origin.z + dir.z * 0.5);
-        bolt.setColor(EnergyProjectileEntity.Kind.REPULSOR.defaultColor);
-        bolt.setDamage(9.0f);
-        bolt.setDeltaMovement(dir.scale(1.65));
-        this.level().addFreshEntity(bolt);
-        this.playSound(SoundEvents.BLAZE_SHOOT, 0.85f, 1.4f);
+        // Original EntityIronMan fires the suit's own repulsor blast
+        Hero hero = HeroHelper.getHero(this);
+        ModifierEntry entry = hero == null ? null : HeroDataProvider.get(this)
+                .map(data -> HeroHelper.getActiveModifiers(hero, HeroHelper.createProxy(this, data)).stream()
+                        .filter(m -> "repulsor_blast".equals(m.getBaseId().getPath())).findFirst().orElse(null))
+                .orElse(null);
+        RepulsorBlastModifier.shoot(this, entry == null ? new JsonObject() : entry.getConfig(), aim.normalize());
+        this.playSound(SoundEvent.createVariableRangeEvent(new ResourceLocation("fiskheroes", "modifier.repulsor.blast")),
+                1.0f, 1.0f);
     }
 
     @Override

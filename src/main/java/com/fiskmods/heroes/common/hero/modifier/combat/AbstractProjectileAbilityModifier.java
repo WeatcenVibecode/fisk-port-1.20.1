@@ -102,6 +102,14 @@ public abstract class AbstractProjectileAbilityModifier extends AbstractCombatMo
         return new CombatHelper.RaycastTarget(bestPos, best, null);
     }
 
+    /** Original thrown volleys: noise added to the velocity of a projectile flying at {@code speed} blocks per tick. */
+    protected static Vec3 scatter(LivingEntity shooter, Vec3 dir, float spread) {
+        var rng = shooter.getRandom();
+        double speed = 4.0;
+        return dir.scale(speed).add((rng.nextDouble() - 0.5) * spread, (rng.nextDouble() - 0.5) * spread,
+                (rng.nextDouble() - 0.5) * spread).normalize();
+    }
+
     protected static Vec3 applySpread(LivingEntity shooter, Vec3 dir, float spread) {
         if (spread <= 0.0f) return dir;
         double scale = spread * 0.15;

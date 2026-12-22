@@ -41,9 +41,9 @@ public final class EntitiesWorldModule {
     public static final RegistryObject<EntityType<EnergyProjectileEntity>> ENERGY_PROJECTILE = ENTITY_TYPES.register(
             "energy_projectile",
             () -> EntityType.Builder.<EnergyProjectileEntity>of(EnergyProjectileEntity::new, MobCategory.MISC)
-                    .sized(0.45f, 0.45f)
+                    .sized(0.25f, 0.25f)
                     .clientTrackingRange(8)
-                    .updateInterval(4)
+                    .updateInterval(20)
                     .build("energy_projectile")
     );
 

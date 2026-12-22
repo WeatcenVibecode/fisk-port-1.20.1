@@ -30,7 +30,10 @@ public class IciclesModifier extends AbstractProjectileAbilityModifier {
     protected boolean executeShot(LivingEntity shooter, Hero hero, ModifierEntry entry, IHeroData data) {
         JsonObject cfg = entry.getConfig();
         DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
-        int quantity = Math.max(1, CombatHelper.getInt(cfg, "quantity", 5));
+        // Original InteractionIcicleShoot: the more cold has been gathered, the more icicles fly at once
+        float charge = data.getFloat(CryoChargeModifier.KEY_CRYO_CHARGE);
+        int quantity = (int) (charge * CombatHelper.getInt(cfg, "quantity", 5)) + 1;
+        data.set(CryoChargeModifier.KEY_CRYO_CHARGE, 0.0f, true);
         float spread = CombatHelper.getFloat(cfg, "spread", 0.5f);
 
         Vec3 origin = shooter.getEyePosition();
@@ -38,7 +41,8 @@ public class IciclesModifier extends AbstractProjectileAbilityModifier {
         CombatEntityHooks.ProjectileLauncher hook = CombatEntityHooks.getProjectileLauncher();
 
         for (int i = 0; i < quantity; i++) {
-            Vec3 dir = applySpread(shooter, baseDir, spread);
+            // The first flies true, the rest are thrown off course
+            Vec3 dir = i == 0 ? baseDir : scatter(shooter, baseDir, spread);
             if (hook != null && hook.launch(shooter, id, profile, cfg, origin, dir)) {
                 continue;
             }

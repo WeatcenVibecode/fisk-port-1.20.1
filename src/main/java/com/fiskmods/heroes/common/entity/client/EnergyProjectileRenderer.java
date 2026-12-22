@@ -1,6 +1,14 @@
 package com.fiskmods.heroes.common.entity.client;
 
+import com.fiskmods.heroes.client.pack.HeroRenderer;
+import com.fiskmods.heroes.client.pack.HeroRendererRegistry;
+import com.fiskmods.heroes.client.pack.RenderScriptObjects;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
+import net.minecraft.client.Minecraft;
+import org.joml.Matrix3f;
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
@@ -45,6 +53,33 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
             @Nonnull MultiBufferSource buffer,
             int packedLight
     ) {
+        EnergyProjectileEntity.Kind original = entity.getKind();
+        if (original.fliesUntilHit()) {
+            Minecraft mc = Minecraft.getInstance();
+            if (entity.getOwner() == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()
+                    && entity.getPosition(partialTick).distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) < 2.25) {
+                return; // still inside its thrower's head
+            }
+            // Drawn like the original entity renderers
+            poseStack.pushPose();
+            Matrix3f up = new Matrix3f(poseStack.last().normal());
+            switch (original) {
+                case BOLT -> ThrownShotModels.bolt(poseStack, buffer, entity, boltColor(entity), partialTick);
+                case FIREBALL -> ThrownShotModels.fireball(poseStack, buffer, entity, partialTick);
+                case ICICLE -> {
+                    orientSpike(poseStack, entity, partialTick, -0.2f);
+                    ThrownShotModels.spike(poseStack, buffer, ThrownShotModels.ICE, packedLight, 0.07f, 0.6f, 0.25f, 1.0f, up);
+                }
+                default -> {
+                    orientSpike(poseStack, entity, partialTick, -0.1f);
+                    ThrownShotModels.spike(poseStack, buffer, ThrownShotModels.CACTUS, packedLight, 0.085f, 0.8f, 0.125f, 0.4f, up);
+                }
+            }
+            poseStack.popPose();
+            super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+            return;
+        }
+
         poseStack.pushPose();
         float scale = entity.getRenderScale();
         float yaw;
@@ -88,6 +123,27 @@ public class EnergyProjectileRenderer extends EntityRenderer<EnergyProjectileEnt
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+    }
+
+    private static void orientSpike(PoseStack poseStack, EnergyProjectileEntity entity, float partialTick, float shift) {
+        poseStack.translate(0.0f, entity.getBbHeight() / 2.0f, 0.0f);
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.rotLerp(partialTick, entity.xRotO, entity.getXRot()) - 90.0f));
+        poseStack.translate(0.0f, shift, 0.0f);
+    }
+
+    /** The colour the shooter's suit gives its energy bolts (red without one). */
+    private static int boltColor(EnergyProjectileEntity entity) {
+        if (entity.getOwner() instanceof LivingEntity owner) {
+            Hero hero = HeroHelper.getHero(owner);
+            HeroRenderer renderer = hero == null ? null : HeroRendererRegistry.get(hero.getId());
+            RenderScriptObjects.RenderProperty property = renderer == null ? null
+                    : renderer.findProperty("fiskheroes:energy_bolt");
+            if (property != null) {
+                return property.color.rgb;
+            }
+        }
+        return 0xFF0000;
     }
 
     @Nonnull

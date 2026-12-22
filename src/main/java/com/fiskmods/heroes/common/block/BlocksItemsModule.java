@@ -169,7 +169,7 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> HEAT_GUN = registerItem("heat_gun",
             () -> new HeatGunItem(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> CHRONOS_RIFLE = registerItem("chronos_rifle",
-            () -> new ChronosRifleItem(new Item.Properties().rarity(Rarity.RARE), 32.0, 7.0f, true));
+            () -> new ChronosRifleItem(new Item.Properties().rarity(Rarity.RARE), 32.0, 9.0f, true));
     public static final RegistryObject<Item> RIP_HUNTERS_GUN = registerItem("rip_hunters_gun",
             () -> new ChronosRifleItem(new Item.Properties().rarity(Rarity.UNCOMMON), 28.0, 6.0f, false));
     public static final RegistryObject<Item> KATANA = registerItem("katana",

@@ -665,6 +665,19 @@ public final class ClientAutotestHarness {
             data.set("fiskheroes:beam_shoot_ticks", 40, true);
             data.set("fiskheroes:beam_charge", 1.0f, true);
         };
+        // Shots in flight (see ShotAutotestScript): {ability, hero, ticks after firing}
+        for (String[] shot : new String[][] {{"repulsor_blast", "iron_man", "2"}, {"energy_bolt", "iron_man_mk50", "1"},
+                {"fireball", "firestorm", "4"}, {"icicles", "killer_frost", "1"}, {"spike_burst", "senor_cactus", "1"},
+                {"chronos_rifle", "chronos", "1"}, {"rips_gun", "rip_hunter", "1"}}) {
+            for (String view : new String[] {"side", "fp"}) {
+                list.add(new Scenario("shot_" + shot[0] + "_" + view + ".png", "fiskheroes:" + shot[1], CameraType.FIRST_PERSON,
+                        0.0f, 0.0f, ShotAutotestScript.FIRE_TICK + Integer.parseInt(shot[2]), null, view.equals("side"), false));
+            }
+            // The same shot into a villager, to see it does damage
+            list.add(new Scenario("shot_" + shot[0] + "_hit.png", "fiskheroes:" + shot[1], CameraType.FIRST_PERSON,
+                    0.0f, 0.0f, ShotAutotestScript.FIRE_TICK + 18, null, false, false));
+        }
+
         // Doctor Octopus (scripted input, see OckAutotestScript)
         for (String[] ock : new String[][] {{"ock_idle_back", "50"}, {"ock_idle_side", "50"}, {"ock_idle_fp", "50"},
                 {"ock_jab_3p", "34"}, {"ock_jab_fp", "34"}, {"ock_strike_3p", "65"}, {"ock_grab_3p", "70"},
@@ -879,21 +892,6 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:aiming", true, true);
                     data.set("fiskheroes:aiming_timer", 1.0f, true);
                     data.set("fiskheroes:aimed_timer", 1.0f, true);
-                    Vec3 look = sp.getLookAngle().normalize();
-                    Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
-                    if (right.lengthSqr() > 1e-4) {
-                        right = right.normalize();
-                    }
-                    Vec3 pos = sp.getEyePosition().add(look.scale(1.85)).add(right.scale(0.42)).add(0.0, -0.22, 0.0);
-                    EnergyProjectileEntity bolt = new EnergyProjectileEntity(sp.level(), sp, EnergyProjectileEntity.Kind.REPULSOR);
-                    bolt.setColor(0xFFC462);
-                    bolt.setRenderScale(1.0f);
-                    bolt.setNoGravity(true);
-                    bolt.moveTo(pos.x, pos.y, pos.z, sp.getYRot(), sp.getXRot());
-                    bolt.setDeltaMovement(look.scale(0.002));
-                    if (sp.level().addFreshEntity(bolt)) {
-                        spawnedEntityIds.add(bolt.getId());
-                    }
                 }));
 
         list.add(new Scenario("autotest_04_iron_man_sentry_view.png", "fiskheroes:iron_man",

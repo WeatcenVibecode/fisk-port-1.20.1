@@ -85,7 +85,7 @@ public class FiskHeroesMod {
                     shield.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
                     shield.setDamage(CombatHelper.getFloat(cfg, "damage", 10.0f));
                     shield.setMaxRange(CombatHelper.getFloat(cfg, "range", 36.0f));
-                    shield.setDeltaMovement(dir.scale(1.5));
+                    shield.setDeltaMovement(dir.scale(2.5)); // original EntityThrownShield velocity
                     shooter.level().addFreshEntity(shield);
                 }
                 return true;
@@ -94,9 +94,9 @@ public class FiskHeroesMod {
             EnergyProjectileEntity.Kind kind = switch (path) {
                 case "energy_bolt" -> EnergyProjectileEntity.Kind.BOLT;
                 case "energy_blast" -> EnergyProjectileEntity.Kind.BLAST;
-                case "repulsor_blast" -> EnergyProjectileEntity.Kind.REPULSOR;
                 case "fireball" -> EnergyProjectileEntity.Kind.FIREBALL;
                 case "icicles" -> EnergyProjectileEntity.Kind.ICICLE;
+                case "spike_burst" -> EnergyProjectileEntity.Kind.SPIKE;
                 default -> null;
             };
             if (kind == null) {
@@ -104,17 +104,29 @@ public class FiskHeroesMod {
             }
             if (!shooter.level().isClientSide()) {
                 EnergyProjectileEntity proj = new EnergyProjectileEntity(shooter.level(), shooter, kind);
-                Vec3 spawnPos = origin.add(dir.scale(0.6));
-                if (kind == EnergyProjectileEntity.Kind.REPULSOR) {
-                    Vec3 right = dir.cross(new Vec3(0.0, 1.0, 0.0));
-                    if (right.lengthSqr() > 1e-4) {
-                        spawnPos = spawnPos.add(right.normalize().scale(0.28)).add(0.0, -0.15, 0.0);
-                    }
+                proj.setDamageProfile(profile);
+                if (profile != null) {
+                    proj.setDamage((float) profile.getDamage());
                 }
-                proj.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
-                proj.setDamage(CombatHelper.getFloat(cfg, "damage", kind.defaultDamage));
-                proj.setMaxRange(CombatHelper.getFloat(cfg, "range", kind.defaultRange));
-                proj.setDeltaMovement(dir.scale(1.65));
+                if (kind == EnergyProjectileEntity.Kind.BOLT) {
+                    // Original: from beside and below the face, slightly to the shooter's right
+                    Vec3 right = dir.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+                    Vec3 spawn = shooter.getEyePosition().add(dir.scale(0.6)).add(right.scale(0.3)).add(0.0, -0.3, 0.0);
+                    proj.setPos(spawn.x, spawn.y, spawn.z);
+                    proj.setExplosive(CombatHelper.getBoolean(cfg, "isExplosive", false));
+                } else {
+                    // Vanilla 1.7.10 thrown entities leave from a little to the thrower's right
+                    double yaw = Math.toRadians(shooter.getYRot());
+                    proj.setPos(shooter.getX() - Math.cos(yaw) * 0.16, shooter.getEyeY() - 0.1,
+                            shooter.getZ() - Math.sin(yaw) * 0.16);
+                }
+                if (kind == EnergyProjectileEntity.Kind.BLAST) {
+                    proj.setMaxRange(CombatHelper.getFloat(cfg, "range", kind.defaultRange));
+                }
+                if (kind == EnergyProjectileEntity.Kind.FIREBALL) {
+                    proj.setAoeRadius(CombatHelper.getFloat(cfg, "radius", kind.defaultAoeRadius));
+                }
+                proj.launch(dir, kind.fliesUntilHit() ? 1.0f : 0.0f);
                 shooter.level().addFreshEntity(proj);
             }
             return true;

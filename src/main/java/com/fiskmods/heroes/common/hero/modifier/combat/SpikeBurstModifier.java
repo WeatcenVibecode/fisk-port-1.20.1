@@ -34,7 +34,19 @@ public class SpikeBurstModifier extends AbstractProjectileAbilityModifier {
         Vec3 origin = shooter.getEyePosition();
 
         if (data.getBoolean("fiskheroes:aiming")) {
-            return super.executeShot(shooter, hero, entry, data);
+            // Original InteractionSpikeBurst: a cone of eleven spikes where the shooter looks
+            CombatEntityHooks.ProjectileLauncher launcher = CombatEntityHooks.getProjectileLauncher();
+            if (launcher == null) {
+                return false;
+            }
+            if (shooter instanceof Player player && !player.getAbilities().instabuild) {
+                player.causeFoodExhaustion(1.0f);
+            }
+            Vec3 look = shooter.getLookAngle().normalize();
+            for (int i = 0; i <= 10; i++) {
+                launcher.launch(shooter, id, profile, cfg, origin, i == 0 ? look : scatter(shooter, look, 0.9f));
+            }
+            return true;
         }
 
         // Original KeyPressSpikeRing: costs food outside creative; a ring of spikes at the shooter's look pitch
