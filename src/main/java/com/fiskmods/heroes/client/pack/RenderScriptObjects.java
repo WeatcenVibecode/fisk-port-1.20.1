@@ -359,7 +359,8 @@ public final class RenderScriptObjects {
             List<JsAnimationResource> animations,
             double flutter,
             double speedScale,
-            double rigid
+            double rigid,
+            double shieldUnfold
     ) {}
 
     private static final ThreadLocal<List<EffectDrawCall>> ACTIVE_DRAW_COLLECTOR = new ThreadLocal<>();
@@ -477,7 +478,7 @@ public final class RenderScriptObjects {
                         rotX, rotY, rotZ, curveX, curveY,
                         angle, inset, extrude, yOffset, side != null ? side : "BOTH",
                         mirror, large, ignoreAnchor || anchor.ignored,
-                        model, mesh, shape, beamRenderer, icon, anims, flutter, speedScale, rigid
+                        model, mesh, shape, beamRenderer, icon, anims, flutter, speedScale, rigid, shieldUnfold
                 ));
             }
         }

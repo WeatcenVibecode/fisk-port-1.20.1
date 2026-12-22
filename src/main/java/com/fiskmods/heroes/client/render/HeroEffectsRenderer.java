@@ -153,7 +153,9 @@ public final class HeroEffectsRenderer {
             return;
         }
 
-        if (call.opacity() <= 0.005 || call.unfold() <= 0.005 || call.progress() <= 0.005) {
+        // Folded wings are still there (the original drew them at any timer)
+        boolean wings = "fiskheroes:wings".equals(call.type());
+        if (call.opacity() <= 0.005 || !wings && call.unfold() <= 0.005 || call.progress() <= 0.005) {
             return;
         }
 
@@ -232,7 +234,15 @@ public final class HeroEffectsRenderer {
         switch (call.type()) {
             case "fiskheroes:model" -> ModelDetailsEffectRenderer.renderTabulaEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, entityProxy, alpha);
             case "fiskheroes:cape" -> CapeWingsEffectRenderer.renderCapeEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, entityProxy, alpha);
-            case "fiskheroes:wings", "fiskheroes:wingsuit" ->
+            case "fiskheroes:wings" -> {
+                // One model holds both wings: the mirrored pass has nothing to add
+                if (!mirroredPass && baseTex != null && entityProxy != null && entityProxy.wearer() != null) {
+                    com.fiskmods.heroes.client.render.effect.FalconWingsRenderer.render(poseStack, buffers, packedLight,
+                            baseTex, lightsTex, entityProxy.wearer(), (float) Math.max(0.0, Math.min(1.0, call.unfold())),
+                            (float) Math.max(0.0, Math.min(1.0, call.shieldUnfold())), alpha);
+                }
+            }
+            case "fiskheroes:wingsuit" ->
                     CapeWingsEffectRenderer.renderWingsEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha, "fiskheroes:wingsuit".equals(call.type()));
             case "fiskheroes:shield" -> ShieldEffectRenderer.renderShieldEffect(poseStack, buffers, packedLight, baseTex, lightsTex, call, alpha);
             case "fiskheroes:chest" -> ModelDetailsEffectRenderer.renderChestEffect(poseStack, buffers, packedLight, layerTex, lightsTex, call, alpha);
