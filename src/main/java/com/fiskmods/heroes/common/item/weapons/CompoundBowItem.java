@@ -106,8 +106,10 @@ public class CompoundBowItem extends BowItem {
         }
 
         int drawTicks = this.getUseDuration(bow) - timeLeft;
-        float drawbackBonus = Math.max(0.0f, WeaponRaycastHelper.getHeroAttributeBonus(player, HeroAttribute.BOW_DRAWBACK));
-        float power = getPowerForTime(Math.round(drawTicks * (1.0f + drawbackBonus)));
+        // Original ItemCompoundBow: a 30 tick draw, shortened by the suit's bow drawback attribute
+        float drawTime = (float) Math.max(1.0, WeaponRaycastHelper.getHeroReducedAttribute(player, HeroAttribute.BOW_DRAWBACK, 30.0));
+        float f = drawTicks / drawTime;
+        float power = Math.min((f * f + f * 2.0f) / 3.0f, 1.0f);
         if (power < 0.1f) {
             return;
         }

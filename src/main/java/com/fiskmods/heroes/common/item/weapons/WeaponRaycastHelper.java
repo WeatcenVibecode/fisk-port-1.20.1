@@ -90,6 +90,16 @@ public final class WeaponRaycastHelper {
         return bonus.get();
     }
 
+    /** {@link com.fiskmods.heroes.common.hero.AttributeMath#reduced} with the attributes of the player's suit. */
+    public static double getHeroReducedAttribute(Player player, HeroAttribute attribute, double base) {
+        Hero hero = HeroHelper.getHero(player);
+        if (hero == null) return base;
+        return HeroDataProvider.get(player)
+                .map(data -> com.fiskmods.heroes.common.hero.AttributeMath.reduced(
+                        hero.resolveAttributes(HeroHelper.createProxy(player, data)), attribute, base))
+                .orElse(base);
+    }
+
     public static boolean hasHeroPermission(Player player, String permission) {
         Hero hero = HeroHelper.getHero(player);
         if (hero == null || hero.getHasPermission() == null) {

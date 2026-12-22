@@ -140,18 +140,7 @@ public final class ControlledFlight {
     /** Applies an attribute-style (operation 0 add, 1 multiply base, 2 multiply total) list to {@code base}. */
     public static float applyAttribute(java.util.List<com.fiskmods.heroes.common.hero.AttributeEntry> entries,
                                        com.fiskmods.heroes.common.hero.HeroAttribute attribute, float base) {
-        double add = 0.0;
-        double mul1 = 0.0;
-        double mul2 = 1.0;
-        for (com.fiskmods.heroes.common.hero.AttributeEntry e : entries) {
-            if (e.attribute() != attribute) continue;
-            switch (e.operation()) {
-                case 0 -> add += e.amount();
-                case 1 -> mul1 += e.amount();
-                default -> mul2 *= 1.0 + e.amount();
-            }
-        }
-        return (float) ((base + add) * (1.0 + mul1) * mul2);
+        return (float) com.fiskmods.heroes.common.hero.AttributeMath.value(entries, attribute, base);
     }
 
     public static void playSound(LivingEntity entity, @Nullable Hero hero, ModifierEntry entry, String key) {

@@ -1,5 +1,10 @@
 package com.fiskmods.heroes.common.event;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import com.fiskmods.heroes.common.hero.AttributeMath;
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.common.data.HeroDataManagerProxy;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
@@ -44,6 +49,9 @@ public final class HeroEventHandler {
     private static final UUID UUID_MAX_HEALTH = uuid("max_health");
     private static final UUID UUID_PUNCH_DAMAGE = uuid("punch_damage");
     private static final UUID UUID_MOVE_SPEED = uuid("move_speed");
+    private static final UUID UUID_MOVE_SPEED_TOTAL = UUID.fromString("6f0b8a55-9f0e-4c35-9a36-2f6f0d2f7b11");
+    /** Same id as the original {@code SHAttributes.UUID_SPEEDSTER_MOD}; the client FOV handler looks for it. */
+    public static final UUID SPEEDSTER_UUID = UUID.fromString("388b19ef-9685-4881-be63-04bc862dca2d");
     private static final UUID UUID_STEP_HEIGHT = uuid("step_height");
     private static final UUID UUID_KNOCKBACK = uuid("knockback");
 
@@ -287,11 +295,29 @@ public final class HeroEventHandler {
                 return;
             }
             HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
-            double fallRes = getAttributeSum(hero.resolveAttributes(proxy), HeroAttribute.FALL_RESISTANCE);
-            if (fallRes > 0) {
-                event.setDistance(Math.max(0.0f, event.getDistance() - (float) fallRes));
+            // Original: the flight modifier (not controlled flight) takes all fall damage away, flying or not
+            boolean flight = HeroHelper.getActiveModifiers(hero, proxy).stream()
+                    .anyMatch(e -> "flight".equals(e.getBaseId().getPath()));
+            if (flight) {
+                event.setCanceled(true);
+                return;
             }
+            float distance = (float) AttributeMath.reduced(hero.resolveAttributes(proxy), HeroAttribute.FALL_RESISTANCE,
+                    event.getDistance());
+            float scale = scaleOf(data);
+            event.setDistance(scale > 1.0f ? distance / scale : distance);
         });
+    }
+
+    /** Vanilla bows draw faster with the suit's bow drawback attribute (original {@code ASMHooks}, 20 ticks). */
+    @SubscribeEvent
+    public static void onArrowLoose(net.minecraftforge.event.entity.player.ArrowLooseEvent event) {
+        Player player = event.getEntity();
+        double drawTime = com.fiskmods.heroes.common.item.weapons.WeaponRaycastHelper
+                .getHeroReducedAttribute(player, HeroAttribute.BOW_DRAWBACK, 20.0);
+        if (drawTime < 20.0) {
+            event.setCharge((int) Math.round(event.getCharge() * 20.0 / Math.max(1.0, drawTime)));
+        }
     }
 
     @SubscribeEvent
@@ -302,10 +328,11 @@ public final class HeroEventHandler {
 
         HeroDataProvider.get(entity).ifPresent(data -> {
             HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
-            double jumpHeight = getAttributeSum(hero.resolveAttributes(proxy), HeroAttribute.JUMP_HEIGHT);
-            if (jumpHeight > 0) {
+            double jump = 0.15 * (AttributeMath.value(hero.resolveAttributes(proxy), HeroAttribute.JUMP_HEIGHT, 1.0) - 1.0)
+                    + 0.185 * (scaleOf(data) - 1.0);
+            if (jump != 0.0) {
                 Vec3 vel = entity.getDeltaMovement();
-                entity.setDeltaMovement(vel.x, vel.y + jumpHeight * 0.1, vel.z);
+                entity.setDeltaMovement(vel.x, vel.y + jump, vel.z);
             }
         });
     }
@@ -372,47 +399,75 @@ public final class HeroEventHandler {
 
     private static void applyHeroAttributes(Player player, Hero hero, HeroEntityProxy proxy, IHeroData data) {
         List<AttributeEntry> entries = hero.resolveAttributes(proxy);
-        double maxHealth = 0.0;
-        double punchDamage = 0.0;
-        double sprintSpeed = 0.0;
-        double baseSpeed = 0.0;
-        double stepHeight = 0.0;
-        double knockback = 0.0;
+        double maxHealth = AttributeMath.value(entries, HeroAttribute.MAX_HEALTH, 20.0) - 20.0;
+        double knockback = AttributeMath.value(entries, HeroAttribute.KNOCKBACK, 0.0);
+        double stepHeight = AttributeMath.value(entries, HeroAttribute.STEP_HEIGHT, 0.5) - 0.5;
 
-        for (AttributeEntry entry : entries) {
-            switch (entry.attribute()) {
-                case MAX_HEALTH -> maxHealth += entry.amount();
-                case PUNCH_DAMAGE -> punchDamage += entry.amount();
-                case SPRINT_SPEED -> sprintSpeed += entry.amount();
-                case BASE_SPEED -> baseSpeed += entry.amount();
-                case STEP_HEIGHT -> stepHeight += entry.amount();
-                case KNOCKBACK -> knockback += entry.amount();
-                default -> {}
-            }
+        // Original SHHelper damage: a held weapon gets the weapon bonus, otherwise the punch bonus applies
+        ItemStack held = player.getMainHandItem();
+        double damageBonus;
+        double baseDamage = 1.0 + weaponDamageOf(held);
+        if (weaponDamageOf(held) > 0.0) {
+            double bonus = AttributeMath.value(entries, HeroAttribute.WEAPON_DAMAGE, baseDamage) - baseDamage;
+            boolean own = isHeroEquipment(hero, held);
+            damageBonus = bonus > 0.0 && !own || bonus < 0.0 && own ? bonus / 2.0 : bonus;
+        } else {
+            damageBonus = AttributeMath.value(entries, HeroAttribute.PUNCH_DAMAGE, baseDamage) - baseDamage;
         }
 
-        double speedBonus = 0.0;
-        if (player.isSprinting() && sprintSpeed != 0.0) {
-            speedBonus += sprintSpeed;
+        // Speed: base speed always, sprint speed while sprinting, speedster mode on top (SHAttributes)
+        double speedBase = AttributeMath.sum(entries, HeroAttribute.BASE_SPEED, 1);
+        double speedTotal = AttributeMath.sum(entries, HeroAttribute.BASE_SPEED, 2);
+        if (player.isSprinting()) {
+            speedBase += AttributeMath.sum(entries, HeroAttribute.SPRINT_SPEED, 1);
+            speedTotal += AttributeMath.sum(entries, HeroAttribute.SPRINT_SPEED, 2);
         }
-        if (data.getBoolean("fiskheroes:speeding")) {
-            int speedLevel = Math.max(1, data.getInt("fiskheroes:speed"));
-            double perLevel = baseSpeed > 0 ? baseSpeed : 0.25;
-            speedBonus += perLevel * speedLevel;
-            stepHeight = Math.max(stepHeight, 0.5);
+        double speedster = 0.0;
+        if (data.getBoolean("fiskheroes:speeding") && data.getInt("fiskheroes:speed") > 0) {
+            float topSpeed = Math.max(20.0f, data.getInt("fiskheroes:speed") * 50.0f);
+            speedster = 0.0049467960817423 * (topSpeed - 20.0f);
+            stepHeight = Math.max(stepHeight, 0.4);
         }
 
         setTransientModifier(player, Attributes.MAX_HEALTH, UUID_MAX_HEALTH, "fiskheroes:max_health", maxHealth, AttributeModifier.Operation.ADDITION);
-        setTransientModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE, "fiskheroes:punch_damage", punchDamage, AttributeModifier.Operation.ADDITION);
-        setTransientModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED, "fiskheroes:move_speed", speedBonus, AttributeModifier.Operation.MULTIPLY_BASE);
+        setTransientModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE, "fiskheroes:punch_damage", damageBonus, AttributeModifier.Operation.ADDITION);
+        setTransientModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED, "fiskheroes:move_speed", speedBase, AttributeModifier.Operation.MULTIPLY_BASE);
+        setTransientModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED_TOTAL, "fiskheroes:move_speed_total", speedTotal, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        setTransientModifier(player, Attributes.MOVEMENT_SPEED, SPEEDSTER_UUID, "fiskheroes:speedster", speedster, AttributeModifier.Operation.ADDITION);
         setTransientModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT, "fiskheroes:step_height", stepHeight, AttributeModifier.Operation.ADDITION);
         setTransientModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK, "fiskheroes:knockback", knockback, AttributeModifier.Operation.ADDITION);
+    }
+
+    private static float scaleOf(IHeroData data) {
+        float scale = data.getFloat("fiskheroes:scale");
+        return scale > 0.0f ? scale : 1.0f;
+    }
+
+    /** Attack damage the item itself adds; above zero means the original treats it as a weapon. */
+    private static double weaponDamageOf(ItemStack stack) {
+        double damage = 0.0;
+        for (AttributeModifier m : stack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(Attributes.ATTACK_DAMAGE)) {
+            if (m.getOperation() == AttributeModifier.Operation.ADDITION) {
+                damage += m.getAmount();
+            }
+        }
+        return damage;
+    }
+
+    private static boolean isHeroEquipment(Hero hero, ItemStack stack) {
+        ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return hero.getEquipment().stream().anyMatch(spec -> {
+            int brace = spec.indexOf('{');
+            return item.toString().equals(brace < 0 ? spec : spec.substring(0, brace));
+        });
     }
 
     private static void clearHeroAttributes(Player player) {
         removeModifier(player, Attributes.MAX_HEALTH, UUID_MAX_HEALTH);
         removeModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE);
         removeModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED);
+        removeModifier(player, Attributes.MOVEMENT_SPEED, UUID_MOVE_SPEED_TOTAL);
+        removeModifier(player, Attributes.MOVEMENT_SPEED, SPEEDSTER_UUID);
         removeModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT);
         removeModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK);
     }
@@ -439,15 +494,5 @@ public final class HeroEventHandler {
         if (instance != null && instance.getModifier(uuid) != null) {
             instance.removeModifier(uuid);
         }
-    }
-
-    private static double getAttributeSum(List<AttributeEntry> entries, HeroAttribute target) {
-        double sum = 0.0;
-        for (AttributeEntry e : entries) {
-            if (e.attribute() == target) {
-                sum += e.amount();
-            }
-        }
-        return sum;
     }
 }
