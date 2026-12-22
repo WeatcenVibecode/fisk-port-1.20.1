@@ -114,13 +114,15 @@ public final class ClientEventHandler {
         com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
         com.fiskmods.heroes.client.sound.SoundStateListeners.tick(mc);
         if (mc.player == null || mc.screen != null) {
-            ClientSpellMenuHandler.reset();
+            if (mc.player == null) {
+                com.fiskmods.heroes.client.spell.SpellClient.reset();
+            }
             return;
         }
 
         Hero hero = HeroHelper.getHero(mc.player);
         if (hero == null) {
-            ClientSpellMenuHandler.reset();
+            com.fiskmods.heroes.client.spell.SpellClient.reset();
             return;
         }
 
@@ -189,7 +191,7 @@ public final class ClientEventHandler {
 
         HeroDataProvider.get(mc.player).ifPresent(data -> {
             HeroEntityProxy proxy = HeroHelper.createProxy(mc.player, data);
-            ClientSpellMenuHandler.tick(mc, hero, proxy, data);
+            com.fiskmods.heroes.client.spell.SpellClient.tick(mc, hero, proxy, data);
         });
     }
 }

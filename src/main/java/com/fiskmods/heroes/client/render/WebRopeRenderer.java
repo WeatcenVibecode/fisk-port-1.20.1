@@ -73,7 +73,7 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
                 double reach = (hooked.getBbWidth() + rope.getBbWidth()) / 3.0;
                 src = pos.add(len > 1.0e-4 ? to.x / len * reach : 0.0, hooked.getBbHeight() / 2.0, len > 1.0e-4 ? to.z / len * reach : 0.0);
             }
-            Vec3 dst = hand(rope, shooter, partialTick);
+            Vec3 dst = handPoint(shooter, partialTick, rope.arm() == WebRopeEntity.Arm.LEFT);
             if (rope.isDetached()) {
                 // The free end starts where the hand was and then falls (the entity simulates it)
                 if (RELEASED.put(rope, true) == null) {
@@ -113,15 +113,15 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
         super.render(rope, yaw, partialTick, poseStack, buffers, packedLight);
     }
 
-    /** Where the line leaves the wearer: the hand of the arm that shot it, following the current pose. */
+    /** Where a line leaves the wearer: the hand of one arm, following the current pose. */
     @SuppressWarnings("unchecked")
-    private Vec3 hand(WebRopeEntity rope, LivingEntity shooter, float partialTick) {
+    public static Vec3 handPoint(LivingEntity shooter, float partialTick, boolean left) {
         Minecraft mc = Minecraft.getInstance();
         if (shooter == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
             return firstPersonHand(mc, shooter, partialTick);
         }
         Vec3 pos = shooter.getPosition(partialTick);
-        if (!(entityRenderDispatcher.getRenderer(shooter) instanceof LivingEntityRenderer<?, ?> renderer)
+        if (!(mc.getEntityRenderDispatcher().getRenderer(shooter) instanceof LivingEntityRenderer<?, ?> renderer)
                 || !(renderer.getModel() instanceof HumanoidModel<?> humanoid)) {
             return pos.add(0.0, shooter.getBbHeight() / 2.0, 0.0);
         }
@@ -138,7 +138,6 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
         model.setupAnim(shooter, limbSwing, limbAmount, shooter.tickCount + partialTick, headYaw - bodyYaw,
                 Mth.lerp(partialTick, shooter.xRotO, shooter.getXRot()));
 
-        boolean left = rope.arm() == WebRopeEntity.Arm.LEFT;
         ModelPart arm = left ? model.leftArm : model.rightArm;
         float scale = MixinHooks.getScale(shooter);
         PoseStack pose = new PoseStack();

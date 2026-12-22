@@ -1,11 +1,7 @@
 package com.fiskmods.heroes.common.network;
 
 import com.fiskmods.heroes.common.data.HeroDataProvider;
-import com.fiskmods.heroes.common.data.HeroEntityProxy;
-import com.fiskmods.heroes.common.hero.Hero;
-import com.fiskmods.heroes.common.hero.HeroHelper;
-import com.fiskmods.heroes.common.hero.ModifierEntry;
-import com.fiskmods.heroes.common.hero.modifier.combat.CombatModifiers;
+import com.fiskmods.heroes.common.spell.Spells;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
@@ -13,21 +9,25 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * C2S packet submitting a completed WASD spell key sequence (e.g. Mysterio / Doctor Strange).
+ * C2S: how far the key sequence of a spell has got, and at its end the spell to cast. A finished or dropped
+ * sequence sends fraction 0; {@code spell} is its id, "?" for a wrong key, empty while still typing.
  */
 public class SpellCastPacket {
-    private final String sequence;
+    private final float fraction;
+    private final String spell;
 
-    public SpellCastPacket(String sequence) {
-        this.sequence = sequence != null ? sequence : "";
+    public SpellCastPacket(float fraction, String spell) {
+        this.fraction = fraction;
+        this.spell = spell;
     }
 
     public static void encode(SpellCastPacket pkt, FriendlyByteBuf buf) {
-        buf.writeUtf(pkt.sequence, 32);
+        buf.writeFloat(pkt.fraction);
+        buf.writeUtf(pkt.spell, 64);
     }
 
     public static SpellCastPacket decode(FriendlyByteBuf buf) {
-        return new SpellCastPacket(buf.readUtf(32));
+        return new SpellCastPacket(buf.readFloat(), buf.readUtf(64));
     }
 
     public static void handle(SpellCastPacket pkt, Supplier<NetworkEvent.Context> ctxSupplier) {
@@ -35,16 +35,12 @@ public class SpellCastPacket {
         ctx.enqueueWork(() -> {
             ServerPlayer player = ctx.getSender();
             if (player == null) return;
-            Hero hero = HeroHelper.getHero(player);
-            if (hero == null) return;
-
             HeroDataProvider.get(player).ifPresent(data -> {
-                HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
-                for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
-                    if ("spellcasting".equals(entry.getBaseId().getPath())) {
-                        CombatModifiers.SPELLCASTING.submitSpellSequence(player, entry, data, pkt.sequence);
-                        break;
-                    }
+                if (Spells.entry(player, data) == null) return;
+                float fraction = pkt.fraction > 0.0f ? Math.min(pkt.fraction, 1.0f) : 0.0f;
+                data.set("fiskheroes:spell_fraction", fraction, false);
+                if (!pkt.spell.isEmpty()) {
+                    Spells.cast(player, data, pkt.spell);
                 }
                 if (data.isDirty()) {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));

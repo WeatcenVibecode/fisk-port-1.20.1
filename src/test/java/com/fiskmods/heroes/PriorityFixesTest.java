@@ -128,9 +128,12 @@ class PriorityFixesTest {
 
         ModifierEntry spellEntry = dronePower.getModifiers().stream()
                 .filter(m -> m.name().equals("fiskheroes:spellcasting")).findFirst().orElseThrow();
-        assertEquals("fiskheroes:drones", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "dwasdsa"));
-        assertEquals("fiskheroes:duplication", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "ddaas"));
-        assertEquals("fiskheroes:blindness", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "ssda"));
+        assertTrue(com.fiskmods.heroes.common.spell.Spells.list(spellEntry).stream()
+                .anyMatch(spell -> spell.type().id().equals("fiskheroes:drones") && spell.sequence().equals("dwasdsa")));
+        assertTrue(com.fiskmods.heroes.common.spell.Spells.list(spellEntry).stream()
+                .anyMatch(spell -> spell.type().id().equals("fiskheroes:duplication") && spell.sequence().equals("ddaas")));
+        assertTrue(com.fiskmods.heroes.common.spell.Spells.list(spellEntry).stream()
+                .anyMatch(spell -> spell.type().id().equals("fiskheroes:blindness") && spell.sequence().equals("ssda")));
 
         HeroRenderer mysterioRenderer = HeroRendererRegistry.get(new ResourceLocation("fiskheroes", "mysterio"));
         assertNotNull(mysterioRenderer);

@@ -315,27 +315,16 @@ class CombatModifiersTest {
         ModifierEntry spellEntry = findModifier("eldritch_magic", "spellcasting");
         HeroDataImpl data = new HeroDataImpl();
 
-        assertEquals("fiskheroes:whip", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "wssds"));
-        assertEquals("fiskheroes:atmospheric", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "AWDS"));
-        assertEquals("fiskheroes:earth_swallowing", CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "wwadsw"));
-        assertNull(CombatModifiers.SPELLCASTING.findMatchingSpell(spellEntry.getConfig(), "invalid"));
+        var spells = com.fiskmods.heroes.common.spell.Spells.list(spellEntry);
+        assertEquals(List.of("wssds", "awds", "wwadsw", "adadaswad"),
+                spells.stream().map(com.fiskmods.heroes.common.spell.Spells.Spell::sequence).toList());
 
-        // Duplication spell via summon hook
-        AtomicInteger summoned = new AtomicInteger(0);
-        CombatEntityHooks.registerSummonHandler((owner, id, action, cfg, pos) -> {
-            summoned.incrementAndGet();
-            return true;
-        });
-
-        // Use custom spell config test without requiring a ServerPlayer for castSpell
-        ModifierEntry dupCheck = new ModifierEntry("fiskheroes:spellcasting", spellEntry.getConfig());
-        assertEquals("fiskheroes:duplication", CombatModifiers.SPELLCASTING.findMatchingSpell(dupCheck.getConfig(), "adadaswad"));
-        assertEquals(0, summoned.get());
-
-        // Tick down manual spell cooldown
-        data.set(SpellcastingModifier.spellCooldownKey("fiskheroes:atmospheric"), 5, false);
-        CombatModifiers.SPELLCASTING.tick(null, strange, dupCheck, data);
-        assertEquals(4, data.getInt(SpellcastingModifier.spellCooldownKey("fiskheroes:atmospheric")));
+        // Cooldowns run down and the hand magic eases towards the typed part of the sequence
+        data.set("fiskheroes:spell_cd/fiskheroes:atmospheric", 5, false);
+        data.set("fiskheroes:spell_fraction", 1.0f, false);
+        com.fiskmods.heroes.common.spell.Spells.tick(null, data);
+        assertEquals(4, data.getInt("fiskheroes:spell_cd/fiskheroes:atmospheric"));
+        assertEquals(0.25f, data.getFloat("fiskheroes:spellcast_timer"), 1e-5f);
     }
 
     @Test

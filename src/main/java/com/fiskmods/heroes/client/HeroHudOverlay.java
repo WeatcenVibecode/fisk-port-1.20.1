@@ -6,7 +6,6 @@ import com.fiskmods.heroes.common.data.HeroEntityProxy;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.KeyBindDef;
-import com.fiskmods.heroes.common.hero.modifier.combat.SpellcastingModifier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,6 +25,8 @@ public final class HeroHudOverlay {
 
     @SubscribeEvent
     public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
+        event.registerAboveAll("spell_sequence", (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
+                com.fiskmods.heroes.client.spell.SpellClient.renderSequence(guiGraphics, screenWidth, screenHeight));
         event.registerAboveAll("hero_hud", (gui, guiGraphics, partialTick, screenWidth, screenHeight) ->
                 render(guiGraphics, screenWidth, screenHeight));
     }
@@ -92,35 +93,6 @@ public final class HeroHudOverlay {
             for (String line : lines) {
                 graphics.drawString(mc.font, line, x, y, 0xFFFFFF);
                 y += 10;
-            }
-
-            if (ClientSpellMenuHandler.isMenuOpen(data)) {
-                List<ClientSpellMenuHandler.SpellInfo> spells = ClientSpellMenuHandler.getHeroSpells(hero);
-                if (!spells.isEmpty()) {
-                    String typed = ClientSpellMenuHandler.getCurrentSequence();
-                    int boxW = 220;
-                    int boxH = 22 + spells.size() * 11;
-                    int bx = (screenWidth - boxW) / 2;
-                    int by = screenHeight / 2 + 26;
-                    graphics.fill(bx - 1, by - 1, bx + boxW + 1, by, 0xFF66FF47);
-                    graphics.fill(bx - 1, by + boxH, bx + boxW + 1, by + boxH + 1, 0xFF66FF47);
-                    graphics.fill(bx - 1, by, bx, by + boxH, 0xFF66FF47);
-                    graphics.fill(bx + boxW, by, bx + boxW + 1, by + boxH, 0xFF66FF47);
-                    graphics.fill(bx, by, bx + boxW, by + boxH, 0xB0000000);
-                    String header = "Spell Menu \u2014 WASD: [" + (typed.isEmpty() ? "..." : typed.toUpperCase(Locale.ROOT)) + "]";
-                    graphics.drawString(mc.font, header, bx + 6, by + 5, 0x66FF47);
-                    int sy = by + 17;
-                    for (ClientSpellMenuHandler.SpellInfo spell : spells) {
-                        String shortName = spell.id().contains(":") ? spell.id().substring(spell.id().indexOf(':') + 1) : spell.id();
-                        int cd = data.getInt(SpellcastingModifier.spellCooldownKey(spell.id()));
-                        boolean matchesPrefix = !typed.isEmpty() && spell.sequence().toLowerCase(Locale.ROOT).startsWith(typed.toLowerCase(Locale.ROOT));
-                        int color = cd > 0 ? 0xFF6666 : (matchesPrefix ? 0x66FF47 : 0xE5E7EB);
-                        String text = shortName + " [" + spell.sequence().toUpperCase(Locale.ROOT) + "]"
-                                + (cd > 0 ? " (" + ((cd + 19) / 20) + "s)" : "");
-                        graphics.drawString(mc.font, text, bx + 6, sy, color);
-                        sy += 11;
-                    }
-                }
             }
         });
     }

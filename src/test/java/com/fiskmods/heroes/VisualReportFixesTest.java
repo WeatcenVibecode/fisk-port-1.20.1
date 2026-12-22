@@ -1,6 +1,5 @@
 package com.fiskmods.heroes;
 
-import com.fiskmods.heroes.client.ClientSpellMenuHandler;
 import com.fiskmods.heroes.client.model.BeamModelDefinition;
 import com.fiskmods.heroes.client.model.RenderAssetsRegistry;
 import com.fiskmods.heroes.client.model.ShapeModelDefinition;
@@ -30,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * Regression tests covering the 4 bugs reported in VISUAL_REPORT.md (Iteration 2):
  * 1) HeroDataManagerProxy.incrementData Rhino overload resolution across all 67 hero tickHandlers;
  * 2) BeamModelDefinition.hasCore and ShapeModelDefinition LINES/CIRCLES parsing;
- * 3) ClientSpellMenuHandler.isMenuOpen(IHeroData) synced menu visibility + Mysterio spells.
  */
 public class VisualReportFixesTest {
 
@@ -151,27 +149,6 @@ public class VisualReportFixesTest {
         assertEquals(4, mysterioGlyph2.getShapes().size(), "mysterio_glyph2 should parse 4 circle rings");
     }
 
-    @Test
-    void testSpellMenuReadsSyncedHeroDataAndListsMysterioSpells() {
-        ClientSpellMenuHandler.reset();
-        IHeroData data = new HeroDataImpl();
-        assertFalse(ClientSpellMenuHandler.isMenuOpen(data));
-
-        data.set("fiskheroes:spell_menu", true, false);
-        assertTrue(ClientSpellMenuHandler.isMenuOpen(data),
-                "ClientSpellMenuHandler.isMenuOpen(data) must honor synced fiskheroes:spell_menu");
-
-        Hero mysterio = HeroRegistry.get(new ResourceLocation("fiskheroes", "mysterio"));
-        assertNotNull(mysterio, "Missing mysterio hero");
-        List<ClientSpellMenuHandler.SpellInfo> spells = ClientSpellMenuHandler.getHeroSpells(mysterio);
-        assertEquals(3, spells.size(), "Mysterio should expose 3 spells");
-        Set<String> spellIds = spells.stream().map(ClientSpellMenuHandler.SpellInfo::id).collect(Collectors.toSet());
-        assertTrue(spellIds.containsAll(List.of(
-                "fiskheroes:drones",
-                "fiskheroes:duplication",
-                "fiskheroes:blindness"
-        )), "Unexpected Mysterio spell IDs: " + spellIds);
-    }
 
     private record AuditEntityBridge(IHeroData data, boolean sprinting) implements IEntityBridge {
         @Override public IHeroData getHeroData() { return data; }

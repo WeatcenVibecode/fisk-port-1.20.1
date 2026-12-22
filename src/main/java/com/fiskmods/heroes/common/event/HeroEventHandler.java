@@ -147,7 +147,8 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:beam_shooting", false, false);
                 data.set("fiskheroes:energy_projection", false, false);
                 data.set("fiskheroes:heat_vision", false, false);
-                data.set("fiskheroes:spell_menu", false, false);
+                data.set("fiskheroes:spell_fraction", 0.0f, false);
+                data.set("fiskheroes:spellcast_timer", 0.0f, false);
                 data.set("fiskheroes:mask_open", false, false);
                 data.set("fiskheroes:mask_open_timer", 0.0f, false);
                 data.set("fiskheroes:mask_open_timer2", 0.0f, false);
