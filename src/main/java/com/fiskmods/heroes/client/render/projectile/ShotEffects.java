@@ -68,6 +68,11 @@ public final class ShotEffects {
         ShotRay ray = new ShotRay(pkt.origin(), pkt.target(), pkt.duration(), pkt.radius(), pkt.trail());
         Entity shooter = mc.level.getEntity(pkt.shooterId());
         if (pkt.radius() < 0 && shooter != null) {
+            // Original EntitySHGunSmokeFX: a puff drifting along the aim
+            Vec3 barrel = muzzle(shooter, ray);
+            Vec3 drift = shooter.getViewVector(1.0f).scale(0.05);
+            shooter.level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, barrel.x, barrel.y, barrel.z,
+                    drift.x, drift.y, drift.z);
             BulletCasings.spawn(muzzle(shooter, ray),
                     shooter.getYRot(), shooter.getXRot());
         }
