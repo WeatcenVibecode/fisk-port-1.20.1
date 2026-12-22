@@ -40,6 +40,9 @@ minecraft {
             if (System.getProperty('fiskheroes.autotest') != null) {
                 property 'fiskheroes.autotest', System.getProperty('fiskheroes.autotest')
             }
+            if (System.getProperty('fiskheroes.autotest.armor') != null) {
+                property 'fiskheroes.autotest.armor', System.getProperty('fiskheroes.autotest.armor')
+            }
             if (System.getProperty('fiskheroes.autotest.abilities') != null) {
                 property 'fiskheroes.autotest.abilities', System.getProperty('fiskheroes.autotest.abilities')
             }

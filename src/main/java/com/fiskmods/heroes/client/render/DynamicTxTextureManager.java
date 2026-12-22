@@ -65,6 +65,13 @@ public final class DynamicTxTextureManager {
         if (baseTexture == null || proxy == null) {
             return baseTexture;
         }
+        // Only a "x.tx.json" reference, or a name with no png of its own, is generated from its description
+        String path = baseTexture.getPath();
+        if (path.endsWith(".tx.json")) {
+            baseTexture = sibling(baseTexture, ".tx.json", ".png");
+        } else if (Minecraft.getInstance().getResourceManager().getResource(baseTexture).isPresent()) {
+            return baseTexture;
+        }
         Optional<TxSpec> specOpt = getSpec(baseTexture);
         if (specOpt.isEmpty()) {
             return baseTexture;
@@ -134,6 +141,11 @@ public final class DynamicTxTextureManager {
             FiskHeroesMod.LOGGER.warn("[FiskHeroes] Failed generating dynamic texture {}: {}", outId, e.getMessage());
             return baseTexture;
         }
+    }
+
+    private static ResourceLocation sibling(ResourceLocation texture, String suffix, String replacement) {
+        String path = texture.getPath();
+        return new ResourceLocation(texture.getNamespace(), path.substring(0, path.length() - suffix.length()) + replacement);
     }
 
     private static Optional<TxSpec> getSpec(ResourceLocation baseTexture) {

@@ -35,6 +35,8 @@ public final class AnimationVars {
         data.incrementData("fiskheroes:levitate_timer", 6, !player.isSprinting() && flying);
         // ModifierIntangibility, ModifierChargedPunch
         data.incrementData("fiskheroes:intangibility_timer", 10, data.getBoolean("fiskheroes:intangible"));
+        // ModifierInvisibility
+        data.incrementData("fiskheroes:invisibility_timer", 10, data.getBoolean("fiskheroes:invisible"));
         data.incrementData("fiskheroes:punchmode_timer", 5, data.getBoolean("fiskheroes:punchmode"));
         // ModifierGliding
         data.set("fiskheroes:prev_gliding_timer", data.getFloat("fiskheroes:gliding_timer"), false);

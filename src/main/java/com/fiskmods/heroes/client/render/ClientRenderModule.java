@@ -52,7 +52,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class ClientRenderModule {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
-    private static float activeCameraShake = 0.0f;
 
     private ClientRenderModule() {}
 
@@ -76,7 +75,8 @@ public final class ClientRenderModule {
         forgeBus.addListener(ClientRenderModule::onRenderArm);
         forgeBus.addListener(ClientRenderModule::onRenderHand);
         forgeBus.addListener(ClientRenderModule::onRenderLevelStage);
-        forgeBus.addListener(ClientRenderModule::onComputeCameraAngles);
+        forgeBus.addListener(com.fiskmods.heroes.client.HeroCamera::onClientTick);
+        forgeBus.addListener(com.fiskmods.heroes.client.HeroCamera::onCameraAngles);
     }
 
     private static void onRenderPlayerPre(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
@@ -84,22 +84,35 @@ public final class ClientRenderModule {
         Hero hero = HeroHelper.getHero(player);
         if (hero == null) return;
         PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
-        IHeroData data = HeroDataProvider.get(player).orElse(null);
-        // Hide the player's outer skin layers (hat/hair, jacket, sleeves, pants) while wearing a hero suit
-        // so hair/hat pixels never poke out of Mysterio's fishbowl or Iron Man's helmet.
-        boolean maskOpen = data != null && data.getBoolean("fiskheroes:mask_open");
-        if (!maskOpen) {
-            model.hat.visible = false;
-            if (hero.getId().getPath().contains("mysterio")) {
-                // Hide player head inside Mysterio's closed fishbowl dome so face pixels never show through
-                model.head.visible = false;
-            }
-        }
+        // 1.7.10 skins had no jacket, sleeve or pant layers
         model.jacket.visible = false;
         model.leftSleeve.visible = false;
         model.rightSleeve.visible = false;
         model.leftPants.visible = false;
         model.rightPants.visible = false;
+        float shown = SuitInvisibility.alpha(player);
+        if (shown <= 0.0f) {
+            event.setCanceled(true); // the original drew nothing of an invisible hero
+        } else if (shown < 1.0f || suitOpacity(player, hero) < 1.0f) {
+            // Original shouldRenderDefaultModel: no skin under a see through suit
+            model.setAllVisible(false);
+        } else if (HeroArmorLayer.hasFixedHatLayer(player)) {
+            model.hat.visible = false; // drawn flat by the armor layer instead
+        }
+    }
+
+    private static float suitOpacity(AbstractClientPlayer player, Hero hero) {
+        HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
+        IHeroData data = HeroDataProvider.get(player).orElse(null);
+        if (renderer == null || data == null) {
+            return 1.0f;
+        }
+        RenderScriptObjects.RenderProperty property = renderer.findProperty("fiskheroes:opacity");
+        if (property == null) {
+            return 1.0f;
+        }
+        RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(player, data, Minecraft.getInstance().getFrameTime());
+        return property.isConditionMet(proxy) ? (float) property.resolveOpacity(proxy, "CHESTPLATE") : 1.0f;
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
@@ -114,16 +127,7 @@ public final class ClientRenderModule {
         for (String skin : new String[]{"default", "slim"}) {
             PlayerRenderer playerRenderer = event.getSkin(skin);
             if (playerRenderer != null) {
-                boolean slim = "slim".equals(skin);
-                PlayerModel<AbstractClientPlayer> innerModel = new PlayerModel<>(
-                        LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(0.20f), slim), 64, 64).bakeRoot(),
-                        slim
-                );
-                PlayerModel<AbstractClientPlayer> outerModel = new PlayerModel<>(
-                        LayerDefinition.create(PlayerModel.createMesh(new CubeDeformation(0.35f), slim), 64, 64).bakeRoot(),
-                        slim
-                );
-                playerRenderer.addLayer(new HeroArmorLayer<>(playerRenderer, innerModel, outerModel));
+                playerRenderer.addLayer(new HeroArmorLayer<>(playerRenderer, HeroArmorModel.<AbstractClientPlayer>bake()));
             }
         }
     }
@@ -136,20 +140,17 @@ public final class ClientRenderModule {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
-            activeCameraShake = 0.0f;
             return;
         }
 
-        // Update trail history & camera shake for local player
+        // Update trail history for local player
         Hero hero = HeroHelper.getHero(mc.player);
         if (hero == null) {
-            activeCameraShake = 0.0f;
             return;
         }
         HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
         IHeroData data = HeroDataProvider.get(mc.player).orElse(null);
         if (renderer == null || data == null) {
-            activeCameraShake = 0.0f;
             return;
         }
 
@@ -161,13 +162,6 @@ public final class ClientRenderModule {
             BeamTrailRenderer.clearTrail(mc.player.getUUID());
         }
 
-        float shakeSum = 0.0f;
-        for (RenderScriptObjects.RenderProperty prop : renderer.getBoundProperties()) {
-            if ("fiskheroes:camera_shake".equals(prop.type) && prop.isConditionMet(proxy)) {
-                shakeSum += (float) (prop.intensity * prop.factor);
-            }
-        }
-        activeCameraShake = Math.min(2.5f, shakeSum);
     }
 
     /**
@@ -204,18 +198,8 @@ public final class ClientRenderModule {
             return;
         }
 
-        ResourceManager rm = mc.getResourceManager();
-        ResourceLocation tex = renderer.resolveTexture(proxy, "CHESTPLATE");
-        if (tex != null) {
-            tex = DynamicTxTextureManager.resolve(tex, proxy);
-        }
-        if (tex == null || (!DynamicTxTextureManager.isGenerated(tex) && rm.getResource(tex).isEmpty())) {
-            tex = SuperheroArmorItem.resolveFallbackHeroTexture(chestHero, EquipmentSlot.CHEST);
-        }
-        ResourceLocation lightsTex = renderer.resolveLightsTexture(proxy, "CHESTPLATE");
-        if (lightsTex != null) {
-            lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
-        }
+        HeroArmorTextures textures = HeroArmorTextures.resolve(renderer, proxy, chestHero, EquipmentSlot.CHEST);
+        float alpha = opacity;
 
         boolean isRight = event.getArm() == HumanoidArm.RIGHT;
         PlayerModel<AbstractClientPlayer> model = playerRenderer.getModel();
@@ -247,26 +231,13 @@ public final class ClientRenderModule {
             poseStack.pushPose();
             // Aiming / dual aiming turn the hand with the animation's own first-person directives (original)
             BodyTransformHook.applyFirstPerson(player, partialTick, poseStack, !isRight);
-            // Draw only the player's base skin arm (NOT the outer sleeve layer) underneath so
-            // transparent/untransformed suit textures never leave an empty void and the outer skin layer stays hidden.
-            ResourceLocation skinTex = player.getSkinTextureLocation();
-            VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
-            arm.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-
-            poseStack.pushPose();
-            // Scale armor sleeve slightly above bare arm so textures never z-fight
-            poseStack.scale(1.015f, 1.015f, 1.015f);
-            if (tex != null && (DynamicTxTextureManager.isGenerated(tex) || rm.getResource(tex).isPresent())) {
-                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
-                arm.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
-                sleeve.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
+            if (alpha >= 1.0f) {
+                arm.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation())),
+                        packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
             }
-            if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || rm.getResource(lightsTex).isPresent())) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
-                arm.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
-                sleeve.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, opacity);
-            }
-            poseStack.popPose();
+            PlayerModel<?> armor = poseSuitArm(arm, isRight);
+            textures.draw(buffers, packedLight, OverlayTexture.NO_OVERLAY, alpha,
+                    (vc, light, overlay, a) -> renderSuitArm(armor, isRight, poseStack, vc, light, overlay, a));
 
             // Render arm-attached effects (blade, shield, crab cannon, glyph, overlays, boosters) in first-person
             if (isRight || player.getOffhandItem().isEmpty()) {
@@ -274,7 +245,7 @@ public final class ClientRenderModule {
                         poseStack,
                         buffers,
                         packedLight,
-                        model,
+                        armor,
                         renderer,
                         proxy,
                         "CHESTPLATE",
@@ -294,6 +265,25 @@ public final class ClientRenderModule {
         }
     }
 
+    /** The suit's arm model laid over the player's {@code arm}; effects anchor to the same parts. */
+    private static PlayerModel<?> poseSuitArm(ModelPart arm, boolean right) {
+        PlayerModel<?> armor = HeroArmorModel.shared();
+        armor.setAllVisible(false);
+        ModelPart part = right ? armor.rightArm : armor.leftArm;
+        ModelPart sleeve = right ? armor.rightSleeve : armor.leftSleeve;
+        part.copyFrom(arm);
+        sleeve.copyFrom(arm);
+        part.visible = true;
+        sleeve.visible = true;
+        return armor;
+    }
+
+    private static void renderSuitArm(PlayerModel<?> armor, boolean right, PoseStack poseStack, VertexConsumer vc, int light,
+            int overlay, float alpha) {
+        (right ? armor.rightArm : armor.leftArm).render(poseStack, vc, light, overlay, 1f, 1f, 1f, alpha);
+        (right ? armor.rightSleeve : armor.leftSleeve).render(poseStack, vc, light, overlay, 1f, 1f, 1f, alpha);
+    }
+
     private static void onRenderHand(RenderHandEvent event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) return;
         Minecraft mc = Minecraft.getInstance();
@@ -308,6 +298,7 @@ public final class ClientRenderModule {
         if (mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof PlayerRenderer playerRenderer) {
             model = playerRenderer.getModel();
         }
+        PlayerModel<?> armor = HeroArmorModel.shared();
         RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(mc.player, data, event.getPartialTick());
         // Empty-hand effects already render in exact arm space via onRenderArm; keep beams + held-item effects here.
         if (!event.getItemStack().isEmpty()) {
@@ -315,7 +306,7 @@ public final class ClientRenderModule {
                     event.getPoseStack(),
                     event.getMultiBufferSource(),
                     event.getPackedLight(),
-                    model,
+                    armor,
                     renderer,
                     proxy,
                     "CHESTPLATE",
@@ -329,7 +320,7 @@ public final class ClientRenderModule {
                     event.getPoseStack(),
                     event.getMultiBufferSource(),
                     event.getPackedLight(),
-                    model,
+                    armor,
                     renderer,
                     proxy,
                     "CHESTPLATE",
@@ -355,7 +346,7 @@ public final class ClientRenderModule {
         HeroEffectsRenderer.renderActiveBeams(
                 event.getPoseStack(),
                 event.getMultiBufferSource(),
-                model,
+                armor,
                 renderer,
                 mc.player,
                 data,
@@ -394,14 +385,7 @@ public final class ClientRenderModule {
             float timeTicks
     ) {
         Minecraft mc = Minecraft.getInstance();
-        ResourceManager rm = mc.getResourceManager();
-        ResourceLocation tex = renderer.resolveTexture(proxy, "CHESTPLATE");
-        if (tex != null) tex = DynamicTxTextureManager.resolve(tex, proxy);
-        if (tex == null || (!DynamicTxTextureManager.isGenerated(tex) && rm.getResource(tex).isEmpty())) {
-            tex = SuperheroArmorItem.resolveFallbackHeroTexture(hero, EquipmentSlot.CHEST);
-        }
-        ResourceLocation lightsTex = renderer.resolveLightsTexture(proxy, "CHESTPLATE");
-        if (lightsTex != null) lightsTex = DynamicTxTextureManager.resolve(lightsTex, proxy);
+        HeroArmorTextures textures = HeroArmorTextures.resolve(renderer, proxy, hero, EquipmentSlot.CHEST);
 
         ModelPart arm = model.leftArm;
         ModelPart sleeve = model.leftSleeve;
@@ -425,27 +409,15 @@ public final class ClientRenderModule {
             poseStack.translate(-5.6f, 0.0f, 0.0f);
             BodyTransformHook.applyFirstPerson(player, mc.getFrameTime(), poseStack, true);
 
-            ResourceLocation skinTex = player.getSkinTextureLocation();
-            VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
-            arm.render(poseStack, skinVc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-
-            poseStack.pushPose();
-            poseStack.scale(1.015f, 1.015f, 1.015f);
-            if (tex != null && (DynamicTxTextureManager.isGenerated(tex) || rm.getResource(tex).isPresent())) {
-                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
-                arm.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-                sleeve.render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-            }
-            if (lightsTex != null && (DynamicTxTextureManager.isGenerated(lightsTex) || rm.getResource(lightsTex).isPresent())) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
-                arm.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-                sleeve.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
-            }
-            poseStack.popPose();
+            arm.render(poseStack, buffers.getBuffer(RenderType.entityTranslucent(player.getSkinTextureLocation())),
+                    packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            PlayerModel<?> armor = poseSuitArm(arm, false);
+            textures.draw(buffers, packedLight, OverlayTexture.NO_OVERLAY, 1.0f,
+                    (vc, light, overlay, a) -> renderSuitArm(armor, false, poseStack, vc, light, overlay, a));
 
             // Render mirrored arm-attached effects (e.g. Mysterio's left glowing green glyph)
             HeroEffectsRenderer.renderMirroredArmEffects(
-                    poseStack, buffers, packedLight, model, renderer, proxy, "CHESTPLATE", timeTicks
+                    poseStack, buffers, packedLight, armor, renderer, proxy, "CHESTPLATE", timeTicks
             );
             poseStack.popPose();
         } finally {
@@ -486,11 +458,5 @@ public final class ClientRenderModule {
         }
     }
 
-    private static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (activeCameraShake <= 0.001f) return;
-        double t = event.getPartialTick() + (Minecraft.getInstance().player != null ? Minecraft.getInstance().player.tickCount : 0);
-        event.setPitch((float) (event.getPitch() + Math.sin(t * 2.1) * activeCameraShake));
-        event.setYaw((float) (event.getYaw() + Math.cos(t * 2.7) * activeCameraShake));
-        event.setRoll((float) (event.getRoll() + Math.sin(t * 3.3) * activeCameraShake * 0.5));
-    }
+
 }

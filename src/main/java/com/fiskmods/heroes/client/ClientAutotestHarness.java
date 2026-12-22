@@ -573,6 +573,26 @@ public final class ClientAutotestHarness {
     }
 
     /**
+     * {@code -Dfiskheroes.autotest.armor=all|hero1,hero2}: close shots of every suit from the front and the back, then its
+     * bare first-person arm (see WeaponAutotestScript).
+     */
+    private static List<Scenario> buildArmorScenarios(List<String> heroes) {
+        List<String> ids = heroes;
+        if (heroes.size() == 1 && "all".equalsIgnoreCase(heroes.get(0))) {
+            ids = HeroRegistry.getAll().stream().map(h -> h.getId().getPath()).sorted().toList();
+        }
+        List<Scenario> list = new ArrayList<>();
+        for (String id : ids) {
+            list.add(new Scenario("armor_" + id + ".png", "fiskheroes:" + id, CameraType.FIRST_PERSON, 0.0f, 0.0f, 44,
+                    (sp, data) -> {
+                        data.set("fiskheroes:dyn/nanites", true, true);
+                        data.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
+                    }, false, false));
+        }
+        return list;
+    }
+
+    /**
      * {@code -Dfiskheroes.autotest.abilities=all|hero1,hero2}: for every hero and every key-bind slot one side-view
      * screenshot taken while that slot is held (simulated through {@link HeroKeyBindPacket#apply}). Any exception in
      * a modifier tick/key handler crashes the integrated server, so a clean run is a smoke test of all abilities.
@@ -847,6 +867,10 @@ public final class ClientAutotestHarness {
     private static List<Scenario> buildAllScenarios() {
         if (Boolean.parseBoolean(System.getProperty("fiskheroes.autotest.visual", "false"))) {
             return buildVisualSuite(); // honours the "only" filter of buildScenarios
+        }
+        List<String> armorHeroes = parseSuitList(System.getProperty("fiskheroes.autotest.armor", ""));
+        if (!armorHeroes.isEmpty()) {
+            return buildArmorScenarios(armorHeroes);
         }
         List<String> abilityHeroes = parseSuitList(System.getProperty("fiskheroes.autotest.abilities", ""));
         if (!abilityHeroes.isEmpty()) {

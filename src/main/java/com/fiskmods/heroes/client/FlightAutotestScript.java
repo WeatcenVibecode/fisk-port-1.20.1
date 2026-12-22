@@ -30,7 +30,7 @@ final class FlightAutotestScript {
     static boolean isScripted(String fileName) {
         return fileName.startsWith("flight_") || fileName.startsWith("walk_") || fileName.startsWith("web_")
                 || fileName.startsWith("sentry_") || fileName.startsWith("weapon_")
-                || fileName.startsWith("ock_") || fileName.startsWith("shot_");
+                || fileName.startsWith("ock_") || fileName.startsWith("shot_") || fileName.startsWith("armor_");
     }
 
     static void releaseKeys(Minecraft mc) {
@@ -52,7 +52,7 @@ final class FlightAutotestScript {
             OckAutotestScript.tick(mc, t, fileName);
             return;
         }
-        if (fileName.startsWith("weapon_")) {
+        if (fileName.startsWith("weapon_") || fileName.startsWith("armor_")) {
             WeaponAutotestScript.tick(mc, t, fileName);
             return;
         }
@@ -132,6 +132,9 @@ final class FlightAutotestScript {
             }
             case 330 -> screenshot(mc, prefix + "_end.png");
             default -> { }
+        }
+        if (t >= 108 && t < 130) {
+            p.setYRot(p.getYRot() + 6.0f);           // turn while boosting: the screen banks into it
         }
         if (t >= 6 && t % 5 == 0 && t <= 340) {
             log(mc, p, t);
@@ -249,12 +252,12 @@ final class FlightAutotestScript {
     private static void log(Minecraft mc, Player p, int t) {
         HeroDataProvider.get(p).ifPresent(d -> LOGGER.info(
                 "[FiskHeroes-Autotest] FLIGHT t={} superBoost={} pos=({},{},{}) motion=({},{},{}) hspeed={} entry={} flying={} diving={} sprint={} onGround={} "
-                        + "roll={} flightT={} boostT={} fall={} health={}",
+                        + "roll={} flightT={} boostT={} fall={} health={} camRoll={}",
                 t, d.getInt("fiskheroes:dyn/flight_super_boost"), f(p.getX()), f(p.getY()), f(p.getZ()), f(p.getDeltaMovement().x), f(p.getDeltaMovement().y), f(p.getDeltaMovement().z),
                 f(Math.sqrt(p.getDeltaMovement().x * p.getDeltaMovement().x + p.getDeltaMovement().z * p.getDeltaMovement().z)),
                 com.fiskmods.heroes.common.flight.ControlledFlight.findEntry(p, d) != null, d.getBoolean("fiskheroes:flying"), d.getBoolean("fiskheroes:flight_diving"), p.isSprinting(), p.onGround(),
                 f(d.getFloat("fiskheroes:barrel_roll_timer")), f(d.getFloat("fiskheroes:flight_timer")),
-                f(d.getFloat("fiskheroes:flight_boost_timer")), f(p.fallDistance), f(p.getHealth())));
+                f(d.getFloat("fiskheroes:flight_boost_timer")), f(p.fallDistance), f(p.getHealth()), f(HeroCamera.roll())));
     }
 
     private static String f(double v) {

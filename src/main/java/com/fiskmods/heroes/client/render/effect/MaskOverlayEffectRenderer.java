@@ -1,7 +1,7 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -89,7 +89,7 @@ public final class MaskOverlayEffectRenderer {
                 }
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
                 anchorPart.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
                 if (outerPart != null) {
                     outerPart.render(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
@@ -108,6 +108,7 @@ public final class MaskOverlayEffectRenderer {
         }
     }
 
+    /** {@code HeroEffectOverlay}: its textures drawn over the very same geometry as the suit. */
     public static void renderOverlayPass(
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -121,26 +122,15 @@ public final class MaskOverlayEffectRenderer {
         if (model == null) {
             return;
         }
-        poseStack.pushPose();
-        poseStack.scale(1.004f, 1.004f, 1.004f);
         if (baseTex != null) {
-            int light = emissiveBase ? 0xF000F0 : packedLight;
-            VertexConsumer vc = emissiveBase
-                    ? AdditiveVertexConsumer.of(buffers, baseTex)
-                    : buffers.getBuffer(RenderType.entityTranslucent(baseTex));
-            model.renderToBuffer(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
+            VertexConsumer vc = buffers.getBuffer(emissiveBase ? FiskRenderTypes.armorLights(baseTex)
+                    : FiskRenderTypes.armor(baseTex, alpha >= 1.0f));
+            model.renderToBuffer(poseStack, vc, emissiveBase ? 0xF000F0 : packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
-            if (lightsTex.getPath().contains("mysterio_mask")) {
-                // Keep Mysterio's fishbowl mask bright pearlescent fullbright glow during open/close animation
-                VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(lightsTex));
-                model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
-            } else {
-                VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
-                model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
-            }
+            model.renderToBuffer(poseStack, buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex)), 0xF000F0,
+                    OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
-        poseStack.popPose();
     }
 
     public static void renderArmOverlayPass(
@@ -161,13 +151,12 @@ public final class MaskOverlayEffectRenderer {
         boolean renderLeft = "BOTH".equals(sideUpper) || "LEFT".equals(sideUpper);
 
         poseStack.pushPose();
-        poseStack.scale(1.006f, 1.006f, 1.006f);
         if (baseTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
+            VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.armor(baseTex, alpha >= 1.0f));
             renderSelectedArmParts(poseStack, vc, packedLight, model, renderRight, renderLeft, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+            VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
             renderSelectedArmParts(poseStack, lvc, 0xF000F0, model, renderRight, renderLeft, alpha);
         }
         poseStack.popPose();
@@ -207,14 +196,9 @@ public final class MaskOverlayEffectRenderer {
             return;
         }
         ResourceLocation targetTex = tex != null ? tex : EffectRenderUtil.WHITE_TEX;
-        float r = 1.0f;
-        float g = 0.25f + 0.45f * alpha;
-        float b = 0.04f;
-        poseStack.pushPose();
-        poseStack.scale(1.006f, 1.006f, 1.006f);
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(targetTex));
-        model.renderToBuffer(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, r, g, b, alpha);
-        poseStack.popPose();
+        // Original HeroEffectMetalHeat colour
+        model.renderToBuffer(poseStack, buffers.getBuffer(FiskRenderTypes.armorHeat(targetTex)), 0xF000F0,
+                OverlayTexture.NO_OVERLAY, 1.0f, 0.75f, 0.5f, alpha);
     }
 
     public static void renderVibrationPass(
@@ -247,7 +231,7 @@ public final class MaskOverlayEffectRenderer {
                 model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
                 model.renderToBuffer(poseStack, lvc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, ghostAlpha);
             }
             poseStack.popPose();

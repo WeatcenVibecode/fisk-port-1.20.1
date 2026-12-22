@@ -67,6 +67,8 @@ final class WeaponAutotestScript {
             ground(mc, p, t, prefix, WEAPONS);
         } else if (prefix.equals("weapon_hero_ground")) {
             ground(mc, p, t, prefix, HERO_WEAPONS);
+        } else if (prefix.startsWith("armor_")) {
+            armor(mc, p, t, prefix);
         } else if (prefix.startsWith("weapon_suit_")) {
             suit(mc, p, t, prefix);
         } else if (prefix.startsWith("weapon_menu_")) {
@@ -110,6 +112,16 @@ final class WeaponAutotestScript {
         grab(mc, t, 22, prefix + "_front.png");
         camera(mc, p, t, 26, 32, -2.2, 0.1, 0.3, -90.0f);
         grab(mc, t, 30, prefix + "_side.png");
+    }
+
+    /** One suit close up from the front and the back, then its arm in first person. */
+    private static void armor(Minecraft mc, LocalPlayer p, int t, String prefix) {
+        if (t == 14) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        camera(mc, p, t, 18, 26, 0.0, 0.0, 1.9, 180.0f);
+        grab(mc, t, 24, prefix + "_front.png");
+        camera(mc, p, t, 28, 36, 0.0, 0.0, -1.9, 0.0f);
+        grab(mc, t, 34, prefix + "_back.png");
+        grab(mc, t, 42, prefix + "_fp.png");
     }
 
     /** The stored weapons on the suit, then the first one taken into the hand with the weapon key. */

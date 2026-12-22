@@ -77,4 +77,73 @@ public final class FiskRenderTypes extends RenderType {
                         .setWriteMaskState(COLOR_WRITE)
                         .createCompositeState(false)));
     }
+
+    private static final Map<String, RenderType> ARMOR_CACHE = new ConcurrentHashMap<>();
+
+    /**
+     * Suit geometry the way {@code ModelBipedMultiLayer} drew it: alpha blended, both sides, and in draw order. Coplanar
+     * pieces (boots over leggings) rely on that order, so the quads must not be sorted. Without {@code writeDepth} for suits
+     * faded below 0.75, as the original.
+     */
+    public static RenderType armor(ResourceLocation texture, boolean writeDepth) {
+        return armor(texture, writeDepth, false);
+    }
+
+    /**
+     * Capes and wings: two sheets in the same plane, each visible from its own side only. The original enabled face
+     * culling for them; drawing both sides of both makes the lining flicker through.
+     */
+    public static RenderType cape(ResourceLocation texture, boolean writeDepth) {
+        return armor(texture, writeDepth, true);
+    }
+
+    private static RenderType armor(ResourceLocation texture, boolean writeDepth, boolean cull) {
+        return ARMOR_CACHE.computeIfAbsent("base|" + writeDepth + "|" + cull + "|" + texture, key -> create("fiskheroes_armor",
+                DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(cull ? CULL : NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setWriteMaskState(writeDepth ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+                        .createCompositeState(true)));
+    }
+
+    /** The "lights" pass: unlit and fullbright, but blended normally ({@code SHRenderHelper.setupRenderHero(true)}). */
+    public static RenderType armorLights(ResourceLocation texture) {
+        return armorLights(texture, false);
+    }
+
+    /** The "lights" pass of a cape or wings, culled like {@link #cape}. */
+    public static RenderType capeLights(ResourceLocation texture) {
+        return armorLights(texture, true);
+    }
+
+    private static RenderType armorLights(ResourceLocation texture, boolean cull) {
+        return ARMOR_CACHE.computeIfAbsent("lights|" + cull + "|" + texture, key -> create("fiskheroes_armor_lights",
+                DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(cull ? CULL : NO_CULL)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false)));
+    }
+
+    /** {@code HeroEffectMetalHeat}: added onto what the suit has already drawn, nowhere else. */
+    public static RenderType armorHeat(ResourceLocation texture) {
+        return ARMOR_CACHE.computeIfAbsent("heat|" + texture, key -> create("fiskheroes_armor_heat",
+                DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(EQUAL_DEPTH_TEST)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false)));
+    }
 }

@@ -1,15 +1,14 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.client.model.MeshDefinition;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
 import com.fiskmods.heroes.client.render.BodyTransformHook;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
@@ -74,12 +73,12 @@ public final class CapeWingsEffectRenderer {
         }
 
         if (baseTex != null) {
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
-            drawCapePass(vc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, packedLight, 0.0f);
+            VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.cape(baseTex, alpha >= 0.75f));
+            drawCapePass(vc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, packedLight);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
-            drawCapePass(lvc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, 0xF000F0, 0.001f);
+            VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.capeLights(lightsTex));
+            drawCapePass(lvc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, 0xF000F0);
         }
         poseStack.popPose();
     }
@@ -108,8 +107,7 @@ public final class CapeWingsEffectRenderer {
             float uWidth,
             float vHeight,
             float alpha,
-            int light,
-            float zBias
+            int light
     ) {
         if (grid != null) {
             MeshDefinition.MeshVertex[][] verts = grid.vertices();
@@ -131,17 +129,17 @@ public final class CapeWingsEffectRenderer {
 
                     // Front face [0..uWidth]
                     EffectRenderUtil.drawTexturedQuad(vc, mat,
-                            ax, ay, az - zBias,
-                            bx, by, bz - zBias,
-                            dx, dy, dz - zBias,
-                            ex, ey, ez - zBias,
+                            ax, ay, az,
+                            bx, by, bz,
+                            dx, dy, dz,
+                            ex, ey, ez,
                             u0, v0, u1, v1, 1f, 1f, 1f, alpha, light);
                     // Back face [uWidth..2*uWidth] with reversed winding
                     EffectRenderUtil.drawTexturedQuad(vc, mat,
-                            ex, ey, ez + zBias,
-                            dx, dy, dz + zBias,
-                            bx, by, bz + zBias,
-                            ax, ay, az + zBias,
+                            ex, ey, ez,
+                            dx, dy, dz,
+                            bx, by, bz,
+                            ax, ay, az,
                             u0 + uWidth, v0, u1 + uWidth, v1, 1f, 1f, 1f, alpha, light);
                 }
             }
@@ -149,16 +147,16 @@ public final class CapeWingsEffectRenderer {
             float hw = widthPx / 32.0f;
             float hl = lenPx / 16.0f;
             EffectRenderUtil.drawTexturedQuad(vc, mat,
-                    -hw, 0f, -zBias,
-                    -hw, hl, -zBias,
-                    hw, hl, -zBias,
-                    hw, 0f, -zBias,
+                    -hw, 0f, 0f,
+                    -hw, hl, 0f,
+                    hw, hl, 0f,
+                    hw, 0f, 0f,
                     0f, 0f, uWidth, vHeight, 1f, 1f, 1f, alpha, light);
             EffectRenderUtil.drawTexturedQuad(vc, mat,
-                    hw, 0f, zBias,
-                    hw, hl, zBias,
-                    -hw, hl, zBias,
-                    -hw, 0f, zBias,
+                    hw, 0f, 0f,
+                    hw, hl, 0f,
+                    -hw, hl, 0f,
+                    -hw, 0f, 0f,
                     uWidth, 0f, uWidth * 2f, vHeight, 1f, 1f, 1f, alpha, light);
         }
     }
@@ -191,7 +189,7 @@ public final class CapeWingsEffectRenderer {
             float zOff = isWingsuit ? 0.0f : 0.12f;
             float zBot = isWingsuit ? 0.0f : 0.08f;
 
-            VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(tex));
+            VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.cape(tex, alpha >= 0.75f));
             EffectRenderUtil.drawTexturedQuad(vc, mat,
                     0f, 0f, 0f,
                     0f, height, 0f,
@@ -207,18 +205,18 @@ public final class CapeWingsEffectRenderer {
                     1f, 0f, 0f, 1f, 1f, 1f, 1f, alpha, packedLight);
 
             if (lightsTex != null) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.capeLights(lightsTex));
                 EffectRenderUtil.drawTexturedQuad(lvc, mat,
-                        0f, 0f, 0.002f,
-                        0f, height, 0.002f,
-                        side * span, height * 0.9f, zOff + 0.002f,
-                        side * span, -0.05f, zBot + 0.002f,
+                        0f, 0f, 0f,
+                        0f, height, 0f,
+                        side * span, height * 0.9f, zOff,
+                        side * span, -0.05f, zBot,
                         0f, 0f, 1f, 1f, 1f, 1f, 1f, alpha, 0xF000F0);
                 EffectRenderUtil.drawTexturedQuad(lvc, mat,
-                        side * span, -0.05f, zBot - 0.002f,
-                        side * span, height * 0.9f, zOff - 0.002f,
-                        0f, height, -0.002f,
-                        0f, 0f, -0.002f,
+                        side * span, -0.05f, zBot,
+                        side * span, height * 0.9f, zOff,
+                        0f, height, 0f,
+                        0f, 0f, 0f,
                         1f, 0f, 0f, 1f, 1f, 1f, 1f, alpha, 0xF000F0);
             }
             poseStack.popPose();

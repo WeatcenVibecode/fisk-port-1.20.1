@@ -1,9 +1,9 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.client.model.TabulaModel;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
 import com.fiskmods.heroes.client.render.BeamTrailRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -45,7 +45,7 @@ public final class ModelDetailsEffectRenderer {
             baked.getRoot().render(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
         if (lightsTex != null) {
-            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lightsTex);
+            VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
             baked.getRoot().render(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, alpha);
         }
     }
@@ -78,7 +78,7 @@ public final class ModelDetailsEffectRenderer {
             drawChestPrism(vc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, packedLight, 0.0f);
         }
         if (lightsTex != null) {
-            VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+            VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
             drawChestPrism(lvc, mat, hw, h, extrudeDepth, u0, v0, u1, v1, alpha, 0xF000F0, 0.001f);
         }
         poseStack.popPose();
@@ -153,7 +153,7 @@ public final class ModelDetailsEffectRenderer {
                         u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
             }
             if (lightsTex != null) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
                 EffectRenderUtil.drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
                         u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
                 EffectRenderUtil.drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,
@@ -196,7 +196,7 @@ public final class ModelDetailsEffectRenderer {
                     u1, v0, u0, v1, 1f, 1f, 1f, alpha, packedLight);
 
             if (lightsTex != null) {
-                VertexConsumer lvc = AdditiveVertexConsumer.of(buffers, lightsTex);
+                VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
                 EffectRenderUtil.drawTexturedQuad(lvc, mat, -w * 0.5f, -h, 0.001f, -w * 0.5f, 0f, 0.001f, w * 0.5f, 0f, 0.001f, w * 0.5f, -h, 0.001f,
                         u0, v0, u1, v1, 1f, 1f, 1f, alpha, 0xF000F0);
                 EffectRenderUtil.drawTexturedQuad(lvc, mat, w * 0.5f, -h, -0.001f, w * 0.5f, 0f, -0.001f, -w * 0.5f, 0f, -0.001f, -w * 0.5f, -h, -0.001f,

@@ -1,11 +1,11 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.client.model.TabulaModel;
 import com.fiskmods.heroes.client.pack.HeroRenderer;
 import com.fiskmods.heroes.client.pack.HeroRendererRegistry;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
 import com.fiskmods.heroes.client.render.ClientRenderEntityBridge;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.IHeroData;
@@ -235,7 +235,7 @@ public final class TentacleEffectRenderer {
             baked.getRoot().render(poseStack, vc, light, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
         }
         if (lights != null) {
-            VertexConsumer vc = AdditiveVertexConsumer.of(buffers, lights);
+            VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.armorLights(lights));
             baked.getRoot().render(poseStack, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
         }
     }

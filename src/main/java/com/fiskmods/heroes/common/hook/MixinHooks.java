@@ -170,7 +170,10 @@ public final class MixinHooks {
 
     /** Original {@code PlayerPerspective.eyeHeight}: flat poses, hanging from a ceiling and rappelling upside down. */
     public static float getEyeFactor(@Nullable Entity entity) {
-        float factor = getFlatFactor(entity);
+        // The eyes drop along FiskMath.curve of the same timer the hitbox shrinks by
+        float flat = (1.0f - getFlatFactor(entity)) / (1.0f - 0.33333334f);
+        float curved = (float) ((Math.sin((flat * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0);
+        float factor = 0.33333334f * curved + (1.0f - curved);
         if (factor >= 1.0f && isCeilingCrawling(entity)) {
             factor = 0.65f;
         }

@@ -115,7 +115,7 @@ public final class HeroRenderer {
             return mapped;
         }
         if (key.contains(":")) {
-            return normalizeHeroTextureLocation(key);
+            return textureReference(key);
         }
         return null;
     }
@@ -188,6 +188,19 @@ public final class HeroRenderer {
         return new ResourceLocation(rl.getNamespace(), path);
     }
 
+    /**
+     * The texture a renderer names. "x.tx.json" (generated from a description) and plain "x" are different textures even
+     * when both files exist, so the former keeps its suffix until {@code DynamicTxTextureManager.resolve}.
+     */
+    private static ResourceLocation textureReference(String raw) {
+        ResourceLocation png = normalizeHeroTextureLocation(raw);
+        if (!raw.endsWith(".tx.json")) {
+            return png;
+        }
+        String path = png.getPath();
+        return new ResourceLocation(png.getNamespace(), path.substring(0, path.length() - ".png".length()) + ".tx.json");
+    }
+
     public static final class Builder {
         private final ResourceLocation id;
         private final Scriptable scope;
@@ -211,7 +224,7 @@ public final class HeroRenderer {
         public void mergeTextures(Map<String, String> map) {
             for (Map.Entry<String, String> e : map.entrySet()) {
                 if (e.getKey() != null && e.getValue() != null) {
-                    textures.put(e.getKey(), normalizeHeroTextureLocation(e.getValue()));
+                    textures.put(e.getKey(), textureReference(e.getValue()));
                 }
             }
         }

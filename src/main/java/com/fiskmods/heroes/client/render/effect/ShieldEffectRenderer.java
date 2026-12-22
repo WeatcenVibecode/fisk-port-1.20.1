@@ -1,7 +1,7 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
-import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -60,11 +60,7 @@ public final class ShieldEffectRenderer {
             renderTreePass(poseStack, vc, segments, rows, center, widthPx, texW, texH, unfold, curveXDeg, curveYDeg, alpha, packedLight, 0.0f, true);
         }
         if (lightsTex != null) {
-            // Pure emissive shields (e.g. MK50 cannon_inner, MK85 energy shield) use fullbright translucent
-            // so cyan/gold hues don't clip to flat white against the bright sky like additive blending does.
-            VertexConsumer lvc = (baseTex == null)
-                    ? buffers.getBuffer(RenderType.entityTranslucent(lightsTex))
-                    : AdditiveVertexConsumer.of(buffers, lightsTex);
+            VertexConsumer lvc = buffers.getBuffer(FiskRenderTypes.armorLights(lightsTex));
             renderTreePass(poseStack, lvc, segments, rows, center, widthPx, texW, texH, unfold, curveXDeg, curveYDeg, alpha, 0xF000F0, 0.002f, baseTex == null);
         }
         poseStack.popPose();
