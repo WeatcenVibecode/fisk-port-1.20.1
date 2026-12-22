@@ -1,5 +1,18 @@
 {
     "renderers":  [
+                      "assets/fisktag/renderers/heroes/assassin.js",
+                      "assets/fisktag/renderers/heroes/assassin_gilly.js",
+                      "assets/fisktag/renderers/heroes/demolitionist.js",
+                      "assets/fisktag/renderers/heroes/demolitionist_gilly.js",
+                      "assets/fisktag/renderers/heroes/fisktag_base.js",
+                      "assets/fisktag/renderers/heroes/infantry.js",
+                      "assets/fisktag/renderers/heroes/infantry_gilly.js",
+                      "assets/fisktag/renderers/heroes/scout.js",
+                      "assets/fisktag/renderers/heroes/scout_gilly.js",
+                      "assets/fisktag/renderers/heroes/support.js",
+                      "assets/fisktag/renderers/heroes/support_gilly.js",
+                      "assets/fisktag/renderers/heroes/tank.js",
+                      "assets/fisktag/renderers/heroes/tank_gilly.js",
                       "assets/fiskheroes/renderers/heroes/agent_liberty.js",
                       "assets/fiskheroes/renderers/heroes/ant_man.js",
                       "assets/fiskheroes/renderers/heroes/anti_monitor.js",
@@ -304,6 +317,7 @@
                    "assets/fiskheroes/models/clouds/telekinesis_monitor.json"
                ],
     "particles":  [
+                      "assets/fisktag/models/particles/emitters/scout_leap.json",
                       "assets/fiskheroes/models/particles/emitters/atom.json",
                       "assets/fiskheroes/models/particles/emitters/black_lightning.json",
                       "assets/fiskheroes/models/particles/emitters/black_manta_dceu.json",

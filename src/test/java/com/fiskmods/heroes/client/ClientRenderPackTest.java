@@ -44,7 +44,7 @@ class ClientRenderPackTest {
     @Test
     void loadsAll130RendererScriptsAndAssetsWithZeroErrors() {
         assertTrue(report.errors().isEmpty(), () -> "Expected 0 RenderPack errors, got:\n" + String.join("\n", report.errors()));
-        assertEquals(114, report.renderers(), "Expected all 114 hero renderer scripts to load");
+        assertEquals(127, report.renderers(), "Expected all 127 hero renderer scripts to load");
         assertEquals(16, report.externalModules(), "Expected all 16 external renderer modules to load");
         assertEquals(28, report.tabulaModels(), "Expected all 13 hero and 15 FiskTag Tabula .tbl models");
         assertEquals(19, report.beams(), "Expected all 14 hero and 5 FiskTag beam definitions");

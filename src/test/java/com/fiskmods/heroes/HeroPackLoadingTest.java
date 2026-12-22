@@ -28,7 +28,7 @@ class HeroPackLoadingTest {
     void loadsAllBuiltInHeroPackContentWithZeroErrors() {
         assertTrue(report.errors().isEmpty(), () -> "Expected 0 HeroPack errors, got:\n" + String.join("\n", report.errors()));
         assertTrue(report.heroes() >= 67, "Expected >= 67 heroes, got " + report.heroes());
-        assertEquals(97, report.powers(), "Expected 97 powers");
+        assertEquals(102, report.powers(), "Expected 102 powers");
         assertEquals(67, report.augments(), "Expected 67 augments");
         assertEquals(102, report.fabricatorNodes(), "Expected 102 fabricator nodes");
     }

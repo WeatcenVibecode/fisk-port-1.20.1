@@ -7,6 +7,8 @@ public enum HeroAttribute {
     BASE_SPEED_LEVELS,
     BOW_DRAWBACK,
     FALL_RESISTANCE,
+    FISKTAG_ARMOR,
+    FISKTAG_HEALTH,
     IMPACT_DAMAGE,
     JUMP_HEIGHT,
     KNOCKBACK,

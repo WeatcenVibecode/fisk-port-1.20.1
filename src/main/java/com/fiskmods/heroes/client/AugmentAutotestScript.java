@@ -42,6 +42,9 @@ final class AugmentAutotestScript {
             }
             return;
         }
+        if (fileName.startsWith("aug_class")) {
+            return;
+        }
         if (fileName.startsWith("aug_spark")) {
             boolean scythe = fileName.contains("scythe");
             if (t >= 4) {

@@ -1,0 +1,13 @@
+{
+  "class.fisktag.assassin.name": "Assassin",
+  "class.fisktag.assassin.desc": "&7Ability:&r\\nOne-hit-kill blade",
+  "class.fisktag.demolitionist.name": "Demolitionist",
+  "class.fisktag.demolitionist.desc": "&7Ability:&r\\nGrenade throwing",
+  "class.fisktag.infantry.name": "Infantry",
+  "class.fisktag.infantry.desc": "&7Ability:&r\\nShield projector",
+  "class.fisktag.scout.name": "Scout",
+  "class.fisktag.scout.desc": "&7Ability:&r\\nDouble-tap jump while\\nsprinting to rocket leap",
+  "class.fisktag.tank.name": "Tank",
+  "class.fisktag.support.name": "Support",
+  "class.fisktag.support.desc": "&7Ability:&r\\nShield placing"
+}

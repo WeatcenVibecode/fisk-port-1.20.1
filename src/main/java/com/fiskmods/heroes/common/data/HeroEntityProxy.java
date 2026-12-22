@@ -21,6 +21,10 @@ public class HeroEntityProxy {
         return bridge.isSprinting();
     }
 
+    public boolean isAlive() {
+        return bridge.entity() == null || bridge.entity().isAlive();
+    }
+
     public boolean isSneaking() {
         return bridge.isSneaking();
     }

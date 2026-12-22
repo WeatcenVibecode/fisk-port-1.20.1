@@ -95,6 +95,21 @@ public class RenderEntityProxy {
     }
 
     public boolean isSprinting() { return heroProxy.isSprinting(); }
+    public boolean isAlive() { return heroProxy.isAlive(); }
+    public TeamProxy team() {
+        var team = wearer != null ? wearer.getTeam() : null;
+        return new TeamProxy(team != null ? team.getName() : "");
+    }
+
+    /** The scoreboard team, as scripts see it ({@code entity.team().name()}). */
+    public static final class TeamProxy {
+        private final String name;
+
+        TeamProxy(String name) { this.name = name; }
+
+        public String name() { return name; }
+    }
+
     public boolean isSneaking() { return heroProxy.isSneaking(); }
     public boolean isOnGround() { return heroProxy.isOnGround(); }
     public boolean isInWater() { return heroProxy.isInWater(); }

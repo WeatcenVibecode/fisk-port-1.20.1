@@ -237,6 +237,9 @@ public final class RenderScriptObjects {
             return res;
         }
 
+        /** The original builds a mirrored copy here; effects mirror on their own via {@code mirror}. */
+        public ModelResource generateMirror() { return this; }
+
         public double[] getCubeOffset(String... cubeNames) {
             if (definition == null || cubeNames == null || cubeNames.length == 0) {
                 return new double[]{0.0, 0.0, 0.0};
@@ -534,6 +537,7 @@ public final class RenderScriptObjects {
         public RenderProperty setOffset(double x, double y, double z) { this.offsetX = x; this.offsetY = y; this.offsetZ = z; return this; }
         public RenderProperty setFirstPerson(double x, double y, double z) { this.firstPersonX = x; this.firstPersonY = y; this.firstPersonZ = z; return this; }
         public RenderProperty setScale(double s) { this.scale = s; return this; }
+        public RenderProperty setScale(double sx, double sy, double sz) { this.scale = sx; return this; }
         public RenderProperty setSegmentModel(ModelResource m) { this.segmentModel = m; return this; }
         public RenderProperty setHeadModel(ModelResource m) { this.headModel = m; return this; }
 

@@ -231,6 +231,13 @@ public class HeroBuilder {
         this.damageProfileSelector = fn == null ? null : HeroScriptEngine.wrapProfileSelector(scope, fn);
     }
 
+    /** A function given as a constant, e.g. {@code supplyFunction("canAim", true)}. */
+    public void supplyFunction(String functionName, boolean value) {
+        if (functionName != null) {
+            suppliedFunctions.put(functionName, entity -> value);
+        }
+    }
+
     public void supplyFunction(String functionName, Function fn) {
         if (functionName != null && fn != null) {
             suppliedFunctions.put(functionName, HeroScriptEngine.wrapSuppliedFunction(scope, fn));

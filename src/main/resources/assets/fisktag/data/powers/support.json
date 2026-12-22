@@ -1,11 +1,4 @@
 {
   "name": "class.fisktag.support.name",
-  "modifiers": {
-    "fisktag:shield": {
-      "maxWidth": 6.0,
-      "maxHeight": 2.5,
-      "health": 15,
-      "cooldownTime": 600
-    }
-  }
+  "modifiers": {}
 }

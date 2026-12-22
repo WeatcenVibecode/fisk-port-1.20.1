@@ -46,7 +46,7 @@ public class VisualReportFixesTest {
 
     @Test
     void testAll67HeroTickHandlersRunCleanlyWithoutEvaluatorException() {
-        assertEquals(67, HeroRegistry.size(), "Expected all 67 heroes registered");
+        assertEquals(73, HeroRegistry.size(), "Expected the 67 heroes and 6 FiskTag classes");
         HeroDataManagerProxy managerProxy = new HeroDataManagerProxy();
         List<String> failures = new ArrayList<>();
 

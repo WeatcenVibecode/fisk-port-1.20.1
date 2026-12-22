@@ -740,6 +740,12 @@ public final class ClientAutotestHarness {
 
         list.add(new Scenario("aug_blast.png", "fiskheroes:black_lightning", CameraType.FIRST_PERSON, 0.0f, 0.0f, 30, null, false, false));
         list.add(new Scenario("aug_blast_side.png", "fiskheroes:black_lightning", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, true, false));
+        list.add(new Scenario("aug_class_scout.png", "fisktag:scout", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_class_assassin.png", "fisktag:assassin", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_class_tank.png", "fisktag:tank", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_class_infantry.png", "fisktag:infantry", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_class_support.png", "fisktag:support", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_class_demolitionist.png", "fisktag:demolitionist", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
         // Web slinging and ceiling crawling (scripted input, see WebAutotestScript)
         list.add(new Scenario("web_swing_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -40.0f, 64, null, false, false));
         list.add(new Scenario("web_swing_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -40.0f, 64, null, false, false));
