@@ -220,6 +220,23 @@ public final class MixinHooks {
         }
     }
 
+    /** The longest "fiskheroes:fire_resistance" of the worn suit, in ticks. */
+    public static int fireResistanceTicks(net.minecraft.world.entity.player.Player player) {
+        com.fiskmods.heroes.common.hero.Hero hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(player);
+        IHeroData data = getHeroData(player);
+        if (hero == null || data == null) {
+            return 0;
+        }
+        int ticks = 0;
+        for (var entry : com.fiskmods.heroes.common.hero.HeroHelper.getActiveModifiers(hero,
+                com.fiskmods.heroes.common.hero.HeroHelper.createProxy(player, data))) {
+            if (entry.getBaseId().getPath().equals("fire_resistance") && entry.getConfig().has("duration")) {
+                ticks = Math.max(ticks, entry.getConfig().get("duration").getAsInt());
+            }
+        }
+        return ticks;
+    }
+
     public static boolean isSlowMotion(@Nullable IHeroData data) {
         return data != null && data.getBoolean(KEY_SLOW_MOTION);
     }

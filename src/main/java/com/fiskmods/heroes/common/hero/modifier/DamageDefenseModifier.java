@@ -34,11 +34,15 @@ public class DamageDefenseModifier implements IHeroModifier {
         if ("fire_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)) {
             return 0.0f;
         }
-        if ("fire_resistance".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)) {
-            float factor = cfg.has("factor") ? cfg.get("factor").getAsFloat() : 0.5f;
-            return amount * Math.max(0.0f, 1.0f - factor);
-        }
-        if ("projectile_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_PROJECTILE)) {
+        // "fire_resistance" delays catching fire rather than lowering damage, see PlayerFireMixin
+        // Original ModifierProjectileImmunity: arrows and bullets glance off, other projectiles still hurt
+        if ("projectile_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_PROJECTILE)
+                && !(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile
+                        && !(projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow))) {
+            if (entity != null && !entity.level().isClientSide()) {
+                com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper.playConfiguredSound(entity, cfg,
+                        "DEFLECT", 1.0f, 1.0f);
+            }
             return 0.0f;
         }
         if ("damage_immunity".equals(path) && matchesType(source, damageType, data)) {
