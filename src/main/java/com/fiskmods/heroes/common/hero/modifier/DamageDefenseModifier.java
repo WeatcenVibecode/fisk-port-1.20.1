@@ -31,7 +31,9 @@ public class DamageDefenseModifier implements IHeroModifier {
         JsonObject cfg = entry.getConfig();
         String damageType = cfg.has("damageType") ? cfg.get("damageType").getAsString() : "";
 
-        if ("fire_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)) {
+        // An overheated metal skin no longer shrugs off fire
+        if ("fire_immunity".equals(path) && source != null && source.is(DamageTypeTags.IS_FIRE)
+                && (data == null || data.getInt(MetalSkinModifier.KEY_COOLDOWN) <= 0)) {
             return 0.0f;
         }
         // "fire_resistance" delays catching fire rather than lowering damage, see PlayerFireMixin

@@ -62,20 +62,20 @@ class PriorityOneModifiersTest {
         HeroDataImpl data = new HeroDataImpl();
         MetalSkinModifier.applyHeat(data, 0.5f);
         assertEquals(0.5f, data.getFloat(MetalSkinModifier.KEY_HEAT), 1e-5f);
-        assertEquals(MetalSkinModifier.COOLDOWN_TICKS, data.getInt(MetalSkinModifier.KEY_COOLDOWN));
+        assertEquals(0, data.getInt(MetalSkinModifier.KEY_COOLDOWN));
 
         // Clamp upper bound at 1.0
         MetalSkinModifier.applyHeat(data, 0.8f);
         assertEquals(1.0f, data.getFloat(MetalSkinModifier.KEY_HEAT), 1e-5f);
 
-        // During COOLDOWN_TICKS, heat does not cool down yet
-        for (int i = 0; i < MetalSkinModifier.COOLDOWN_TICKS; i++) {
+        // Overheating: no cooling for the length of the cooldown
+        for (int i = 0; i < MetalSkinModifier.COOLDOWN_TICKS - 1; i++) {
             metalSkin.tick(null, ironMan, entry, data);
         }
-        assertEquals(0, data.getInt(MetalSkinModifier.KEY_COOLDOWN));
+        assertEquals(1, data.getInt(MetalSkinModifier.KEY_COOLDOWN));
         assertEquals(1.0f, data.getFloat(MetalSkinModifier.KEY_HEAT), 1e-5f);
 
-        // Next tick cools by 1 / AIR_COOLING_TICKS
+        // The tick the cooldown ends cools by 1 / AIR_COOLING_TICKS
         metalSkin.tick(null, ironMan, entry, data);
         assertEquals(1.0f - (1.0f / MetalSkinModifier.AIR_COOLING_TICKS), data.getFloat(MetalSkinModifier.KEY_HEAT), 1e-5f);
     }

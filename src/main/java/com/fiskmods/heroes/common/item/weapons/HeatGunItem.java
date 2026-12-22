@@ -44,6 +44,8 @@ public class HeatGunItem extends AbstractEnergyGunItem {
         if (hit.entityHit() != null && hit.entityHit().getEntity() instanceof LivingEntity target) {
             target.hurt(player.damageSources().inFire(), effectiveDamage(player, 0.65f));
             target.setSecondsOnFire(5);
+            // Original HeatSource.HEAT_GUN: 170 ticks of the stream overheat a metal skin
+            com.fiskmods.heroes.common.hero.modifier.MetalSkinModifier.applyHeatTransfer(target, 170.0);
         } else if (hit.blockHit() != null) {
             BlockPos pos = hit.blockHit().getBlockPos();
             if (level.getBlockState(pos).is(Blocks.ICE) || level.getBlockState(pos).is(Blocks.FROSTED_ICE)) {
