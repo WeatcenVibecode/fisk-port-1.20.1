@@ -1,4 +1,8 @@
 {
+  "block.fiskheroes.quantum_matter": "Квантовая материя",
+  "block.fiskheroes.unstable_quantum_matter": "Нестабильная квантовая материя",
+  "block.fiskheroes.density_anomaly": "Аномалия плотности",
+  "biome.fiskheroes.quantum_realm": "Квантовый мир",
   "block.fiskheroes.lunar_rock": "Лунный камень",
   "block.fiskheroes.cobbled_lunar_rock": "Лунный булыжник",
   "block.fiskheroes.lunar_soil": "Лунный грунт",

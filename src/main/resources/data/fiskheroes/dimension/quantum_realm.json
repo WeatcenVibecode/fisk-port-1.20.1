@@ -1,0 +1,10 @@
+{
+  "type": "fiskheroes:quantum_realm",
+  "generator": {
+    "type": "fiskheroes:quantum_realm",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "fiskheroes:quantum_realm"
+    }
+  }
+}

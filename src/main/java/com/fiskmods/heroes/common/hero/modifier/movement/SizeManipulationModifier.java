@@ -42,7 +42,9 @@ public class SizeManipulationModifier implements IHeroModifier {
         }
 
         int sizeState = data.getInt(DATA_SIZE_STATE);
-        if (sizeState == 0) {
+        // Original: no changing size inside the quantum realm
+        if (sizeState == 0 || entity != null && entity.level().dimension()
+                == com.fiskmods.heroes.common.world.moon.QuantumRealm.LEVEL) {
             return;
         }
 

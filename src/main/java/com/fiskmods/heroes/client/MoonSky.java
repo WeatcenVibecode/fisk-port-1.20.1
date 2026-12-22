@@ -34,6 +34,19 @@ public final class MoonSky extends DimensionSpecialEffects {
     @SubscribeEvent
     public static void register(RegisterDimensionSpecialEffectsEvent event) {
         event.register(new ResourceLocation("fiskheroes", "moon"), new MoonSky());
+        // Original WorldProviderQR: no sky, only a green haze
+        event.register(new ResourceLocation("fiskheroes", "quantum_realm"),
+                new DimensionSpecialEffects(Float.NaN, false, SkyType.NONE, false, false) {
+                    @Override
+                    public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
+                        return new Vec3(0.2, 0.5, 0.3);
+                    }
+
+                    @Override
+                    public boolean isFoggyAt(int x, int y) {
+                        return true;
+                    }
+                });
     }
 
     @Override

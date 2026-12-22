@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "fiskheroes:block/density_anomaly"
+  },
+  "render_type": "minecraft:translucent"
+}

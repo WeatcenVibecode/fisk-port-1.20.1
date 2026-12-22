@@ -1,4 +1,8 @@
 {
+  "block.fiskheroes.quantum_matter": "Quantum Matter",
+  "block.fiskheroes.unstable_quantum_matter": "Unstable Quantum Matter",
+  "block.fiskheroes.density_anomaly": "Density Anomaly",
+  "biome.fiskheroes.quantum_realm": "Quantum Realm",
   "block.fiskheroes.lunar_rock": "Lunar Rock",
   "block.fiskheroes.cobbled_lunar_rock": "Cobbled Lunar Rock",
   "block.fiskheroes.lunar_soil": "Lunar Soil",

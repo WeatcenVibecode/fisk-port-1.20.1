@@ -113,6 +113,16 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> LUNAR_OLIVINE_ORE = registerBlock("lunar_olivine_ore",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
 
+    public static final RegistryObject<Block> QUANTUM_MATTER = registerBlock("quantum_matter",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).sound(SoundType.METAL).strength(3.0f, 5.0f)));
+    public static final RegistryObject<Block> UNSTABLE_QUANTUM_MATTER = registerBlock("unstable_quantum_matter",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.METAL)
+                    .strength(3.0f, 5.0f).lightLevel(s -> 5)));
+    /** The way out of the quantum realm: walked into, not mined. */
+    public static final RegistryObject<Block> DENSITY_ANOMALY = registerBlock("density_anomaly",
+            () -> new com.fiskmods.heroes.common.world.moon.DensityAnomalyBlock(BlockBehaviour.Properties.of()
+                    .noCollission().noOcclusion().strength(-1.0f, 6000000.0f).sound(SoundType.GLASS).lightLevel(s -> 15)));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 

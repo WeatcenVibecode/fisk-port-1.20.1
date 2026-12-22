@@ -35,6 +35,8 @@
     "fiskheroes:lunar_iron_ore",
     "fiskheroes:lunar_titanium_ore",
     "fiskheroes:lunar_redstone_ore",
-    "fiskheroes:lunar_olivine_ore"
+    "fiskheroes:lunar_olivine_ore",
+    "fiskheroes:quantum_matter",
+    "fiskheroes:unstable_quantum_matter"
   ]
 }

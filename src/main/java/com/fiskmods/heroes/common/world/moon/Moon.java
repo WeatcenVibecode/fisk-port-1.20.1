@@ -48,6 +48,7 @@ public final class Moon {
 
     static {
         GENERATORS.register("moon", () -> MoonChunkGenerator.CODEC);
+        GENERATORS.register("quantum_realm", () -> QuantumChunkGenerator.CODEC);
     }
 
     private Moon() {}
@@ -59,29 +60,38 @@ public final class Moon {
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
-        boolean onMoon = entity.level().dimension() == LEVEL;
+        float pull = gravityOf(entity.level());
+        boolean airless = pull < 1.0f;
         AttributeInstance gravity = entity.getAttribute(ForgeMod.ENTITY_GRAVITY.get());
         if (gravity != null) {
-            boolean light = onMoon && !(entity instanceof Player player && player.getAbilities().flying);
+            boolean light = airless && !(entity instanceof Player player && player.getAbilities().flying);
             if (light != (gravity.getModifier(GRAVITY_ID) != null)) {
                 if (light) {
-                    gravity.addTransientModifier(new AttributeModifier(GRAVITY_ID, "Moon gravity", GRAVITY - 1.0,
+                    gravity.addTransientModifier(new AttributeModifier(GRAVITY_ID, "Moon gravity", pull - 1.0,
                             AttributeModifier.Operation.MULTIPLY_TOTAL));
                 } else {
                     gravity.removeModifier(GRAVITY_ID);
                 }
             }
         }
-        if (onMoon && !entity.level().isClientSide() && !canBreathe(entity)) {
+        if (airless && !entity.level().isClientSide() && !canBreathe(entity)) {
             entity.hurt(entity.damageSources().drown(), 2.0f);
         }
+    }
+
+    /** Original {@code WorldHelper.getGravityFactor}; both airless places are the ones below 1. */
+    private static float gravityOf(Level level) {
+        return level.dimension() == LEVEL ? GRAVITY : level.dimension() == QuantumRealm.LEVEL ? 0.25f : 1.0f;
     }
 
     /** Falls are as soft as the pull is weak. */
     @SubscribeEvent
     public static void onFall(LivingFallEvent event) {
-        if (event.getEntity().level().dimension() == LEVEL) {
+        Level level = event.getEntity().level();
+        if (level.dimension() == LEVEL) {
             event.setDistance(event.getDistance() * GRAVITY);
+        } else if (level.dimension() == QuantumRealm.LEVEL) {
+            event.setDistance(0.0f);
         }
     }
 
