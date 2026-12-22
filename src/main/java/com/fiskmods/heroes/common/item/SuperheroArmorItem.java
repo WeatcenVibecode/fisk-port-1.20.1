@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.item;
 
+import com.fiskmods.heroes.common.hero.SuitWeapons;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroRegistry;
 import com.fiskmods.heroes.common.hero.Power;
@@ -86,6 +87,15 @@ public class SuperheroArmorItem extends ArmorItem {
                 Power p = PowerRegistry.get(powerId);
                 Component pName = p != null ? Component.translatable(p.getName()) : Component.literal(powerId.toString());
                 tooltip.add(Component.literal(" - ").append(pName).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        // The weapons stored in this piece (the chestplate carries them)
+        if (getEquipmentSlot() == EquipmentSlot.CHEST && !hero.getWeapons().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.suit.equipment"));
+            for (ItemStack weapon : SuitWeapons.get(stack, hero)) {
+                if (!weapon.isEmpty()) {
+                    tooltip.add(weapon.getHoverName().copy().withStyle(ChatFormatting.DARK_GREEN));
+                }
             }
         }
     }

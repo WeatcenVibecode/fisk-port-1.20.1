@@ -139,6 +139,30 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
         pose.popPose();
     }
 
+    /** A stored weapon on the suit: the original renderers' {@code EQUIPPED_SUIT} branch. */
+    void onSuit(PoseStack pose, MultiBufferSource buffers, ItemStack stack, LivingEntity wearer, int light,
+                float partial) {
+        HeroWeapon weapon = HeroWeapon.of(stack);
+        if (weapon == null) {
+            return;
+        }
+        Draw d = new Draw(pose, buffers, weapon, stack, wearer, light, partial);
+        switch (weapon) {
+            case SHIELD -> shield(d, false);
+            case KATANA, CHOKUTO, SCIMITAR -> sword(d);
+            case TONFA -> model(d, "tonfa", "handle");
+            case BO_STAFF -> staff(d, 1);
+            case SCYTHE -> model(d, "ruptures_scythe", "handle1");
+            case GRAPPLING_GUN -> model(d, "grappling_gun", "shape1");
+            case COLD_GUN -> coldGun(d);
+            case HEAT_GUN -> heatGun(d);
+            case RIPS_GUN -> ripsGun(d);
+            case CHRONOS_RIFLE -> model(d, "chronos_rifle", "shape1", HeroLivery.modelWithLights("chronos_rifle"));
+            case DESERT_EAGLE, BERETTA -> pistol(d, 0);
+            case COMPOUND_BOW -> compoundBow(d, false);
+        }
+    }
+
     // ===== First person =====
 
     void firstPerson(PoseStack pose, MultiBufferSource buffers, HeroWeapon weapon, ItemStack stack,

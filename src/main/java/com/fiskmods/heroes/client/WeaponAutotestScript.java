@@ -67,6 +67,10 @@ final class WeaponAutotestScript {
             ground(mc, p, t, prefix, WEAPONS);
         } else if (prefix.equals("weapon_hero_ground")) {
             ground(mc, p, t, prefix, HERO_WEAPONS);
+        } else if (prefix.startsWith("weapon_suit_")) {
+            suit(mc, p, t, prefix);
+        } else if (prefix.startsWith("weapon_menu_")) {
+            menu(mc, p, t, prefix);
         } else if (prefix.startsWith("weapon_hero_")) {
             hold(mc, p, t, prefix, prefix.substring("weapon_hero_".length()));
         } else if (prefix.startsWith("weapon_livery_")) {
@@ -106,6 +110,43 @@ final class WeaponAutotestScript {
         grab(mc, t, 22, prefix + "_front.png");
         camera(mc, p, t, 26, 32, -2.2, 0.1, 0.3, -90.0f);
         grab(mc, t, 30, prefix + "_side.png");
+    }
+
+    /** The stored weapons on the suit, then the first one taken into the hand with the weapon key. */
+    private static void suit(Minecraft mc, LocalPlayer p, int t, String prefix) {
+        if (t == 14) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        camera(mc, p, t, 18, 24, 0.0, 0.1, 2.2, 180.0f);
+        grab(mc, t, 22, prefix + "_front.png");
+        camera(mc, p, t, 26, 32, 0.0, 0.1, -2.2, 0.0f);
+        grab(mc, t, 30, prefix + "_back.png");
+        camera(mc, p, t, 34, 40, -2.2, 0.1, 0.3, -90.0f);
+        grab(mc, t, 38, prefix + "_side.png");
+        var hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(p);
+        if (t == 42 && hero != null) {
+            if (hero.getWeapons().size() == 1) {
+                KeyMapping.click(ClientKeyBindings.EQUIP_ITEM.getKey());
+            } else {
+                server(mc, sp -> com.fiskmods.heroes.common.network.HeroKeyBindPacket.apply(sp,
+                        new com.fiskmods.heroes.common.network.HeroKeyBindPacket(
+                                com.fiskmods.heroes.common.network.HeroKeyBindPacket.ActionType.EQUIP_SLOT, 0, true)));
+            }
+        }
+        camera(mc, p, t, 48, 54, 0.0, 0.1, -2.2, 0.0f);
+        grab(mc, t, 52, prefix + "_drawn_back.png");
+        camera(mc, p, t, 56, 62, 0.0, 0.1, 2.2, 180.0f);
+        grab(mc, t, 60, prefix + "_drawn_front.png");
+    }
+
+    /** The weapon menu of a suit with several weapons. */
+    private static void menu(Minecraft mc, LocalPlayer p, int t, String prefix) {
+        var hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(p);
+        if (t == 14 && hero != null) {
+            mc.setScreen(new com.fiskmods.heroes.client.render.weapon.EquipmentMenuScreen(hero, false));
+        }
+        grab(mc, t, 26, prefix + "_open.png");
+        if (t == 28) {
+            mc.setScreen(null);
+        }
     }
 
     /** The utility belt key held, the wheel turned once, the key released. */

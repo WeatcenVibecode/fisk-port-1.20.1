@@ -75,7 +75,7 @@ public class Hero {
 
     private final List<ResourceLocation> powers;
     private final List<String> equipment;
-    private final List<String> primaryEquipment;
+    private final List<PrimaryWeapon> weapons;
     private final List<AttributeEntry> baseAttributes;
     private final Map<String, AttributeProfile> attributeProfiles;
     private final Map<String, DamageProfile> damageProfiles;
@@ -116,7 +116,7 @@ public class Hero {
             @Nullable String boots,
             List<ResourceLocation> powers,
             List<String> equipment,
-            List<String> primaryEquipment,
+            List<PrimaryWeapon> weapons,
             List<AttributeEntry> baseAttributes,
             Map<String, AttributeProfile> attributeProfiles,
             Map<String, DamageProfile> damageProfiles,
@@ -147,7 +147,7 @@ public class Hero {
         this.boots = boots;
         this.powers = Collections.unmodifiableList(powers);
         this.equipment = Collections.unmodifiableList(equipment);
-        this.primaryEquipment = Collections.unmodifiableList(primaryEquipment);
+        this.weapons = Collections.unmodifiableList(weapons);
         this.baseAttributes = Collections.unmodifiableList(baseAttributes);
         this.attributeProfiles = Collections.unmodifiableMap(attributeProfiles);
         this.damageProfiles = Collections.unmodifiableMap(damageProfiles);
@@ -179,7 +179,7 @@ public class Hero {
     @Nullable public String getBoots() { return boots; }
     public List<ResourceLocation> getPowers() { return powers; }
     public List<String> getEquipment() { return equipment; }
-    public List<String> getPrimaryEquipment() { return primaryEquipment; }
+    public List<PrimaryWeapon> getWeapons() { return weapons; }
     public List<AttributeEntry> getBaseAttributes() { return baseAttributes; }
     public Map<String, AttributeProfile> getAttributeProfiles() { return attributeProfiles; }
     public Map<String, DamageProfile> getDamageProfiles() { return damageProfiles; }

@@ -235,8 +235,6 @@ public class EquipmentModifier extends AbstractCombatModifier {
             } else if (!data.getBoolean(KEY_SCROLLED)) {
                 toggleBelt(player, entry, data);
             }
-        } else if (pressed && "USE_EQUIPMENT".equals(keyBindId)) {
-            useSelectedEquipment(player, entry, data);
         }
     }
 

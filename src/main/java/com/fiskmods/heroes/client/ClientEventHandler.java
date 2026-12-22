@@ -112,7 +112,7 @@ public final class ClientEventHandler {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.MASK_TOGGLE, 0, true));
         }
         while (ClientKeyBindings.EQUIP_ITEM.consumeClick()) {
-            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIP_ITEM, 0, true));
+            com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.weaponKey(mc.player);
         }
         while (ClientKeyBindings.SPEED_UP.consumeClick()) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA, 1, true));

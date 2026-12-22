@@ -1,5 +1,11 @@
 package com.fiskmods.heroes.client.render.weapon;
 
+import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.network.HeroKeyBindPacket;
+import com.fiskmods.heroes.common.hero.SuitWeapons;
+import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.data.IHeroData;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.fisktag.client.weapon.WeaponItemRenderer;
 import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.item.weapons.AbstractEnergyGunItem;
@@ -75,6 +81,21 @@ public enum HeroWeaponClient implements IClientItemExtensions {
 
     private static State state(LivingEntity entity) {
         return STATES.computeIfAbsent(entity, e -> new State());
+    }
+
+    /** The weapon key: a single weapon changes hands at once, several open the menu. */
+    public static void weaponKey(LocalPlayer player) {
+        Hero hero = HeroHelper.getHero(player);
+        IHeroData data = HeroDataProvider.get(player).orElse(null);
+        if (hero == null || data == null || player.isUsingItem() || data.getBoolean("fiskheroes:aiming")
+                || !SuitWeapons.canEquip(player, hero)) {
+            return;
+        }
+        if (hero.getWeapons().size() == 1) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIP_ITEM, 0, true));
+        } else {
+            Minecraft.getInstance().setScreen(new EquipmentMenuScreen(hero));
+        }
     }
 
     /** A gun fired on this client: {@code GunEffectManager.shoot}. A pair takes turns. */
@@ -233,6 +254,7 @@ public enum HeroWeaponClient implements IClientItemExtensions {
         for (String skin : event.getSkins()) {
             if (event.getSkin(skin) instanceof PlayerRenderer renderer) {
                 renderer.addLayer(new OffhandLayer(renderer));
+                renderer.addLayer(new EquippedWeaponLayer(renderer));
             }
         }
     }

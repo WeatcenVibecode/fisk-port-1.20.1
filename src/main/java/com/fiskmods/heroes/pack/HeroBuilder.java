@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.pack;
 
+import com.fiskmods.heroes.common.hero.PrimaryWeapon;
 import com.fiskmods.heroes.common.hero.AttributeEntry;
 import com.fiskmods.heroes.common.hero.AttributeProfile;
 import com.fiskmods.heroes.common.hero.DamageProfile;
@@ -41,7 +42,7 @@ public class HeroBuilder {
 
     private final List<ResourceLocation> powers = new ArrayList<>();
     private final List<String> equipment = new ArrayList<>();
-    private final List<String> primaryEquipment = new ArrayList<>();
+    private final List<PrimaryWeapon> weapons = new ArrayList<>();
     private final List<AttributeEntry> baseAttributes = new ArrayList<>();
     private final Map<String, AttributeProfile> attributeProfiles = new LinkedHashMap<>();
     private final Map<String, DamageProfile> damageProfiles = new LinkedHashMap<>();
@@ -167,15 +168,16 @@ public class HeroBuilder {
         addEquipment(itemSpec);
     }
 
-    public void addPrimaryEquipment(String itemSpec, boolean primary) {
-        if (itemSpec != null) {
-            primaryEquipment.add(itemSpec);
-            equipment.add(itemSpec);
-        }
+    public void addPrimaryEquipment(String itemSpec, boolean included) {
+        addPrimaryEquipment(itemSpec, included, null);
     }
 
-    public void addPrimaryEquipment(String itemSpec, boolean primary, Function predicate) {
-        addPrimaryEquipment(itemSpec, primary);
+    public void addPrimaryEquipment(String itemSpec, boolean included, Function predicate) {
+        if (itemSpec != null) {
+            weapons.add(new PrimaryWeapon(itemSpec, included, predicate == null
+                    ? stack -> true : HeroScriptEngine.wrapItemPredicate(scope, predicate)));
+            equipment.add(itemSpec);
+        }
     }
 
     public void addKeyBind(String keyId, String translationKey, int slot) {
@@ -239,7 +241,7 @@ public class HeroBuilder {
         return new Hero(
                 id, name, version, aliases, tier, hidden, defaultScale,
                 helmet, chestplate, leggings, boots,
-                powers, equipment, primaryEquipment,
+                powers, equipment, weapons,
                 baseAttributes, attributeProfiles, damageProfiles,
                 keyBinds, keyBindActions, soundEvents, soundOverrides,
                 tickHandler, modifierEnabled, keyBindEnabled, hasProperty, hasPermission,

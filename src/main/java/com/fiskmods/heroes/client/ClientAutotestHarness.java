@@ -746,6 +746,14 @@ public final class ClientAutotestHarness {
             list.add(new Scenario("weapon_livery_" + livery[0] + "__" + livery[1] + ".png", "fiskheroes:" + livery[1],
                     CameraType.FIRST_PERSON, 0.0f, 0.0f, 34, null, false, false));
         }
+        // The weapons stored in the suits, and the menu of a suit with two
+        for (String hero : new String[]{"captain_america", "deathstroke_dceu", "deadpool_xmen", "batman_dceu",
+                "black_canary", "rupture", "chronos", "captain_cold", "heatwave", "rip_hunter", "wild_dog"}) {
+            list.add(new Scenario("weapon_suit_" + hero + ".png", "fiskheroes:" + hero, CameraType.FIRST_PERSON,
+                    0.0f, 0.0f, 66, null, false, false));
+        }
+        list.add(new Scenario("weapon_menu_deathstroke_dceu.png", "fiskheroes:deathstroke_dceu", CameraType.FIRST_PERSON,
+                0.0f, 0.0f, 30, null, false, false));
         list.add(weaponScenario("weapon_hero_gui.png", 24));
         list.add(weaponScenario("weapon_hero_ground.png", 30));
         for (String hero : new String[]{"batman_dceu", "spider_man"}) {
@@ -826,6 +834,18 @@ public final class ClientAutotestHarness {
         };
         list.add(new Scenario("vis_mysterio_beam_fp.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, mysterioBeam));
         list.add(new Scenario("vis_mysterio_beam_side.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, mysterioBeam, true));
+        // The charged beam's big rune: while charging and while firing
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> mysterioCharge = (sp, data) -> {
+            data.set("fiskheroes:beam_charging", true, true);
+            data.set("fiskheroes:beam_charge", 0.4f, true);
+        };
+        java.util.function.BiConsumer<ServerPlayer, IHeroData> mysterioFire = (sp, data) -> {
+            data.set("fiskheroes:beam_charging", true, true);
+            data.set("fiskheroes:beam_charge", 1.0f, true);
+        };
+        list.add(new Scenario("vis_mysterio_charge_fp.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, mysterioCharge));
+        list.add(new Scenario("vis_mysterio_charge_fire_fp.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 16, mysterioFire));
+        list.add(new Scenario("vis_mysterio_charge_fire_side.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 16, mysterioFire, true));
 
         // Doctor Octopus: idle (gaze-following), jab/strike, flight-mode anchoring, first person
         list.add(new Scenario("vis_docock_idle_back.png", "fiskheroes:doctor_octopus", CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 24, tentacles));

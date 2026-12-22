@@ -9,6 +9,7 @@ import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroAttribute;
 import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.KeyBindDef;
+import com.fiskmods.heroes.common.hero.SuitWeapons;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.IHeroModifier;
 import com.fiskmods.heroes.common.hero.modifier.ModifierRegistry;
@@ -26,7 +27,10 @@ public class HeroKeyBindPacket {
         ABILITY_SLOT,
         MASK_TOGGLE,
         SPEED_DELTA,
+        /** The weapon key, for a suit holding a single weapon. */
         EQUIP_ITEM,
+        /** A place of the weapon menu was clicked: value is its index. */
+        EQUIP_SLOT,
         AIM_FIRE,
         SHIELD_BLOCK,
         TENTACLE_LIFT,
@@ -129,15 +133,13 @@ public class HeroKeyBindPacket {
                         }
                     }
                     case EQUIP_ITEM -> {
-                        if (pkt.pressed) {
-                            boolean equipped = !data.getBoolean("fiskheroes:weapon_equipped");
-                            data.set("fiskheroes:weapon_equipped", equipped, true);
-                            for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
-                                IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
-                                mod.onKeyBind(player, hero, entry, data, "USE_EQUIPMENT", true);
-                            }
+                        // Original KeyPressEquipWeapon with a single weapon; several are picked from the menu
+                        if (pkt.pressed && hero.getWeapons().size() == 1 && !player.isUsingItem()
+                                && !data.getBoolean("fiskheroes:aiming") && SuitWeapons.canEquip(player, hero)) {
+                            SuitWeapons.swap(player, hero, 0);
                         }
                     }
+                    case EQUIP_SLOT -> SuitWeapons.swap(player, hero, pkt.value);
                     case TENTACLE_LIFT -> {
                         boolean hasTentacles = HeroHelper.getActiveModifiers(hero, proxy).stream()
                                 .anyMatch(e -> "tentacles".equals(e.getBaseId().getPath()));

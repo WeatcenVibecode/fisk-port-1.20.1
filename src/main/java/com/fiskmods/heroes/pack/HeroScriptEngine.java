@@ -128,6 +128,21 @@ public class HeroScriptEngine {
         return (entity, key) -> invokeBoolean(scope, fn, entity, key, false);
     }
 
+    public static java.util.function.Predicate<net.minecraft.world.item.ItemStack> wrapItemPredicate(Scriptable scope, Function fn) {
+        return stack -> {
+            Context cx = enterContext();
+            try {
+                return Context.toBoolean(fn.call(cx, scope, scope,
+                        new Object[]{Context.javaToJS(new ScriptItemStack(stack), scope)}));
+            } catch (Exception e) {
+                FiskHeroesMod.LOGGER.error("Error in hero weapon predicate", e);
+                return false;
+            } finally {
+                Context.exit();
+            }
+        };
+    }
+
     public static Hero.TierOverride wrapTierOverride(Scriptable scope, Function fn) {
         return entity -> {
             Context cx = enterContext();
