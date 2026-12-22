@@ -265,6 +265,15 @@ public final class BlocksItemsModule {
             BLOCK_ENTITIES.register("treadmill", () -> BlockEntityType.Builder.of(
                     com.fiskmods.heroes.common.treadmill.TreadmillBlockEntity::new, TREADMILL.get()).build(null));
 
+    public static final RegistryObject<Block> CREETLE_JAR = BLOCKS.register("creetle_jar",
+            () -> new com.fiskmods.heroes.common.creetle.CreetleJarBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().strength(0.3f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.GLASS)));
+    public static final RegistryObject<Item> CREETLE_JAR_ITEM = registerItem("creetle_jar",
+            () -> new com.fiskmods.heroes.common.creetle.CreetleJarItem(CREETLE_JAR.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.creetle.CreetleJarBlockEntity>> CREETLE_JAR_BE =
+            BLOCK_ENTITIES.register("creetle_jar", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.creetle.CreetleJarBlockEntity::new, CREETLE_JAR.get()).build(null));
+
     // ===== Pizza =====
     public static final RegistryObject<Block> TOMATO_PLANT = BLOCKS.register("tomato_plant",
             () -> new com.fiskmods.heroes.common.pizza.TomatoPlantBlock(net.minecraft.world.level.block.state.BlockBehaviour

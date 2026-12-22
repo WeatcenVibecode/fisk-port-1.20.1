@@ -61,6 +61,7 @@ public final class BulletClient {
         com.fiskmods.heroes.client.stand.StandRenderer.register(event);
         com.fiskmods.heroes.client.pizza.PizzaClient.register(event);
         com.fiskmods.heroes.client.treadmill.TreadmillClient.register(event);
+        com.fiskmods.heroes.client.creetle.CreetleJarClient.register(event);
     }
 
     private static void renderPress(float stamp, float angle, PoseStack pose, MultiBufferSource buffers, int light,

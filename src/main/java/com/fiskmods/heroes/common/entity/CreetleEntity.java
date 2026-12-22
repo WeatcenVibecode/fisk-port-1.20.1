@@ -39,12 +39,16 @@ public class CreetleEntity extends Monster {
     private static final EntityDataAccessor<Boolean> ANGRY =
             SynchedEntityData.defineId(CreetleEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Integer> SIZE =
+            SynchedEntityData.defineId(CreetleEntity.class, EntityDataSerializers.INT);
+
     private float flightTimer;
     private float prevFlightTimer;
 
     public CreetleEntity(EntityType<? extends CreetleEntity> type, Level level) {
         super(type, level);
         xpReward = 10;
+        setCanPickUpLoot(true);
     }
 
     private static SoundEvent sound(String name) {
@@ -67,6 +71,7 @@ public class CreetleEntity extends Monster {
 
     @Override
     protected void registerGoals() {
+        goalSelector.addGoal(1, new CreetleGunGoal(this));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -80,6 +85,77 @@ public class CreetleEntity extends Monster {
         super.defineSynchedData();
         entityData.define(FLYING, false);
         entityData.define(ANGRY, false);
+        entityData.define(SIZE, 1);
+    }
+
+    public int getSize() {
+        return entityData.get(SIZE);
+    }
+
+    /** The big one, raised in a jar: more life, a harder bite and a deeper voice. */
+    public void setSize(int size) {
+        entityData.set(SIZE, Mth.clamp(size, 1, 8));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(16 + Math.max((getSize() - 1) * 34, 0));
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2 * getSize());
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(Math.min(16 * getSize(), 64));
+        setHealth(getMaxHealth());
+        xpReward = 10 * getSize();
+        refreshDimensions();
+    }
+
+    @Override
+    public float getScale() {
+        return getSize();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        if (SIZE.equals(key)) {
+            refreshDimensions();
+        }
+        super.onSyncedDataUpdated(key);
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return super.getVoicePitch() - 0.3f * (getSize() - 1);
+    }
+
+    /** For the jar, whose creetle never ticks. */
+    public void setAngryLook(boolean angry) {
+        entityData.set(ANGRY, angry);
+    }
+
+    public boolean hasGun() {
+        return getMainHandItem().is(com.fiskmods.heroes.common.block.BlocksItemsModule.DESERT_EAGLE.get());
+    }
+
+    /** One in five hundred is born armed, one in a hundred on hard. */
+    @Override
+    protected void populateDefaultEquipmentSlots(RandomSource random, net.minecraft.world.DifficultyInstance difficulty) {
+        if (getSize() == 1 && random.nextFloat() < (level().getDifficulty() == net.minecraft.world.Difficulty.HARD ? 0.01f : 0.002f)) {
+            setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND,
+                    new net.minecraft.world.item.ItemStack(com.fiskmods.heroes.common.block.BlocksItemsModule.DESERT_EAGLE.get()));
+        }
+    }
+
+    @Override
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason,
+            net.minecraft.world.entity.SpawnGroupData group, CompoundTag tag) {
+        populateDefaultEquipmentSlots(level.getRandom(), difficulty);
+        return super.finalizeSpawn(level, difficulty, reason, group, tag);
+    }
+
+    @Override
+    public boolean canHoldItem(net.minecraft.world.item.ItemStack stack) {
+        return getSize() == 1 && getMainHandItem().isEmpty()
+                && stack.is(com.fiskmods.heroes.common.block.BlocksItemsModule.DESERT_EAGLE.get());
+    }
+
+    @Override
+    public boolean wantsToPickUp(net.minecraft.world.item.ItemStack stack) {
+        return canHoldItem(stack);
     }
 
     public boolean isFlying() {
@@ -161,12 +237,18 @@ public class CreetleEntity extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Flying", isFlying());
+        tag.putInt("Size", getSize());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(FLYING, tag.getBoolean("Flying"));
+        if (tag.getInt("Size") > 1) {
+            float health = getHealth();
+            setSize(tag.getInt("Size"));
+            setHealth(health);
+        }
     }
 
     @Override

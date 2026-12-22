@@ -31,6 +31,12 @@ public class CreetleRenderer extends MobRenderer<CreetleEntity, CreetleModel> {
     }
 
     @Override
+    protected void scale(CreetleEntity entity, PoseStack pose, float partialTick) {
+        float size = entity.getSize();
+        pose.scale(size, size, size);
+    }
+
+    @Override
     protected float getFlipDegrees(CreetleEntity entity) {
         return 180.0f;
     }
