@@ -1,4 +1,11 @@
 {
+  "block.fiskheroes.bullet_press": "Пресс для пуль",
+  "item.fiskheroes.ammo_bag": "Сумка для патронов",
+  "effect.fiskheroes.tutridium_poison": "Отравление тутридием",
+  "gui.bullet_press": "Пресс для пуль",
+  "gui.ammo_bag": "Сумка для патронов",
+  "gui.bullet_press.power": "Сила пороха: %s",
+  "gui.bullet_press.tolerance": "Прочность гильзы: %s",
   "block.fiskheroes.tachyonic_particle_core": "Ядро тахионной частицы",
   "item.fiskheroes.tachyon_battery": "Тахионная батарея",
   "item.fiskheroes.tachyon_device": "Тахионное устройство",

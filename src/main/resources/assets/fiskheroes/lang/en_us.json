@@ -1,4 +1,7 @@
 {
+  "block.fiskheroes.bullet_press": "Bullet Press",
+  "item.fiskheroes.ammo_bag": "Ammo Bag",
+  "effect.fiskheroes.tutridium_poison": "Tutridium Poisoning",
   "block.fiskheroes.tachyonic_particle_core": "Tachyonic Particle Core",
   "item.fiskheroes.tachyon_device": "Tachyon Device",
   "item.fiskheroes.tachyon_prototype": "Tachyon Prototype",

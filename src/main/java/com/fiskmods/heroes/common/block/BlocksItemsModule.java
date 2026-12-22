@@ -257,6 +257,30 @@ public final class BlocksItemsModule {
         return new com.fiskmods.heroes.common.speed.Tachyon.Device(new Item.Properties().stacksTo(1));
     }
 
+    public static final RegistryObject<Block> BULLET_PRESS = BLOCKS.register("bullet_press",
+            () -> new com.fiskmods.heroes.common.bullet.BulletPressBlock(
+                    metalBlockProps(MapColor.METAL, 10.0f, 100.0f, 0).noOcclusion()));
+    public static final RegistryObject<Item> BULLET_PRESS_ITEM = registerItem("bullet_press",
+            () -> new net.minecraft.world.item.BlockItem(BULLET_PRESS.get(), new Item.Properties()) {
+                @Override
+                public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+                    consumer.accept(com.fiskmods.heroes.client.bullet.BulletClient.pressItem());
+                }
+            });
+    public static final RegistryObject<Item> BULLET = registerItem("bullet",
+            () -> new com.fiskmods.heroes.common.bullet.BulletItem(new Item.Properties()));
+    public static final RegistryObject<Item> AMMO_BAG = registerItem("ammo_bag",
+            () -> new com.fiskmods.heroes.common.bullet.AmmoBagItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.bullet.BulletPressBlockEntity>> BULLET_PRESS_BE =
+            BLOCK_ENTITIES.register("bullet_press", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.bullet.BulletPressBlockEntity::new, BULLET_PRESS.get()).build(null));
+    public static final RegistryObject<MenuType<com.fiskmods.heroes.common.bullet.BulletPressMenu>> BULLET_PRESS_MENU =
+            MENUS.register("bullet_press", () -> new MenuType<>(com.fiskmods.heroes.common.bullet.BulletPressMenu::new,
+                    FeatureFlags.DEFAULT_FLAGS));
+    public static final RegistryObject<MenuType<com.fiskmods.heroes.common.bullet.AmmoBagMenu>> AMMO_BAG_MENU =
+            MENUS.register("ammo_bag", () -> new MenuType<>(com.fiskmods.heroes.common.bullet.AmmoBagMenu::new,
+                    FeatureFlags.DEFAULT_FLAGS));
+
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));
@@ -312,9 +336,9 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> TACTICAL_TONFA = registerItem("tactical_tonfa",
             () -> new TacticalTonfaItem(Tiers.IRON, 3, -1.9f, new Item.Properties()));
     public static final RegistryObject<Item> DESERT_EAGLE = registerItem("desert_eagle",
-            () -> new BallisticGunItem(new Item.Properties(), 7, 7.0f, 36.0, 8, false, "item.desert_eagle.dual.name"));
+            () -> new BallisticGunItem(new Item.Properties(), 8, 1.2f, 75.0, 8, false, "item.desert_eagle.dual.name"));
     public static final RegistryObject<Item> BERETTA_93R = registerItem("beretta_93r",
-            () -> new BallisticGunItem(new Item.Properties(), 15, 4.5f, 30.0, 5, true, "item.beretta_93r.dual.name"));
+            () -> new BallisticGunItem(new Item.Properties(), 15, 0.8f, 75.0, 5, true, "item.beretta_93r.dual.name"));
     public static final RegistryObject<Item> FLASH_RING = registerItem("flash_ring",
             () -> new FlashRingItem(new Item.Properties().rarity(Rarity.RARE)));
 

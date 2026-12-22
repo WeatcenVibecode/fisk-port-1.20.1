@@ -48,6 +48,10 @@ public final class ModCreativeTabs {
                             }
                         }
                         for (Item item : BlocksItemsModule.getAllItems()) {
+                            if (item instanceof com.fiskmods.heroes.common.bullet.BulletItem bullet) {
+                                bullet.variants().forEach(output::accept);
+                                continue;
+                            }
                             output.accept(item);
                         }
                         for (Item item : SideModulesBootstrap.getAllItems()) {

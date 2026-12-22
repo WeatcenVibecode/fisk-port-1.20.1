@@ -1,0 +1,639 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "fiskheroes:item/bullets/bullet_casing_iron",
+    "layer1": "fiskheroes:item/bullets/bullet_tip_iron"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.0
+      },
+      "model": "fiskheroes:item/bullet/iron_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.001
+      },
+      "model": "fiskheroes:item/bullet/iron_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.002
+      },
+      "model": "fiskheroes:item/bullet/iron_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.003
+      },
+      "model": "fiskheroes:item/bullet/iron_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.004
+      },
+      "model": "fiskheroes:item/bullet/iron_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.005
+      },
+      "model": "fiskheroes:item/bullet/iron_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.006
+      },
+      "model": "fiskheroes:item/bullet/iron_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.008
+      },
+      "model": "fiskheroes:item/bullet/gold_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.009
+      },
+      "model": "fiskheroes:item/bullet/gold_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.01
+      },
+      "model": "fiskheroes:item/bullet/gold_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.011
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.012
+      },
+      "model": "fiskheroes:item/bullet/gold_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.013
+      },
+      "model": "fiskheroes:item/bullet/gold_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.014
+      },
+      "model": "fiskheroes:item/bullet/gold_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.016
+      },
+      "model": "fiskheroes:item/bullet/diamond_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.017
+      },
+      "model": "fiskheroes:item/bullet/diamond_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.018
+      },
+      "model": "fiskheroes:item/bullet/diamond_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.019
+      },
+      "model": "fiskheroes:item/bullet/diamond_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.02
+      },
+      "model": "fiskheroes:item/bullet/diamond_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.021
+      },
+      "model": "fiskheroes:item/bullet/diamond_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.022
+      },
+      "model": "fiskheroes:item/bullet/diamond_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.024
+      },
+      "model": "fiskheroes:item/bullet/emerald_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.025
+      },
+      "model": "fiskheroes:item/bullet/emerald_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.026
+      },
+      "model": "fiskheroes:item/bullet/emerald_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.027
+      },
+      "model": "fiskheroes:item/bullet/emerald_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.028
+      },
+      "model": "fiskheroes:item/bullet/emerald_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.029
+      },
+      "model": "fiskheroes:item/bullet/emerald_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.03
+      },
+      "model": "fiskheroes:item/bullet/emerald_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.032
+      },
+      "model": "fiskheroes:item/bullet/wood_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.033
+      },
+      "model": "fiskheroes:item/bullet/wood_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.034
+      },
+      "model": "fiskheroes:item/bullet/wood_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.035
+      },
+      "model": "fiskheroes:item/bullet/wood_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.036
+      },
+      "model": "fiskheroes:item/bullet/wood_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.037
+      },
+      "model": "fiskheroes:item/bullet/wood_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.038
+      },
+      "model": "fiskheroes:item/bullet/wood_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.04
+      },
+      "model": "fiskheroes:item/bullet/flint_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.041
+      },
+      "model": "fiskheroes:item/bullet/flint_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.042
+      },
+      "model": "fiskheroes:item/bullet/flint_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.043
+      },
+      "model": "fiskheroes:item/bullet/flint_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.044
+      },
+      "model": "fiskheroes:item/bullet/flint_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.045
+      },
+      "model": "fiskheroes:item/bullet/flint_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.046
+      },
+      "model": "fiskheroes:item/bullet/flint_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.048
+      },
+      "model": "fiskheroes:item/bullet/bone_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.049
+      },
+      "model": "fiskheroes:item/bullet/bone_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.05
+      },
+      "model": "fiskheroes:item/bullet/bone_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.051
+      },
+      "model": "fiskheroes:item/bullet/bone_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.052
+      },
+      "model": "fiskheroes:item/bullet/bone_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.053
+      },
+      "model": "fiskheroes:item/bullet/bone_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.054
+      },
+      "model": "fiskheroes:item/bullet/bone_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.056
+      },
+      "model": "fiskheroes:item/bullet/quartz_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.057
+      },
+      "model": "fiskheroes:item/bullet/quartz_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.058
+      },
+      "model": "fiskheroes:item/bullet/quartz_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.059
+      },
+      "model": "fiskheroes:item/bullet/quartz_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.06
+      },
+      "model": "fiskheroes:item/bullet/quartz_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.061
+      },
+      "model": "fiskheroes:item/bullet/quartz_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.062
+      },
+      "model": "fiskheroes:item/bullet/quartz_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.064
+      },
+      "model": "fiskheroes:item/bullet/tutridium_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.065
+      },
+      "model": "fiskheroes:item/bullet/tutridium_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.066
+      },
+      "model": "fiskheroes:item/bullet/tutridium_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.067
+      },
+      "model": "fiskheroes:item/bullet/tutridium_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.068
+      },
+      "model": "fiskheroes:item/bullet/tutridium_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.069
+      },
+      "model": "fiskheroes:item/bullet/tutridium_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.07
+      },
+      "model": "fiskheroes:item/bullet/tutridium_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.072
+      },
+      "model": "fiskheroes:item/bullet/titanium_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.073
+      },
+      "model": "fiskheroes:item/bullet/titanium_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.074
+      },
+      "model": "fiskheroes:item/bullet/titanium_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.075
+      },
+      "model": "fiskheroes:item/bullet/titanium_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.076
+      },
+      "model": "fiskheroes:item/bullet/titanium_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.077
+      },
+      "model": "fiskheroes:item/bullet/titanium_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.078
+      },
+      "model": "fiskheroes:item/bullet/titanium_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.08
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.081
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.082
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.083
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.084
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.085
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.086
+      },
+      "model": "fiskheroes:item/bullet/gold_titanium_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.088
+      },
+      "model": "fiskheroes:item/bullet/vibranium_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.089
+      },
+      "model": "fiskheroes:item/bullet/vibranium_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.09
+      },
+      "model": "fiskheroes:item/bullet/vibranium_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.091
+      },
+      "model": "fiskheroes:item/bullet/vibranium_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.092
+      },
+      "model": "fiskheroes:item/bullet/vibranium_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.093
+      },
+      "model": "fiskheroes:item/bullet/vibranium_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.094
+      },
+      "model": "fiskheroes:item/bullet/vibranium_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.096
+      },
+      "model": "fiskheroes:item/bullet/eternium_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.097
+      },
+      "model": "fiskheroes:item/bullet/eternium_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.098
+      },
+      "model": "fiskheroes:item/bullet/eternium_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.099
+      },
+      "model": "fiskheroes:item/bullet/eternium_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.1
+      },
+      "model": "fiskheroes:item/bullet/eternium_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.101
+      },
+      "model": "fiskheroes:item/bullet/eternium_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.102
+      },
+      "model": "fiskheroes:item/bullet/eternium_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.104
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.105
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.106
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.107
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.108
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.109
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.11
+      },
+      "model": "fiskheroes:item/bullet/dwarf_star_dwarf_star"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.112
+      },
+      "model": "fiskheroes:item/bullet/tutrite_iron"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.113
+      },
+      "model": "fiskheroes:item/bullet/tutrite_gold"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.114
+      },
+      "model": "fiskheroes:item/bullet/tutrite_wood"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.115
+      },
+      "model": "fiskheroes:item/bullet/tutrite_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.116
+      },
+      "model": "fiskheroes:item/bullet/tutrite_gold_titanium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.117
+      },
+      "model": "fiskheroes:item/bullet/tutrite_vibranium"
+    },
+    {
+      "predicate": {
+        "fiskheroes:bullet": 0.118
+      },
+      "model": "fiskheroes:item/bullet/tutrite_dwarf_star"
+    }
+  ]
+}

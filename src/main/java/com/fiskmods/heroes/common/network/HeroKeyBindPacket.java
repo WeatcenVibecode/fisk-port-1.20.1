@@ -88,6 +88,7 @@ public class HeroKeyBindPacket {
         {
             Hero hero = HeroHelper.getHero(player);
             if (hero == null) return;
+            if (player.hasEffect(com.fiskmods.heroes.common.bullet.TutridiumPoison.EFFECT.get())) return;
 
             HeroDataProvider.get(player).ifPresent(data -> {
                 HeroEntityProxy proxy = HeroHelper.createProxy(player, data);
