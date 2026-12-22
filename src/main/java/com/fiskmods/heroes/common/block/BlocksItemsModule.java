@@ -109,7 +109,9 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> LUNAR_TITANIUM_ORE = registerBlock("lunar_titanium_ore",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
     public static final RegistryObject<Block> LUNAR_REDSTONE_ORE = registerBlock("lunar_redstone_ore",
-            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
+            () -> new net.minecraft.world.level.block.RedStoneOreBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops().randomTicks()
+                    .lightLevel(state -> state.getValue(net.minecraft.world.level.block.RedStoneOreBlock.LIT) ? 9 : 0)));
     public static final RegistryObject<Block> LUNAR_OLIVINE_ORE = registerBlock("lunar_olivine_ore",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
 
@@ -367,7 +369,12 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> RAW_DWARF_STAR = registerItem("raw_dwarf_star", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> OLIVINE = registerItem("olivine", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> OLIVINE_DUST = registerItem("olivine_dust", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> RADIANT_OLIVINE_DUST = registerItem("radiant_olivine_dust", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Block> RADIANT_OLIVINE_SMEAR = BLOCKS.register("radiant_olivine_smear",
+            () -> new OlivineSmearBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).noCollission()
+                    .instabreak().replaceable().lightLevel(state -> 11).emissiveRendering((state, level, pos) -> true)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final RegistryObject<Item> RADIANT_OLIVINE_DUST = registerItem("radiant_olivine_dust",
+            () -> new net.minecraft.world.item.ItemNameBlockItem(RADIANT_OLIVINE_SMEAR.get(), new Item.Properties()));
     public static final RegistryObject<Item> TITANIUM_INGOT = registerItem("titanium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> TITANIUM_NUGGET = registerItem("titanium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> GOLD_TITANIUM_INGOT = registerItem("gold_titanium_ingot", () -> new Item(new Item.Properties()));
