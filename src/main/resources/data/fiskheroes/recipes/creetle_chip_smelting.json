@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "fiskheroes:creetle_shell"
+  },
+  "result": "fiskheroes:creetle_chip",
+  "experience": 0.4,
+  "cookingtime": 200
+}

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#fiskheroes:creetle_home",
+  "spawners": {
+    "type": "fiskheroes:creetle",
+    "weight": 25,
+    "minCount": 5,
+    "maxCount": 15
+  }
+}

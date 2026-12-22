@@ -1,18 +1,22 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "minecraft:gold_ingot"
-                        },
-                        {
-                            "item":  "fiskheroes:radiant_olivine_dust"
-                        },
-                        {
-                            "item":  "fiskheroes:tutridium_gem"
-                        }
-                    ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:iridescent_gold"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "gGg",
+    "GSG",
+    "gGg"
+  ],
+  "key": {
+    "g": {
+      "item": "minecraft:gold_nugget"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "S": {
+      "item": "fiskheroes:creetle_shell"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:iridescent_gold"
+  }
 }

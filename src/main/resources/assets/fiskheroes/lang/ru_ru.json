@@ -1,4 +1,8 @@
 {
+  "entity.fiskheroes.creetle": "Криттл",
+  "item.fiskheroes.creetle_shell": "Панцирь криттла",
+  "item.fiskheroes.creetle_chip": "Хитиновая крошка криттла",
+  "item.fiskheroes.creetle_spawn_egg": "Яйцо призыва криттла",
   "block.fiskheroes.crystalline_tutrite_block": "Блок кристаллического тутрита",
   "block.fiskheroes.packed_olivine": "Спрессованный оливин",
   "block.fiskheroes.eternium_stone": "Этерниевый камень",

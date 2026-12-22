@@ -31,6 +31,9 @@ public final class FiskHeroesClientInit {
         ClientRenderModule.register(modBus);
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(BlocksItemsModule::registerClientScreens));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> EntitiesWorldModule.registerRenderers(event));
+        modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
+                com.fiskmods.heroes.common.entity.client.CreetleModel.LAYER,
+                com.fiskmods.heroes.common.entity.client.CreetleModel::createLayer));
         MixinHooks.registerPoseCallback(FiskHeroesClientInit::applyHeroPose);
         com.fiskmods.fisktag.client.weapon.WeaponClientEvents.register(modBus);
         com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.register(modBus);

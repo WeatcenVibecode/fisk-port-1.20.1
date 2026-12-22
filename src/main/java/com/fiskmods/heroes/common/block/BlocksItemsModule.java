@@ -215,6 +215,11 @@ public final class BlocksItemsModule {
             .toList();
     public static final RegistryObject<Item> RAW_TUTRIDIUM = registerItem("raw_tutrite", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> CRYSTALLINE_TUTRITE = registerItem("crystalline_tutrite", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CREETLE_SHELL = registerItem("creetle_shell", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CREETLE_CHIP = registerItem("creetle_chip", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CREETLE_SPAWN_EGG = registerItem("creetle_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(
+                    com.fiskmods.heroes.common.entity.EntitiesWorldModule.CREETLE, 5915790, 5159568, new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));

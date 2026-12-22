@@ -118,6 +118,14 @@ public final class EntitiesWorldModule {
                     .build("gravity_wave")
     );
 
+    public static final RegistryObject<EntityType<CreetleEntity>> CREETLE = ENTITY_TYPES.register(
+            "creetle",
+            () -> EntityType.Builder.<CreetleEntity>of(CreetleEntity::new, MobCategory.MONSTER)
+                    .sized(0.7f, 0.3f)
+                    .clientTrackingRange(8)
+                    .build("creetle")
+    );
+
     private EntitiesWorldModule() {}
 
     /**
@@ -126,9 +134,14 @@ public final class EntitiesWorldModule {
     public static void register(IEventBus modBus) {
         ENTITY_TYPES.register(modBus);
         modBus.addListener(EntitiesWorldModule::registerAttributes);
+        modBus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent event) -> event.register(
+                CREETLE.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CreetleEntity::canSpawn,
+                net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE));
     }
 
     public static void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(CREETLE.get(), CreetleEntity.createAttributes().build());
         if (SENTRY.isPresent()) {
             event.put(SENTRY.get(), SentryEntity.createAttributes().build());
         }
@@ -142,6 +155,7 @@ public final class EntitiesWorldModule {
             return;
         }
         event.registerEntityRenderer(TRICK_ARROW.get(), TrickArrowRenderer::new);
+        event.registerEntityRenderer(CREETLE.get(), com.fiskmods.heroes.common.entity.client.CreetleRenderer::new);
         event.registerEntityRenderer(ENERGY_PROJECTILE.get(), EnergyProjectileRenderer::new);
         event.registerEntityRenderer(GRAPPLE_HOOK.get(), GrapplingHookRenderer::new);
         event.registerEntityRenderer(THROWN_SHIELD.get(), ThrownShieldRenderer::new);

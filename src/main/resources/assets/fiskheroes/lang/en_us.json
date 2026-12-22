@@ -1,4 +1,8 @@
 {
+  "entity.fiskheroes.creetle": "Creetle",
+  "item.fiskheroes.creetle_shell": "Creetle Shell",
+  "item.fiskheroes.creetle_chip": "Creetle Chip",
+  "item.fiskheroes.creetle_spawn_egg": "Creetle Spawn Egg",
   "block.fiskheroes.crystalline_tutrite_block": "Block of Crystalline Tutrite",
   "block.fiskheroes.packed_olivine": "Packed Olivine",
   "block.fiskheroes.eternium_stone": "Eternium Stone",
