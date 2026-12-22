@@ -8,6 +8,7 @@ import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.KeyBindDef;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraftforge.api.distmarker.Dist;
@@ -74,6 +75,13 @@ public final class HeroHudOverlay {
                         ? I18n.get(maskKey.getName()) + ": " + maskKey.getTranslatedKeyMessage().getString()
                         : maskKey.getTranslatedKeyMessage().getString();
                 lines.add("[" + maskLabel + "] " + I18n.get("key.openMask"));
+            }
+
+            // Original HudElementKeybinds: the weapon key is listed whenever it has something to do
+            LocalPlayer wearer = Minecraft.getInstance().player;
+            if (wearer != null && com.fiskmods.heroes.common.hero.SuitWeapons.canEquip(wearer, hero)) {
+                lines.add("[" + ClientKeyBindings.EQUIP_ITEM.getTranslatedKeyMessage().getString() + "] "
+                        + I18n.get("key.equipItem"));
             }
 
             lines = dedupeLines(lines);
