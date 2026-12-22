@@ -24,12 +24,26 @@ public class ChargedPunchModifier extends AbstractCombatModifier {
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         boolean mode = data.getBoolean(KEY_PUNCH_MODE);
         int chargeTime = Math.max(1, CombatHelper.getInt(entry.getConfig(), "chargeTime", 3));
-        data.incrementData(KEY_PUNCH_CHARGE, chargeTime, 2, mode);
-
-        boolean charged = mode && data.getFloat(KEY_PUNCH_CHARGE) >= 1.0f;
+        // Original: the fist charges while its wearer sneaks, and stays charged until it lands
+        boolean sneaking = entity == null || entity.isShiftKeyDown();
+        boolean full = data.getBoolean(KEY_PUNCH_CHARGED);
+        data.incrementData(KEY_PUNCH_CHARGE, chargeTime, 2, mode && (sneaking || full));
+        boolean charged = mode && (full || sneaking && data.getFloat(KEY_PUNCH_CHARGE) >= 1.0f);
         if (data.getBoolean(KEY_PUNCH_CHARGED) != charged) {
             data.set(KEY_PUNCH_CHARGED, charged, true);
         }
+    }
+
+    @Override
+    public float modifyOutgoingDamage(LivingEntity attacker, LivingEntity target, Hero hero, ModifierEntry entry,
+            IHeroData data, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        // The extra damage itself comes from the suit's attribute profile; the punch only spends the charge
+        if (attacker != null && !attacker.level().isClientSide() && data.getBoolean(KEY_PUNCH_CHARGED)) {
+            data.set(KEY_PUNCH_CHARGE, 0.0f, true);
+            data.set(KEY_PUNCH_CHARGED, false, true);
+            CombatHelper.playConfiguredSound(attacker, entry.getConfig(), "PUNCH", 1.0f, 1.0f);
+        }
+        return amount;
     }
 
     /**

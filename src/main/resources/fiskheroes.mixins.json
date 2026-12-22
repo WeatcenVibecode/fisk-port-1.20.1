@@ -12,7 +12,8 @@
     "PlayerSizeMixin",
     "LivingEntityWallCrawlMixin",
     "LivingEntityFlightMixin",
-    "ServerGamePacketListenerAccess"
+    "ServerGamePacketListenerAccess",
+    "FoodDataMixin"
   ],
   "client": [
     "client.LivingEntityRendererScaleMixin",

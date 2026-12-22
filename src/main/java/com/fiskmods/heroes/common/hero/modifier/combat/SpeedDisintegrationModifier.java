@@ -12,7 +12,9 @@ import net.minecraft.world.entity.LivingEntity;
  * drains health when running at extreme speed based on {@code factor}.
  */
 public class SpeedDisintegrationModifier extends AbstractCombatModifier {
-    public static final String KEY_TICKS = "fiskheroes:speed_disintegration_ticks";
+    private static final String KEY_DISTANCE = "fiskheroes:disintegration_distance";
+    private static final String KEY_PREV = "fiskheroes:disintegration_prev_";
+    private static final String KEY_TRACKING = "fiskheroes:disintegration_tracking";
 
     public SpeedDisintegrationModifier() {
         super("speed_disintegration");
@@ -20,22 +22,32 @@ public class SpeedDisintegrationModifier extends AbstractCombatModifier {
 
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
-        if (entity.level().isClientSide() || !data.getBoolean("fiskheroes:speeding")) {
+        if (entity.level().isClientSide()) {
             return;
         }
-        int factor = Math.max(1, CombatHelper.getInt(entry.getConfig(), "factor", 30));
-        int ticks = data.getInt(KEY_TICKS) + 1;
-        if (ticks >= factor) {
-            data.set(KEY_TICKS, 0, false);
-            if (entity.getHealth() > 1.0f) {
+        // Original ModifierSpeedDisintegration: a health point for every "factor" blocks run. A block is taken off
+        // the count each tick, so only running faster than that adds up
+        double x = data.getFloat(KEY_PREV + "x"), y = data.getFloat(KEY_PREV + "y"), z = data.getFloat(KEY_PREV + "z");
+        float distance = data.getFloat(KEY_DISTANCE);
+        if (data.getBoolean("fiskheroes:speeding") && data.getBoolean(KEY_TRACKING)) {
+            distance += (float) Math.sqrt(entity.distanceToSqr(x, y, z));
+            float factor = Math.max(1.0f, CombatHelper.getFloat(entry.getConfig(), "factor", 30.0f));
+            while (distance >= factor) {
+                distance -= factor;
+                entity.invulnerableTime = 0;
+                var motion = entity.getDeltaMovement();
                 entity.hurt(entity.level().damageSources().magic(), 1.0f);
+                entity.setDeltaMovement(motion);
+                if (entity.level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY() + 1.0, entity.getZ(),
+                            6, 0.25, 0.4, 0.25, 0.05);
+                }
             }
-            if (entity.level() instanceof ServerLevel sl) {
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, entity.getX(), entity.getY() + 1.0, entity.getZ(),
-                        6, 0.25, 0.4, 0.25, 0.05);
-            }
-        } else {
-            data.set(KEY_TICKS, ticks, false);
         }
+        data.set(KEY_DISTANCE, Math.max(distance - 1.0f, 0.0f), false);
+        data.set(KEY_PREV + "x", (float) entity.getX(), false);
+        data.set(KEY_PREV + "y", (float) entity.getY(), false);
+        data.set(KEY_PREV + "z", (float) entity.getZ(), false);
+        data.set(KEY_TRACKING, data.getBoolean("fiskheroes:speeding"), false);
     }
 }
