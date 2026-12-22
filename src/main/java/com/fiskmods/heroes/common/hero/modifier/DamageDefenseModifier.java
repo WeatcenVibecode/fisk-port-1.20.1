@@ -3,6 +3,7 @@ package com.fiskmods.heroes.common.hero.modifier;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
 import com.google.gson.JsonObject;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
@@ -42,13 +43,15 @@ public class DamageDefenseModifier implements IHeroModifier {
                 && !(source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile projectile
                         && !(projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow))) {
             if (entity != null && !entity.level().isClientSide()) {
-                com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper.playConfiguredSound(entity, cfg,
+                CombatHelper.playConfiguredSound(entity, cfg,
                         "DEFLECT", 1.0f, 1.0f);
             }
             return 0.0f;
         }
         if ("damage_immunity".equals(path) && matchesType(source, damageType, data)) {
-            return 0.0f;
+            // A hit that is only partly of this type is only partly shrugged off
+            float share = CombatHelper.hitType(damageType.toUpperCase(Locale.ROOT));
+            return share > 0.0f ? amount * (1.0f - Math.min(share, 1.0f)) : 0.0f;
         }
         if ("damage_resistance".equals(path) && matchesType(source, damageType, data)) {
             float factor = cfg.has("factor") ? cfg.get("factor").getAsFloat() : 0.5f;
@@ -78,6 +81,10 @@ public class DamageDefenseModifier implements IHeroModifier {
         if (source == null) {
             return false;
         }
+        // Original DamageType: apart from the vanilla kinds, a hit has the types its damage profile names
+        if (CombatHelper.hitType(upper) > 0.0f) {
+            return true;
+        }
         return switch (upper) {
             case "BULLET", "PROJECTILE", "ARROW" -> source.is(DamageTypeTags.IS_PROJECTILE);
             case "FIRE", "HEAT", "BURN" -> source.is(DamageTypeTags.IS_FIRE);
@@ -86,7 +93,8 @@ public class DamageDefenseModifier implements IHeroModifier {
             case "ELECTRICITY", "LIGHTNING" -> source.is(DamageTypeTags.IS_LIGHTNING);
             case "COLD", "FREEZE" -> source.is(DamageTypeTags.IS_FREEZING);
             case "MAGIC" -> source.is(DamageTypeTags.WITCH_RESISTANT_TO);
-            default -> !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+            case "CACTUS" -> source.is(net.minecraft.world.damagesource.DamageTypes.CACTUS);
+            default -> false;
         };
     }
 

@@ -159,6 +159,15 @@ public final class CombatHelper {
         return new RaycastTarget(closestHitPos, closest, closest == null ? hitBlockPos : null);
     }
 
+    private static final ThreadLocal<Map<String, Double>> HIT_TYPES = new ThreadLocal<>();
+
+    /** Share of the given type in the damage profile of the hit being dealt right now. */
+    public static float hitType(String type) {
+        Map<String, Double> types = HIT_TYPES.get();
+        Double share = types != null ? types.get(type) : null;
+        return share != null ? share.floatValue() : 0.0f;
+    }
+
     public static boolean applyDamageProfile(LivingEntity attacker, LivingEntity target, @Nullable DamageProfile profile,
                                               float fallbackDamage, float damageScale, Vec3 knockbackDir, float extraKnockback) {
         return applyDamageProfile(attacker, target, profile, fallbackDamage, damageScale, knockbackDir, extraKnockback, null);
@@ -191,7 +200,15 @@ public final class CombatHelper {
         }
 
         DamageSource source = given != null ? given : resolveDamageSource(attacker, profile);
-        boolean hurt = target.hurt(source, amount);
+        // Defences and weaknesses ask what the hit is made of while it lands
+        Map<String, Double> outer = HIT_TYPES.get();
+        HIT_TYPES.set(profile != null ? profile.getTypes() : null);
+        boolean hurt;
+        try {
+            hurt = target.hurt(source, amount);
+        } finally {
+            HIT_TYPES.set(outer);
+        }
         if (!hurt) {
             return false;
         }
