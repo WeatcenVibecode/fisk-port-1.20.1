@@ -154,7 +154,7 @@ public final class FiskTagConfigRegistry {
                     a.has("minTime") ? a.get("minTime").getAsInt() : 0,
                     Math.max(1, a.has("maxTime") ? a.get("maxTime").getAsInt()
                             : a.has("chargeTime") ? a.get("chargeTime").getAsInt() : 1),
-                    firstSound(root, "START"), firstSound(root, "CHARGED"));
+                    sounds(root, "START"), sounds(root, "CHARGED"));
         }
         FiskTagWeaponDef.Recoil recoil = FiskTagWeaponDef.Recoil.DEFAULT;
         if (root.has("recoil") && root.get("recoil").isJsonObject()) {
@@ -229,12 +229,17 @@ public final class FiskTagConfigRegistry {
         }
     }
 
-    /** The first of a sound event's sounds; any further ones are loops, which are not ported here. */
-    private static String firstSound(JsonObject root, String trigger) {
-        if (!root.has("soundEvents") || !root.getAsJsonObject("soundEvents").has(trigger)) {
-            return null;
+    /** A sound event's sounds; the looped ones stop by their own conditions. */
+    private static List<String> sounds(JsonObject root, String trigger) {
+        List<String> out = new ArrayList<>();
+        if (root.has("soundEvents") && root.getAsJsonObject("soundEvents").has(trigger)) {
+            var sounds = root.getAsJsonObject("soundEvents").get(trigger);
+            if (sounds.isJsonArray()) {
+                sounds.getAsJsonArray().forEach(s -> out.add(s.getAsString()));
+            } else {
+                out.add(sounds.getAsString());
+            }
         }
-        var sounds = root.getAsJsonObject("soundEvents").get(trigger);
-        return sounds.isJsonArray() ? sounds.getAsJsonArray().get(0).getAsString() : sounds.getAsString();
+        return out;
     }
 }

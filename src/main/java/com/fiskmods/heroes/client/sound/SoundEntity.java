@@ -149,7 +149,8 @@ public final class SoundEntity {
         }
 
         public String name() {
-            return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            return stack.getItem() instanceof com.fiskmods.fisktag.FiskTagWeaponItem ? "fisktag:weapon"
+                    : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         }
 
         public boolean isEmpty() {

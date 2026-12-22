@@ -114,7 +114,7 @@ public class FiskTagWeaponItem extends Item {
         if (def.activation().isCharged() && !stack.getOrCreateTag().getBoolean(TAG_CHARGED)) {
             player.startUsingItem(hand);
             if (!level.isClientSide) {
-                com.fiskmods.heroes.common.sound.FiskSoundEvents.play(player, def.activation().startSound(), 1.0f, 1.0f);
+                com.fiskmods.heroes.common.sound.FiskSoundEvents.play(player, def.activation().startSounds());
             }
             return InteractionResultHolder.consume(stack);
         }
@@ -140,7 +140,7 @@ public class FiskTagWeaponItem extends Item {
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         FiskTagWeaponDef.Activation activation = getDefinition().activation();
         if (!level.isClientSide && getUseDuration(stack) - remaining == activation.chargeTime()) {
-            com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, activation.chargedSound(), 1.0f, 1.0f);
+            com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, activation.chargedSounds());
         }
     }
 

@@ -134,6 +134,8 @@ public class LivingEntityBridge implements IEntityBridge {
     public String getHeldItemName() {
         ItemStack stack = held();
         if (stack.isEmpty()) return "";
+        // Every FiskTag weapon is the one item "fisktag:weapon" to the scripts, as in the original
+        if (stack.getItem() instanceof com.fiskmods.fisktag.FiskTagWeaponItem) return "fisktag:weapon";
         ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return key != null ? key.toString() : "";
     }
