@@ -13,6 +13,10 @@ public interface IHeroData {
     Object getRaw(String key);
 
     default Object getForScript(String key) {
+        // Original interpolated variables expose "prev_" values; the port keeps one value per tick
+        if (key.startsWith("fiskheroes:prev_")) {
+            return getForScript("fiskheroes:" + key.substring("fiskheroes:prev_".length()));
+        }
         Object val = getRaw(key);
         return val != null ? val : 0;
     }

@@ -47,6 +47,14 @@ final class FlightAutotestScript {
             if (t == 40) mc.options.keySprint.setDown(true);
             return;
         }
+        if (fileName.startsWith("flight_landing")) {
+            landing(mc, t, fileName);
+            return;
+        }
+        if (fileName.startsWith("flight_catch")) {
+            fallCatch(mc, t, fileName);
+            return;
+        }
         String prefix = fileName.substring(0, fileName.length() - 4);
         Player p = mc.player;
         if (p == null) {
@@ -74,6 +82,8 @@ final class FlightAutotestScript {
             case 80 -> {                                 // boost: hold sprint (+ forward)
                 o.keySprint.setDown(true);
             }
+            case 100 -> boostKey(mc, fileName, true);   // separate boost key (Falcon, Mysterio: "boosted" flight)
+            case 102 -> boostKey(mc, fileName, false);
             case 125, 135 -> screenshot(mc, prefix + "_boost_" + t + ".png");
             case 140, 143 -> o.keyRight.setDown(true);   // double-tap D -> barrel roll
             case 141, 144 -> o.keyRight.setDown(false);
@@ -101,15 +111,84 @@ final class FlightAutotestScript {
         }
     }
 
+    private static void boostKey(Minecraft mc, String fileName, boolean down) {
+        int slot = fileName.contains("falcon") ? 2 : fileName.contains("mysterio") ? 1 : 0;
+        if (slot > 0) {
+            ClientKeyBindings.ABILITY_KEYS[slot - 1].setDown(down);
+        }
+    }
+
+    private static void takeOff(Minecraft mc, double height) {
+        var server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.teleportTo(sp.serverLevel(), 0.5, -60.0 + height, 0.5, 0.0f, 0.0f);
+            sp.getFoodData().setFoodLevel(20);
+            sp.setHealth(sp.getMaxHealth());
+            sp.fallDistance = 0.0f;
+        });
+    }
+
+    /** Boost down towards the ground and release sprint just above it: the original superhero landing. */
+    private static void landing(Minecraft mc, int t, String fileName) {
+        var o = mc.options;
+        Player p = mc.player;
+        if (p == null) return;
+        if (t == 2) {
+            p.getPersistentData().remove("fiskheroes_shot");
+            takeOff(mc, 90.0);
+        }
+        if (t == 12 || t == 15) o.keyJump.setDown(true);
+        if (t == 13 || t == 16) o.keyJump.setDown(false);
+        if (t == 30) {
+            o.keyUp.setDown(true);
+            o.keySprint.setDown(true);
+        }
+        if (t == 45) p.setXRot(50.0f);
+        if (p.getY() < -45.0 && t > 45) { // the landing needs the boost timer (8 ticks) still running
+            o.keySprint.setDown(false);
+            o.keyUp.setDown(false); // glide down with the remaining speed
+        }
+        if (t > 45 && t < 105) {
+            log(mc, p, t);
+            if (p.getPersistentData().getBoolean("fiskheroes_shot") == false
+                    && HeroDataProvider.get(p).map(d -> d.getFloat("fiskheroes:dyn/superhero_landing_timer") >= 1.0f).orElse(false)) {
+                p.getPersistentData().putBoolean("fiskheroes_shot", true);
+                screenshot(mc, fileName.substring(0, fileName.length() - 4) + "_pose.png");
+            }
+            HeroDataProvider.get(p).ifPresent(d -> {
+                if (d.getFloat("fiskheroes:dyn/superhero_landing_timer") > 0) {
+                    LOGGER.info("[FiskHeroes-Autotest] LANDING t={} timer={} ticks={}", t,
+                            d.getFloat("fiskheroes:dyn/superhero_landing_timer"), d.getRaw("fiskheroes:dyn/superhero_landing_ticks"));
+                }
+            });
+        }
+        if (t == 110) {
+            o.keyUp.setDown(false);
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> server.getPlayerList().getPlayers().get(0).setGameMode(GameType.CREATIVE));
+        }
+    }
+
+    /** Just fall: Doctor Strange's cloak takes over once the fall is fast enough. */
+    private static void fallCatch(Minecraft mc, int t, String fileName) {
+        Player p = mc.player;
+        if (p == null) return;
+        if (t == 2) takeOff(mc, 90.0);
+        if (t % 4 == 0 && t > 4) log(mc, p, t);
+        if (t == 56) screenshot(mc, fileName.substring(0, fileName.length() - 4) + "_hover.png");
+    }
+
     private static void screenshot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> LOGGER.info("[FiskHeroes-Autotest] Saved screenshot '{}'", name));
     }
 
     private static void log(Minecraft mc, Player p, int t) {
         HeroDataProvider.get(p).ifPresent(d -> LOGGER.info(
-                "[FiskHeroes-Autotest] FLIGHT t={} pos=({},{},{}) motion=({},{},{}) hspeed={} entry={} flying={} diving={} sprint={} onGround={} "
+                "[FiskHeroes-Autotest] FLIGHT t={} superBoost={} pos=({},{},{}) motion=({},{},{}) hspeed={} entry={} flying={} diving={} sprint={} onGround={} "
                         + "roll={} flightT={} boostT={} fall={} health={}",
-                t, f(p.getX()), f(p.getY()), f(p.getZ()), f(p.getDeltaMovement().x), f(p.getDeltaMovement().y), f(p.getDeltaMovement().z),
+                t, d.getInt("fiskheroes:dyn/flight_super_boost"), f(p.getX()), f(p.getY()), f(p.getZ()), f(p.getDeltaMovement().x), f(p.getDeltaMovement().y), f(p.getDeltaMovement().z),
                 f(Math.sqrt(p.getDeltaMovement().x * p.getDeltaMovement().x + p.getDeltaMovement().z * p.getDeltaMovement().z)),
                 com.fiskmods.heroes.common.flight.ControlledFlight.findEntry(p, d) != null, d.getBoolean("fiskheroes:flying"), d.getBoolean("fiskheroes:flight_diving"), p.isSprinting(), p.onGround(),
                 f(d.getFloat("fiskheroes:barrel_roll_timer")), f(d.getFloat("fiskheroes:flight_timer")),

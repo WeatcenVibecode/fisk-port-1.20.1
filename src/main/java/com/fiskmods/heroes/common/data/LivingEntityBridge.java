@@ -68,6 +68,10 @@ public class LivingEntityBridge implements IEntityBridge {
 
     @Override
     public double getMotionY() {
+        // Players move themselves: on the server only the position delta shows the real fall speed
+        if (entity instanceof net.minecraft.server.level.ServerPlayer) {
+            return entity.getY() - entity.yo;
+        }
         return entity.getDeltaMovement().y;
     }
 

@@ -695,6 +695,10 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("flight_mk85_3p.png", "fiskheroes:iron_man_mk85", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, nanites, false, false));
         list.add(new Scenario("flight_falcon_3p.png", "fiskheroes:falcon", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
 
+        list.add(new Scenario("flight_mysterio_3p.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 150, null, false, false));
+        list.add(new Scenario("flight_landing_iron_man.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 120, null, false, false));
+        list.add(new Scenario("flight_catch_strange.png", "fiskheroes:doctor_strange", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 60, null, false, false));
+
         // Cape / limbs while walking and sprinting
         list.add(new Scenario("walk_mysterio_cape_back.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
         list.add(new Scenario("walk_iron_man_back.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
