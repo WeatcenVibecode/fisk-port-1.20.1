@@ -24,7 +24,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 
-import java.nio.file.Path;
 import java.util.stream.Stream;
 
 @Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -68,8 +67,9 @@ public final class FiskHeroesCommand {
                         .then(Commands.literal("reload")
                                 .requires(src -> src.hasPermission(2))
                                 .executes(ctx -> {
-                                    Path externalDir = FMLPaths.GAMEDIR.get().resolve("fiskheroes").resolve("heropacks");
-                                    HeroPackLoader.LoadReport report = HeroPackLoader.loadFromClasspathAndDirectory(externalDir);
+                                    // Look through the hero pack folder again
+                                    com.fiskmods.heroes.pack.ExternalPacks.setGameDir(FMLPaths.GAMEDIR.get());
+                                    HeroPackLoader.LoadReport report = HeroPackLoader.loadFromClasspath();
                                     ctx.getSource().sendSuccess(() -> Component.literal(String.format(
                                             "[FiskHeroes] Reloaded %d heroes, %d powers (%d errors).",
                                             report.heroes(), report.powers(), report.errors().size())), true);

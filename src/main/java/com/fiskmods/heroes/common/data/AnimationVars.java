@@ -3,13 +3,9 @@ package com.fiskmods.heroes.common.data;
 import com.fiskmods.heroes.common.animation.PlayerAnimation;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.world.entity.player.Player;
 
 import javax.annotation.Nullable;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -96,9 +92,8 @@ public final class AnimationVars {
 
     private static Map<String, Integer> loadMaskTicks() {
         Map<String, Integer> out = new HashMap<>();
-        try (InputStream in = AnimationVars.class.getResourceAsStream("/heropack.json")) {
-            if (in != null) {
-                JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        for (JsonObject root : com.fiskmods.heroes.pack.ExternalPacks.heropacks()) {
+            try {
                 JsonObject alts = root.has("alts") ? root.getAsJsonObject("alts") : new JsonObject();
                 for (var entry : alts.entrySet()) {
                     JsonObject def = entry.getValue().getAsJsonObject().getAsJsonObject("$DEFAULT");
@@ -106,9 +101,9 @@ public final class AnimationVars {
                         out.put(entry.getKey(), def.get("maskToggleTicks").getAsInt());
                     }
                 }
+            } catch (Exception e) {
+                com.fiskmods.heroes.FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read heropack.json: {}", e.toString());
             }
-        } catch (Exception e) {
-            com.fiskmods.heroes.FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read heropack.json: {}", e.toString());
         }
         return out;
     }

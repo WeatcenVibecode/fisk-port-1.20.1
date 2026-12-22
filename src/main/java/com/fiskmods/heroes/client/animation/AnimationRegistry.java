@@ -13,8 +13,6 @@ import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -31,10 +29,6 @@ public final class AnimationRegistry {
     private AnimationRegistry() {}
 
     public static synchronized List<String> loadFromClasspath() {
-        return loadFromClasspathAndDirectory(null);
-    }
-
-    public static synchronized List<String> loadFromClasspathAndDirectory(@Nullable Path externalPacksDir) {
         List<String> errors = new ArrayList<>();
         Map<ResourceLocation, FskScript> scripts = new LinkedHashMap<>();
         Map<ResourceLocation, FskAnimation> anims = new LinkedHashMap<>();
@@ -46,7 +40,8 @@ public final class AnimationRegistry {
             return errors;
         }
 
-        JsonObject index = JsonParser.parseString(indexText).getAsJsonObject();
+        JsonObject index = com.fiskmods.heroes.pack.ExternalPacks.extendIndex(
+                JsonParser.parseString(indexText).getAsJsonObject());
 
         // 1. Load all raw .fsk scripts first
         JsonArray fskArr = index.getAsJsonArray("animations");
@@ -82,7 +77,7 @@ public final class AnimationRegistry {
                     }
                     ResourceLocation id = locationFromAnimationPath(path, "");
                     ResourceLocation baseId = locationFromAnimationPath(path, ".anim.json");
-                    FskAnimation composite = parseAnimJson(id, content, scripts, externalPacksDir);
+                    FskAnimation composite = parseAnimJson(id, content, scripts);
                     anims.put(id, composite);
                     anims.put(baseId, composite);
                 } catch (Exception e) {
@@ -98,8 +93,7 @@ public final class AnimationRegistry {
     private static FskAnimation parseAnimJson(
             ResourceLocation id,
             String json,
-            Map<ResourceLocation, FskScript> scripts,
-            @Nullable Path externalPacksDir
+            Map<ResourceLocation, FskScript> scripts
     ) {
         JsonObject root = JsonParser.parseString(json).getAsJsonObject();
         List<FskScript> chain = new ArrayList<>();
@@ -108,7 +102,7 @@ public final class AnimationRegistry {
                 ResourceLocation ref = parseLocation(el.getAsString());
                 FskScript script = scripts.get(ref);
                 if (script == null) {
-                    script = loadSingleScript(ref, externalPacksDir);
+                    script = loadSingleScript(ref);
                 }
                 if (script == null) {
                     throw new IllegalStateException("Missing referenced .fsk input: " + ref + " in " + id);
@@ -141,10 +135,10 @@ public final class AnimationRegistry {
             String path = "assets/" + id.getNamespace() + "/models/animations/" + id.getPath();
             String json = readClasspathText(path);
             if (json != null) {
-                return parseAnimJson(id, json, Collections.emptyMap(), null);
+                return parseAnimJson(id, json, Collections.emptyMap());
             }
         } else {
-            FskScript script = loadSingleScript(id, null);
+            FskScript script = loadSingleScript(id);
             if (script != null) {
                 return new FskAnimation(id.toString(), List.of(script));
             }
@@ -161,24 +155,12 @@ public final class AnimationRegistry {
     }
 
     @Nullable
-    private static FskScript loadSingleScript(ResourceLocation id, @Nullable Path externalPacksDir) {
+    private static FskScript loadSingleScript(ResourceLocation id) {
         String rel = "assets/" + id.getNamespace() + "/models/animations/" + id.getPath();
         if (!rel.endsWith(".fsk")) {
             rel += ".fsk";
         }
-        String content = null;
-        if (externalPacksDir != null) {
-            Path p = externalPacksDir.resolve(rel);
-            if (Files.isRegularFile(p)) {
-                try {
-                    content = Files.readString(p, StandardCharsets.UTF_8);
-                } catch (IOException ignored) {
-                }
-            }
-        }
-        if (content == null) {
-            content = readClasspathText(rel);
-        }
+        String content = readClasspathText(rel);
         return content == null ? null : FskParser.parse(rel, content);
     }
 
@@ -202,7 +184,7 @@ public final class AnimationRegistry {
     @Nullable
     private static String readClasspathText(String path) {
         String normalized = path.startsWith("/") ? path.substring(1) : path;
-        try (InputStream in = AnimationRegistry.class.getClassLoader().getResourceAsStream(normalized)) {
+        try (InputStream in = com.fiskmods.heroes.pack.ExternalPacks.open(normalized)) {
             if (in == null) {
                 return null;
             }

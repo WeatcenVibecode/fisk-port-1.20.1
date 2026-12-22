@@ -31,7 +31,6 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.slf4j.Logger;
 
-import java.nio.file.Path;
 
 @Mod(FiskHeroesMod.MOD_ID)
 public class FiskHeroesMod {
@@ -61,6 +60,7 @@ public class FiskHeroesMod {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> FiskHeroesClientInit.init(modBus));
 
         // Load HeroPack definitions early so CreativeTab and registries are populated
+        com.fiskmods.heroes.pack.ExternalPacks.setGameDir(FMLPaths.GAMEDIR.get());
         HeroPackLoader.loadFromClasspath();
     }
 
@@ -68,15 +68,13 @@ public class FiskHeroesMod {
         event.enqueueWork(() -> {
             ModNetwork.register();
             bindCombatEntityHooks();
-            Path externalDir = FMLPaths.GAMEDIR.get().resolve("fiskheroes").resolve("heropacks");
-            HeroPackLoader.loadFromClasspathAndDirectory(externalDir);
+            HeroPackLoader.loadFromClasspath();
         });
     }
 
     private void onAddReloadListeners(final AddReloadListenerEvent event) {
         event.addListener((ResourceManagerReloadListener) resourceManager -> {
-            Path externalDir = FMLPaths.GAMEDIR.get().resolve("fiskheroes").resolve("heropacks");
-            HeroPackLoader.loadFromClasspathAndDirectory(externalDir);
+            HeroPackLoader.loadFromClasspath();
         });
     }
 

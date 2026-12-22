@@ -104,7 +104,7 @@ public final class FiskSoundEvents {
             return MISS;
         }
         String resourcePath = "assets/" + rl.getNamespace() + "/events/sounds/" + rl.getPath() + ".json";
-        try (InputStream in = FiskSoundEvents.class.getClassLoader().getResourceAsStream(resourcePath)) {
+        try (InputStream in = com.fiskmods.heroes.pack.ExternalPacks.open(resourcePath)) {
             if (in == null) {
                 return MISS;
             }

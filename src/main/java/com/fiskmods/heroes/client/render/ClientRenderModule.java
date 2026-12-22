@@ -129,8 +129,7 @@ public final class ClientRenderModule {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            Path externalDir = FMLPaths.GAMEDIR.get().resolve("fiskheroes").resolve("heropacks");
-            RenderPackLoader.loadFromClasspathAndDirectory(externalDir);
+            RenderPackLoader.loadFromClasspath();
             HeroItemProperties.register();
         });
     }

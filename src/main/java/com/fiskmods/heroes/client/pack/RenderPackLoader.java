@@ -13,17 +13,14 @@ import javax.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 /**
  * Loads all client render assets (animations, Tabula models, beams, trails, shapes, particles,
- * cape meshes, and all Rhino hero renderer JS scripts) from classpath and optional external packs.
+ * cape meshes, and all Rhino hero renderer JS scripts) from classpath and the hero packs.
  */
 public final class RenderPackLoader {
     private static final String INDEX_PATH = "assets/fiskheroes/data/renderpack_index.json";
@@ -46,13 +43,9 @@ public final class RenderPackLoader {
 
     private RenderPackLoader() {}
 
-    public static LoadReport loadFromClasspath() {
-        return loadFromClasspathAndDirectory(null);
-    }
-
-    public static synchronized LoadReport loadFromClasspathAndDirectory(@Nullable Path externalPacksDir) {
+    public static synchronized LoadReport loadFromClasspath() {
         List<String> errors = new ArrayList<>();
-        errors.addAll(AnimationRegistry.loadFromClasspathAndDirectory(externalPacksDir));
+        errors.addAll(AnimationRegistry.loadFromClasspath());
         errors.addAll(RenderAssetsRegistry.loadFromClasspath());
 
         Map<ResourceLocation, HeroRenderer> renderers = new LinkedHashMap<>();
@@ -62,7 +55,8 @@ public final class RenderPackLoader {
         if (indexText == null) {
             errors.add("Missing classpath resource: " + INDEX_PATH);
         } else {
-            JsonObject index = JsonParser.parseString(indexText).getAsJsonObject();
+            JsonObject index = com.fiskmods.heroes.pack.ExternalPacks.extendIndex(
+                JsonParser.parseString(indexText).getAsJsonObject());
             RenderScriptEngine engine = new RenderScriptEngine(RenderPackLoader::readClasspathText);
 
             JsonArray extArr = index.getAsJsonArray("externalRenderers");
@@ -103,10 +97,6 @@ public final class RenderPackLoader {
             }
         }
 
-        if (externalPacksDir != null && Files.isDirectory(externalPacksDir)) {
-            loadExternalRenderers(externalPacksDir, renderers, errors);
-        }
-
         HeroRendererRegistry.replaceAll(renderers);
         LoadReport report = new LoadReport(
                 renderers.size(),
@@ -126,49 +116,6 @@ public final class RenderPackLoader {
         return report;
     }
 
-    private static void loadExternalRenderers(Path packsDir, Map<ResourceLocation, HeroRenderer> out, List<String> errors) {
-        try (Stream<Path> packStream = Files.list(packsDir)) {
-            packStream.filter(Files::isDirectory).forEach(packRoot -> {
-                Path assets = packRoot.resolve("assets");
-                if (!Files.isDirectory(assets)) return;
-
-                RenderScriptEngine engine = new RenderScriptEngine(relPath -> {
-                    Path p = packRoot.resolve(relPath);
-                    if (Files.isRegularFile(p)) {
-                        return Files.readString(p, StandardCharsets.UTF_8);
-                    }
-                    return readClasspathText(relPath);
-                });
-
-                try (Stream<Path> nsStream = Files.list(assets)) {
-                    nsStream.filter(Files::isDirectory).forEach(nsDir -> {
-                        String ns = nsDir.getFileName().toString();
-                        Path heroRenderers = nsDir.resolve("renderers/heroes");
-                        if (!Files.isDirectory(heroRenderers)) return;
-                        try (Stream<Path> files = Files.list(heroRenderers)) {
-                            files.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".js")).forEach(file -> {
-                                String fn = file.getFileName().toString();
-                                String slug = fn.substring(0, fn.length() - ".js".length());
-                                ResourceLocation id = new ResourceLocation(ns, slug);
-                                try {
-                                    out.put(id, engine.loadRenderer(id, Files.readString(file, StandardCharsets.UTF_8)));
-                                } catch (Exception e) {
-                                    errors.add("External renderer error (" + file + "): " + e.getMessage());
-                                }
-                            });
-                        } catch (IOException e) {
-                            errors.add("Failed listing external renderers " + heroRenderers + ": " + e.getMessage());
-                        }
-                    });
-                } catch (IOException e) {
-                    errors.add("Failed scanning external pack " + packRoot + ": " + e.getMessage());
-                }
-            });
-        } catch (IOException e) {
-            errors.add("Failed listing external packs dir " + packsDir + ": " + e.getMessage());
-        }
-    }
-
     private static ResourceLocation locFromPath(String path, String marker, String suffix) {
         String trimmed = path.startsWith("assets/") ? path.substring("assets/".length()) : path;
         int slash = trimmed.indexOf('/');
@@ -184,7 +131,7 @@ public final class RenderPackLoader {
     @Nullable
     private static String readClasspathText(String path) {
         String normalized = path.startsWith("/") ? path.substring(1) : path;
-        try (InputStream in = RenderPackLoader.class.getClassLoader().getResourceAsStream(normalized)) {
+        try (InputStream in = com.fiskmods.heroes.pack.ExternalPacks.open(normalized)) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             return null;

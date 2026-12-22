@@ -23,13 +23,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 public final class HeroPackLoader {
     private static final String INDEX_PATH = "assets/fiskheroes/data/heropack_index.json";
@@ -44,11 +41,8 @@ public final class HeroPackLoader {
 
     private HeroPackLoader() {}
 
+    /** The mod's own heroes and those of the hero packs. */
     public static LoadReport loadFromClasspath() {
-        return loadFromClasspathAndDirectory(null);
-    }
-
-    public static LoadReport loadFromClasspathAndDirectory(@Nullable Path externalPacksDir) {
         List<String> errors = new ArrayList<>();
         Map<ResourceLocation, Power> powers = new LinkedHashMap<>();
         Map<ResourceLocation, AugmentDefinition> augments = new LinkedHashMap<>();
@@ -61,7 +55,7 @@ public final class HeroPackLoader {
             if (indexJson == null) {
                 errors.add("Missing classpath resource: " + INDEX_PATH);
             } else {
-                JsonObject index = JsonParser.parseString(indexJson).getAsJsonObject();
+                JsonObject index = ExternalPacks.extendIndex(JsonParser.parseString(indexJson).getAsJsonObject());
 
                 loadPowersFromIndex(index.getAsJsonArray("powers"), powers, errors);
                 loadAugmentsFromIndex(index.getAsJsonArray("augments"), augments, errors);
@@ -71,11 +65,6 @@ public final class HeroPackLoader {
             }
         } catch (Exception e) {
             errors.add("Failed reading built-in heropack_index.json: " + e.getMessage());
-        }
-
-        // 2. Optionally overlay external unzipped heropacks in <gameDir>/fiskheroes/heropacks/
-        if (externalPacksDir != null && Files.isDirectory(externalPacksDir)) {
-            loadExternalPacks(externalPacksDir, powers, augments, nodes, heroes, errors);
         }
 
         PowerRegistry.replaceAll(powers);
@@ -162,71 +151,6 @@ public final class HeroPackLoader {
             } catch (Exception e) {
                 errors.add("Hero script error (" + path + "): " + e.getMessage());
             }
-        }
-    }
-
-    private static void loadExternalPacks(
-            Path packsDir,
-            Map<ResourceLocation, Power> powers,
-            Map<ResourceLocation, AugmentDefinition> augments,
-            Map<ResourceLocation, FabricatorNodeDefinition> nodes,
-            Map<ResourceLocation, Hero> heroes,
-            List<String> errors
-    ) {
-        try (Stream<Path> packStream = Files.list(packsDir)) {
-            packStream.filter(Files::isDirectory).forEach(packRoot -> {
-                Path assetsDir = packRoot.resolve("assets");
-                if (!Files.isDirectory(assetsDir)) return;
-
-                HeroScriptEngine engine = new HeroScriptEngine(relPath -> {
-                    Path p = packRoot.resolve(relPath);
-                    if (Files.isRegularFile(p)) {
-                        return Files.readString(p, StandardCharsets.UTF_8);
-                    }
-                    return readClasspathResource(relPath);
-                });
-
-                try (Stream<Path> nsStream = Files.list(assetsDir)) {
-                    nsStream.filter(Files::isDirectory).forEach(nsDir -> {
-                        String ns = nsDir.getFileName().toString();
-                        loadExternalJsonDir(nsDir.resolve("data/powers"), ns, ".json",
-                                (id, txt) -> powers.put(id, parsePower(id, txt)), errors);
-                        loadExternalJsonDir(nsDir.resolve("data/augments"), ns, ".json",
-                                (id, txt) -> augments.put(id, parseAugment(id, txt)), errors);
-                        loadExternalJsonDir(nsDir.resolve("data/fabricator/nodes"), ns, ".json",
-                                (id, txt) -> nodes.put(id, parseFabricatorNode(id, txt)), errors);
-                        loadExternalJsonDir(nsDir.resolve("data/heroes"), ns, ".js",
-                                (id, txt) -> heroes.put(id, engine.loadHero(id, txt)), errors);
-                    });
-                } catch (IOException e) {
-                    errors.add("Failed scanning external pack " + packRoot + ": " + e.getMessage());
-                }
-            });
-        } catch (IOException e) {
-            errors.add("Failed listing external packs dir " + packsDir + ": " + e.getMessage());
-        }
-    }
-
-    @FunctionalInterface
-    private interface FileLoader {
-        void load(ResourceLocation id, String content) throws Exception;
-    }
-
-    private static void loadExternalJsonDir(Path dir, String namespace, String ext, FileLoader loader, List<String> errors) {
-        if (!Files.isDirectory(dir)) return;
-        try (Stream<Path> files = Files.list(dir)) {
-            files.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(ext)).forEach(file -> {
-                String fname = file.getFileName().toString();
-                String slug = fname.substring(0, fname.length() - ext.length());
-                ResourceLocation id = new ResourceLocation(namespace, slug);
-                try {
-                    loader.load(id, Files.readString(file, StandardCharsets.UTF_8));
-                } catch (Exception e) {
-                    errors.add("External file error (" + file + "): " + e.getMessage());
-                }
-            });
-        } catch (IOException e) {
-            errors.add("Failed reading directory " + dir + ": " + e.getMessage());
         }
     }
 
@@ -321,8 +245,7 @@ public final class HeroPackLoader {
     @Nullable
     public static String readClasspathResource(String resourcePath) throws IOException {
         String normalized = resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
-        ClassLoader cl = HeroPackLoader.class.getClassLoader();
-        try (InputStream is = cl.getResourceAsStream(normalized)) {
+        try (InputStream is = ExternalPacks.open(normalized)) {
             if (is == null) return null;
             try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
                 StringBuilder sb = new StringBuilder();

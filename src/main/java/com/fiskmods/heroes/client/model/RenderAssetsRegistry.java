@@ -48,7 +48,8 @@ public final class RenderAssetsRegistry {
             errors.add("Missing classpath resource: " + INDEX_PATH);
             return errors;
         }
-        JsonObject index = JsonParser.parseString(indexText).getAsJsonObject();
+        JsonObject index = com.fiskmods.heroes.pack.ExternalPacks.extendIndex(
+                JsonParser.parseString(indexText).getAsJsonObject());
 
         // Tabula .tbl
         loadArray(index.getAsJsonArray("tabula"), path -> {
@@ -206,7 +207,7 @@ public final class RenderAssetsRegistry {
     @Nullable
     private static InputStream openClasspath(String path) {
         String normalized = path.startsWith("/") ? path.substring(1) : path;
-        return RenderAssetsRegistry.class.getClassLoader().getResourceAsStream(normalized);
+        return com.fiskmods.heroes.pack.ExternalPacks.open(normalized);
     }
 
     @Nullable

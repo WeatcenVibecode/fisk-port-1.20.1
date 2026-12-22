@@ -3,12 +3,8 @@ package com.fiskmods.heroes.common.sound;
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -27,20 +23,18 @@ public record SoundRange(float distance, boolean self, boolean others, boolean i
 
     private static Map<String, SoundRange> load() {
         Map<String, SoundRange> out = new HashMap<>();
-        try (InputStream in = SoundRange.class.getResourceAsStream("/heropack.json")) {
-            if (in == null) {
-                return out;
-            }
-            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            String domain = root.has("domain") ? root.get("domain").getAsString() : FiskHeroesMod.MOD_ID;
-            JsonObject sounds = root.has("sounds") ? root.getAsJsonObject("sounds") : new JsonObject();
-            if (sounds.has("range")) {
-                for (var entry : sounds.getAsJsonObject("range").entrySet()) {
-                    out.put(domain + ":" + entry.getKey(), read(entry.getValue()));
+        for (JsonObject root : com.fiskmods.heroes.pack.ExternalPacks.heropacks()) {
+            try {
+                String domain = root.has("domain") ? root.get("domain").getAsString() : FiskHeroesMod.MOD_ID;
+                JsonObject sounds = root.has("sounds") ? root.getAsJsonObject("sounds") : new JsonObject();
+                if (sounds.has("range")) {
+                    for (var entry : sounds.getAsJsonObject("range").entrySet()) {
+                        out.put(domain + ":" + entry.getKey(), read(entry.getValue()));
+                    }
                 }
+            } catch (Exception e) {
+                FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read sound ranges: {}", e.toString());
             }
-        } catch (Exception e) {
-            FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read sound ranges: {}", e.toString());
         }
         return out;
     }

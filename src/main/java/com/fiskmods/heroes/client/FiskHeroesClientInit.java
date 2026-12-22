@@ -30,6 +30,7 @@ public final class FiskHeroesClientInit {
     public static void init(IEventBus modBus) {
         ClientRenderModule.register(modBus);
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(BlocksItemsModule::registerClientScreens));
+        modBus.addListener(com.fiskmods.heroes.pack.HeroPackResources::register);
         modBus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) -> event.register(
                 (state, level, pos, tint) -> {
                     int grass = level != null && pos != null

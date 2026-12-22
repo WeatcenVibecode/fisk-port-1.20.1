@@ -11,14 +11,10 @@ import com.fiskmods.heroes.common.hero.PowerRegistry;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -140,9 +136,8 @@ public final class HeroSounds {
 
     private static Map<String, String> loadProfiles() {
         Map<String, String> out = new HashMap<>();
-        try (InputStream in = HeroSounds.class.getResourceAsStream("/heropack.json")) {
-            if (in != null) {
-                JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        for (JsonObject root : com.fiskmods.heroes.pack.ExternalPacks.heropacks()) {
+            try {
                 JsonObject alts = root.has("alts") ? root.getAsJsonObject("alts") : new JsonObject();
                 for (var entry : alts.entrySet()) {
                     JsonObject def = entry.getValue().getAsJsonObject().getAsJsonObject("$DEFAULT");
@@ -150,9 +145,9 @@ public final class HeroSounds {
                         out.put(entry.getKey(), def.get("soundProfile").getAsString());
                     }
                 }
+            } catch (Exception e) {
+                com.fiskmods.heroes.FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read heropack.json: {}", e.toString());
             }
-        } catch (Exception e) {
-            FiskHeroesMod.LOGGER.warn("[FiskHeroes] Could not read sound profiles: {}", e.toString());
         }
         return out;
     }
