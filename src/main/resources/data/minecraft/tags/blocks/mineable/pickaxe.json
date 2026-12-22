@@ -39,6 +39,24 @@
     "fiskheroes:quantum_matter",
     "fiskheroes:unstable_quantum_matter",
     "fiskheroes:alloy_smeltery",
-    "fiskheroes:tutrite_ore"
+    "fiskheroes:tutrite_ore",
+    "fiskheroes:crystalline_tutrite_block",
+    "fiskheroes:packed_olivine",
+    "fiskheroes:eternium_stone",
+    "fiskheroes:tutridium_stone",
+    "fiskheroes:nexus_bricks",
+    "fiskheroes:quantum_matter_bricks",
+    "fiskheroes:unstable_quantum_matter_bricks",
+    "fiskheroes:lunar_rock_bricks",
+    "fiskheroes:polished_lunar_rock",
+    "fiskheroes:chiseled_lunar_rock_bricks",
+    "fiskheroes:nexus_brick_stairs",
+    "fiskheroes:nexus_brick_slab",
+    "fiskheroes:quantum_matter_brick_stairs",
+    "fiskheroes:quantum_matter_brick_slab",
+    "fiskheroes:lunar_rock_brick_stairs",
+    "fiskheroes:lunar_rock_brick_slab",
+    "fiskheroes:cobbled_lunar_rock_stairs",
+    "fiskheroes:cobbled_lunar_rock_slab"
   ]
 }

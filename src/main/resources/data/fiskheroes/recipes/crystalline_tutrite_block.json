@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:crystalline_tutrite"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:crystalline_tutrite_block",
+    "count": 1
+  }
+}

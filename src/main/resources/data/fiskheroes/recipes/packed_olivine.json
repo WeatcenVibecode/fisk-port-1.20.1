@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:olivine_dust"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:packed_olivine",
+    "count": 1
+  }
+}

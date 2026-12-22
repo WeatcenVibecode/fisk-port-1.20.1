@@ -131,6 +131,43 @@ public final class BlocksItemsModule {
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(3.0f, 5.0f)
                     .requiresCorrectToolForDrops()));
 
+    private static BlockBehaviour.Properties stoneLike(float hardness, float resistance) {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE)
+                .strength(hardness, resistance).requiresCorrectToolForDrops();
+    }
+
+    private static RegistryObject<Block> decorBlock(String name, float hardness, float resistance) {
+        return registerBlock(name, () -> new Block(stoneLike(hardness, resistance)));
+    }
+
+    private static RegistryObject<Block> stairBlock(String name, RegistryObject<Block> base, float hardness, float resistance) {
+        return registerBlock(name, () -> new net.minecraft.world.level.block.StairBlock(
+                () -> base.get().defaultBlockState(), stoneLike(hardness, resistance)));
+    }
+
+    private static RegistryObject<Block> slabBlock(String name, float hardness, float resistance) {
+        return registerBlock(name, () -> new net.minecraft.world.level.block.SlabBlock(stoneLike(hardness, resistance)));
+    }
+
+    public static final RegistryObject<Block> CRYSTALLINE_TUTRITE_BLOCK = decorBlock("crystalline_tutrite_block", 5.0f, 10.0f);
+    public static final RegistryObject<Block> PACKED_OLIVINE = decorBlock("packed_olivine", 2.0f, 5.0f);
+    public static final RegistryObject<Block> ETERNIUM_STONE = decorBlock("eternium_stone", 5.0f, 3000.0f);
+    public static final RegistryObject<Block> TUTRIDIUM_STONE = decorBlock("tutridium_stone", 3.0f, 5.0f);
+    public static final RegistryObject<Block> NEXUS_BRICKS = decorBlock("nexus_bricks", 3.0f, 100.0f);
+    public static final RegistryObject<Block> QUANTUM_MATTER_BRICKS = decorBlock("quantum_matter_bricks", 3.0f, 10.0f);
+    public static final RegistryObject<Block> UNSTABLE_QUANTUM_MATTER_BRICKS = decorBlock("unstable_quantum_matter_bricks", 3.0f, 10.0f);
+    public static final RegistryObject<Block> LUNAR_ROCK_BRICKS = decorBlock("lunar_rock_bricks", 1.5f, 10.0f);
+    public static final RegistryObject<Block> POLISHED_LUNAR_ROCK = decorBlock("polished_lunar_rock", 1.5f, 10.0f);
+    public static final RegistryObject<Block> CHISELED_LUNAR_ROCK_BRICKS = decorBlock("chiseled_lunar_rock_bricks", 1.5f, 10.0f);
+    public static final RegistryObject<Block> NEXUS_BRICK_STAIRS = stairBlock("nexus_brick_stairs", NEXUS_BRICKS, 3.0f, 100.0f);
+    public static final RegistryObject<Block> NEXUS_BRICK_SLAB = slabBlock("nexus_brick_slab", 3.0f, 100.0f);
+    public static final RegistryObject<Block> QUANTUM_MATTER_BRICK_STAIRS = stairBlock("quantum_matter_brick_stairs", QUANTUM_MATTER_BRICKS, 3.0f, 10.0f);
+    public static final RegistryObject<Block> QUANTUM_MATTER_BRICK_SLAB = slabBlock("quantum_matter_brick_slab", 3.0f, 10.0f);
+    public static final RegistryObject<Block> LUNAR_ROCK_BRICK_STAIRS = stairBlock("lunar_rock_brick_stairs", LUNAR_ROCK_BRICKS, 1.5f, 10.0f);
+    public static final RegistryObject<Block> LUNAR_ROCK_BRICK_SLAB = slabBlock("lunar_rock_brick_slab", 1.5f, 10.0f);
+    public static final RegistryObject<Block> COBBLED_LUNAR_ROCK_STAIRS = stairBlock("cobbled_lunar_rock_stairs", COBBLED_LUNAR_ROCK, 2.0f, 10.0f);
+    public static final RegistryObject<Block> COBBLED_LUNAR_ROCK_SLAB = slabBlock("cobbled_lunar_rock_slab", 2.0f, 10.0f);
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 

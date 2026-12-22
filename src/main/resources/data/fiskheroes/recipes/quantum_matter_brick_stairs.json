@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:quantum_matter_bricks"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:quantum_matter_brick_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "fiskheroes:block/cobbled_lunar_rock_slab"
+    },
+    "type=top": {
+      "model": "fiskheroes:block/cobbled_lunar_rock_slab_top"
+    },
+    "type=double": {
+      "model": "fiskheroes:block/cobbled_lunar_rock"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:cobbled_lunar_rock"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:cobbled_lunar_rock_slab",
+    "count": 6
+  }
+}

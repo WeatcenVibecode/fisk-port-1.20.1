@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#U",
+    "U#"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:quantum_matter"
+    },
+    "U": {
+      "item": "fiskheroes:unstable_quantum_matter"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:unstable_quantum_matter_bricks",
+    "count": 4
+  }
+}
