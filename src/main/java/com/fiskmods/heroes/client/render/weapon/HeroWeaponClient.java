@@ -103,6 +103,8 @@ public enum HeroWeaponClient implements IClientItemExtensions {
         State state = state(player);
         int side = dual && (shots++ & 1) != 0 ? LEFT : RIGHT;
         state.recoil[side] += 1;
+        // Propellant recoil (1 for gunpowder) times the gun's: 0.4 for the Beretta, 0.7 for the Desert Eagle
+        com.fiskmods.heroes.client.HeroCamera.gunShot(player, side == RIGHT ? 1 : -1, dual ? 0.4f : 0.7f);
         state.flash[side] = 3;
         INSTANCE.usedAt = player.tickCount;
     }

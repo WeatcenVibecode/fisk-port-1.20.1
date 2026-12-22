@@ -49,6 +49,10 @@ public final class HeroCamera {
             prevMotion = Vec3.ZERO;
         } else if (!mc.isPaused()) {
             prevRoll = roll;
+            prevGunRecoil = gunRecoil;
+            prevGunShake = gunShake;
+            gunRecoil *= 0.5f;
+            gunShake *= 0.5f;
             rollTarget *= 0.4f;
             prevBoost = boost(mc.player);
             prevMotion = motion(mc.player);
@@ -68,6 +72,17 @@ public final class HeroCamera {
         return isBoosting() ? pitch * Math.cos(Math.toRadians(roll)) : pitch;
     }
 
+    private static float gunRecoil, prevGunRecoil, gunShake, prevGunShake;
+
+    /** A shot of the client's own gun: the view jolts, and the aim climbs by {@code climb} degrees. */
+    public static void gunShot(net.minecraft.world.entity.player.Player player, int side, float climb) {
+        if (player == Minecraft.getInstance().player) {
+            gunRecoil += 1.0f;
+            gunShake += side;
+            player.setXRot(player.getXRot() - climb);
+        }
+    }
+
     public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -80,6 +95,14 @@ public final class HeroCamera {
             event.setRoll(event.getRoll() + Mth.lerp(partial, prevRoll, roll));
         }
         shake(event, player, partial);
+        if (mc.options.getCameraType().isFirstPerson()) {
+            // Original GunEffectManager.rotateCamera
+            float s = Mth.lerp(partial, prevGunShake, gunShake);
+            float r = Mth.lerp(partial, prevGunRecoil, gunRecoil);
+            event.setRoll(event.getRoll() - s * 0.25f);
+            event.setYaw(event.getYaw() + s * 0.25f);
+            event.setPitch(event.getPitch() - r * 1.5f);
+        }
     }
 
     private static void bank(LocalPlayer player, float partial) {
