@@ -42,6 +42,10 @@ public class FiskTagShieldEntity extends Entity {
     private static final EntityDataAccessor<String> TEAM =
             SynchedEntityData.defineId(FiskTagShieldEntity.class, EntityDataSerializers.STRING);
 
+    /** Where the placer looked: the wall's sides bend back the other way. */
+    private static final EntityDataAccessor<Float> BEND_YAW =
+            SynchedEntityData.defineId(FiskTagShieldEntity.class, EntityDataSerializers.FLOAT);
+
     public float timer;
     public float prevTimer;
     public int flash;
@@ -54,6 +58,7 @@ public class FiskTagShieldEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(ALONG_X, true);
+        entityData.define(BEND_YAW, 0.0f);
         entityData.define(HEALTH, MAX_HEALTH);
         entityData.define(TEAM, FiskTagTeam.NONE.name());
     }
@@ -81,6 +86,15 @@ public class FiskTagShieldEntity extends Entity {
     /** Takes a hit of the other team; destroyed once nothing is left. */
     public void damage(float amount) {
         entityData.set(HEALTH, Math.max(0, entityData.get(HEALTH) - (int) Math.ceil(amount)));
+    }
+
+    public float bendYaw() {
+        return entityData.get(BEND_YAW);
+    }
+
+    /** 0 to 1 of the wall's strength left. */
+    public float healthFraction() {
+        return entityData.get(HEALTH) / (float) MAX_HEALTH;
     }
 
     public boolean isStanding() {
@@ -138,6 +152,8 @@ public class FiskTagShieldEntity extends Entity {
             return false;
         }
         shield.entityData.set(ALONG_X, player.getDirection().getStepZ() != 0);
+        shield.entityData.set(BEND_YAW, (float) Math.toDegrees(Math.atan2(
+                -player.getDirection().getStepX(), -player.getDirection().getStepZ())));
         shield.entityData.set(TEAM, stats.getTeam().name());
         Vec3 pos = hit.getLocation();
         shield.setPos(pos.x, pos.y, pos.z);

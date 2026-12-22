@@ -28,7 +28,15 @@ public final class FiskShaders {
     @Nullable
     private static ShaderInstance vibrationShader;
 
+    @Nullable
+    private static ShaderInstance shieldShader;
+
     private FiskShaders() {}
+
+    @Nullable
+    public static ShaderInstance getShieldShader() {
+        return shieldShader;
+    }
 
     public static void onRegisterShaders(RegisterShadersEvent event) {
         try {
@@ -39,6 +47,11 @@ public final class FiskShaders {
             event.registerShader(
                     new ShaderInstance(event.getResourceProvider(), VIBRATION_ID, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL),
                     shader -> vibrationShader = shader
+            );
+            event.registerShader(
+                    new ShaderInstance(event.getResourceProvider(), new ResourceLocation(FiskHeroesMod.MOD_ID, "shield"),
+                            DefaultVertexFormat.POSITION_COLOR_TEX),
+                    shader -> shieldShader = shader
             );
             FiskHeroesMod.LOGGER.info("[FiskHeroes] Registered core shaders: force_field, vibration");
         } catch (Exception e) {
@@ -62,7 +75,7 @@ public final class FiskShaders {
      */
     public static List<String> validateCoreShaderAssets() {
         List<String> errors = new ArrayList<>();
-        for (String name : new String[]{"force_field", "vibration"}) {
+        for (String name : new String[]{"force_field", "vibration", "shield"}) {
             String base = "assets/fiskheroes/shaders/core/" + name;
             String json = readResource(base + ".json");
             String vsh = readResource(base + ".vsh");
