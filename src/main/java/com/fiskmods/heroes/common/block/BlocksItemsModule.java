@@ -249,6 +249,9 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> HOLOGRAPHIC_DISPLAY_STAND = registerBlock("holographic_display_stand",
             () -> new DisplayStandBlock(metalBlockProps(MapColor.COLOR_CYAN, 2.5f, 5.0f, 6).noOcclusion(), true));
 
+    public static final RegistryObject<Item> MINI_SUIT = registerItem("mini_suit",
+            () -> new com.fiskmods.heroes.common.item.MiniSuitItem(new Item.Properties()));
+
     // ===== Pizza =====
     public static final RegistryObject<Block> TOMATO_PLANT = BLOCKS.register("tomato_plant",
             () -> new com.fiskmods.heroes.common.pizza.TomatoPlantBlock(net.minecraft.world.level.block.state.BlockBehaviour

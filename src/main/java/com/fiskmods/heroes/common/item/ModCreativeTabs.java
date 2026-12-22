@@ -47,23 +47,7 @@ public final class ModCreativeTabs {
                                 }
                             }
                         }
-                        for (Item item : BlocksItemsModule.getAllItems()) {
-                            if (item instanceof com.fiskmods.heroes.common.bullet.BulletItem bullet) {
-                                bullet.variants().forEach(output::accept);
-                                continue;
-                            }
-                            if (item instanceof com.fiskmods.heroes.common.block.DisplayStandItem standItem
-                                    && standItem.getBlock() instanceof com.fiskmods.heroes.common.block.DisplayStandBlock stand) {
-                                for (int i = 0; i < stand.variants(); i++) {
-                                    output.accept(stand.stack(i));
-                                }
-                                continue;
-                            }
-                            output.accept(item);
-                        }
-                        for (Item item : SideModulesBootstrap.getAllItems()) {
-                            output.accept(item);
-                        }
+                        addMiscItems(output::accept);
                     })
                     .build()
     );
@@ -96,13 +80,35 @@ public final class ModCreativeTabs {
                 items.add(ItemStack.EMPTY);
             }
         }
+        addMiscItems(items::add);
+        return items;
+    }
+
+    /** Everything after the suits, with each variant of the items that have them. */
+    private static void addMiscItems(java.util.function.Consumer<ItemStack> output) {
         for (Item item : BlocksItemsModule.getAllItems()) {
-            items.add(new ItemStack(item));
+            if (item instanceof com.fiskmods.heroes.common.bullet.BulletItem bullet) {
+                bullet.variants().forEach(output);
+                continue;
+            }
+            if (item instanceof com.fiskmods.heroes.common.block.DisplayStandItem standItem
+                    && standItem.getBlock() instanceof com.fiskmods.heroes.common.block.DisplayStandBlock stand) {
+                for (int i = 0; i < stand.variants(); i++) {
+                    output.accept(stand.stack(i));
+                }
+                continue;
+            }
+            if (item instanceof MiniSuitItem) {
+                sortedVisibleHeroes().stream().filter(hero -> hero.getKeyBinds().stream()
+                                .anyMatch(def -> "MINIATURIZE_SUIT".equals(def.id())))
+                        .forEach(hero -> output.accept(MiniSuitItem.of(hero)));
+                continue;
+            }
+            output.accept(new ItemStack(item));
         }
         for (Item item : SideModulesBootstrap.getAllItems()) {
-            items.add(new ItemStack(item));
+            output.accept(new ItemStack(item));
         }
-        return items;
     }
 
     private static List<Hero> sortedVisibleHeroes() {

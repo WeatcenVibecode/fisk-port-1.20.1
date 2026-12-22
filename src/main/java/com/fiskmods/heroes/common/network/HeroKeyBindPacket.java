@@ -228,6 +228,10 @@ public class HeroKeyBindPacket {
                                 }
                             }
 
+                            if ("MINIATURIZE_SUIT".equals(def.id()) && pkt.pressed) {
+                                com.fiskmods.heroes.common.item.MiniSuitItem.shrink(player);
+                            }
+
                             Hero.KeyBindAction jsAction = hero.getKeyBindActions().get(def.id());
                             if (jsAction != null && pkt.pressed) {
                                 jsAction.onPress(proxy, new HeroDataManagerProxy());
