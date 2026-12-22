@@ -28,7 +28,7 @@ public class SlowMotionModifier implements IHeroModifier {
     public static final String DATA_SLOW_MOTION_TIMER = "fiskheroes:slow_motion_timer";
 
     private static final int TIMER_TICKS = 4;
-    private static final double DILATION_RADIUS = 12.0;
+    private static final double DILATION_RADIUS = TimeField.RADIUS;
 
     @Override
     public ResourceLocation getId() {

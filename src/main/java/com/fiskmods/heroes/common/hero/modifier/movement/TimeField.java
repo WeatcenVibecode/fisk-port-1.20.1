@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 public final class TimeField {
     /** Set on a player slowed by someone else's field; their client runs as slow as the user's own. */
     public static final String KEY_SLOWED = "fiskheroes:time_slowed";
-    public static final double RADIUS = 12.0;
+    public static final double RADIUS = 64.0;
 
     private TimeField() {
     }
