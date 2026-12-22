@@ -41,7 +41,7 @@ public class ChargedBeamModifier extends AbstractBeamModifier {
             if (progress < 1.0f) {
                 data.set(KEY_SHOOT_PROGRESS, Math.min(progress + 1.0f / duration, 1.0f), false);
                 if (entity != null) {
-                    fireBeamTick(entity, entry, data, ParticleTypes.FALLING_LAVA, true);
+                    fireBeamTick(entity, entry, data, null, true);
                 }
             } else {
                 charging = false;

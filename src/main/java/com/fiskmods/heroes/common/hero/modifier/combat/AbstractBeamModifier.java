@@ -7,6 +7,10 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -53,20 +57,38 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
         if (hit.entity() != null) {
             CombatHelper.applyDamageProfile(entity, hit.entity(), profile, defaultDamage(), 1.0f, look, defaultKnockback(cfg));
         } else if (hit.blockPos() != null && canGrief && canHeatBlocks && CombatHelper.canGrief(entity)) {
-            applyThermalBlockEffect(entity.level(), hit.blockPos());
+            // Original Griefing.melt flags: the charged beam and heat vision also smelt, energy projection only
+            // melts ice
+            applyThermalBlockEffect(entity.level(), hit.blockPos(),
+                    "charged_beam".equals(id.getPath()) || "heat_vision".equals(id.getPath()));
         }
 
         return hit;
     }
 
-    protected void applyThermalBlockEffect(Level level, BlockPos pos) {
+    /** Original {@code Griefing.melt}: ice turns to water, and a block that smelts into a block becomes it. */
+    protected void applyThermalBlockEffect(Level level, BlockPos pos, boolean smelt) {
         if (level.isClientSide()) return;
         BlockState state = level.getBlockState(pos);
         if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)) {
-            level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
-        } else if (state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW)) {
-            level.removeBlock(pos, false);
+            if (level.dimensionType().ultraWarm()) {
+                level.removeBlock(pos, false);
+            } else {
+                level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+            }
+            return;
         }
+        if (!smelt || state.isAir() || level.getBlockEntity(pos) != null) {
+            return;
+        }
+        level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, new SimpleContainer(new ItemStack(state.getBlock())), level)
+                .map(recipe -> recipe.getResultItem(level.registryAccess()).getItem())
+                .ifPresent(result -> {
+                    if (result instanceof BlockItem block) {
+                        level.setBlockAndUpdate(pos, block.getBlock().defaultBlockState());
+                    }
+                });
     }
 
     protected double defaultRange() {

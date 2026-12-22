@@ -12,6 +12,8 @@ import com.fiskmods.heroes.client.render.ClientRenderEntityBridge;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroHelper;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import com.fiskmods.heroes.common.hook.MixinHooks;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
@@ -56,6 +58,9 @@ public final class ParticleEmitterEngine {
                 if (!proxy.isWearingFullSuit()) return;
                 boolean firstPerson = player == mc.player && mc.options.getCameraType().isFirstPerson();
                 for (RenderScriptObjects.RenderProperty prop : renderer.getBoundProperties()) {
+                    if (prop.particles != null && prop.particles.definition != null) {
+                        beamImpact(level, player, hero, data, proxy, prop);
+                    }
                     if (!"fiskheroes:particles".equals(prop.type) || prop.particles == null
                             || prop.particles.definition == null || !prop.isConditionMet(proxy)) {
                         continue;
@@ -65,6 +70,80 @@ public final class ParticleEmitterEngine {
                     }
                 }
             });
+        }
+    }
+
+    /**
+     * Original {@code IBeamModifier.doParticles}: where a beam ends on a block or a body, the renderer's emitter for
+     * that beam goes off, turned to face back along the look.
+     */
+    private static void beamImpact(ClientLevel level, AbstractClientPlayer player, Hero hero,
+                                   com.fiskmods.heroes.common.data.IHeroData data, RenderEntityProxy proxy,
+                                   RenderScriptObjects.RenderProperty prop) {
+        String active = switch (prop.type) {
+            case "fiskheroes:charged_beam" -> "fiskheroes:beam_shooting";
+            case "fiskheroes:energy_projection" -> "fiskheroes:energy_projection";
+            case "fiskheroes:heat_vision" -> "fiskheroes:heat_vision";
+            default -> null;
+        };
+        if (active == null || !data.getBoolean(active)) {
+            return;
+        }
+        double range = 32.0;
+        double radius = 0.1;
+        for (var entry : HeroHelper.getActiveModifiers(hero, HeroHelper.createProxy(player, data))) {
+            if (prop.type.equals("fiskheroes:" + entry.getBaseId().getPath())) {
+                range = CombatHelper.getDouble(entry.getConfig(), "range", range);
+                radius = CombatHelper.getDouble(entry.getConfig(), "radius", radius);
+            }
+        }
+        float scale = MixinHooks.getScale(player);
+        CombatHelper.RaycastTarget hit = CombatHelper.raycast(player, range * scale, radius * scale);
+        if (hit.entity() == null && hit.blockPos() == null) {
+            return;
+        }
+        float pitch = (float) Math.toRadians(player.getXRot());
+        float yaw = (float) Math.toRadians(player.getYRot());
+        RandomSource rng = level.random;
+        for (JsonObject def : prop.particles.definition.particles()) {
+            String type = def.has("type") ? def.get("type").getAsString() : "SMOKE";
+            ParticleOptions options = resolveType(type);
+            if (options == null || def.has("condition") && def.get("condition").isJsonPrimitive()
+                    && !ParticleExpressions.evaluate(def.get("condition").getAsString(), proxy, false, true)) {
+                continue;
+            }
+            JsonElement amount = def.get("amount");
+            int count = amount != null && amount.isJsonPrimitive() ? amount.getAsInt() : 1;
+            double[] offset = ParticleEmitterMath.triple(def.get("offset"), 0.0);
+            double[] motion = ParticleEmitterMath.triple(def.get("motion"), 0.0);
+            double[] randOffset = ParticleEmitterMath.triple(def.get("randOffset"), 0.0);
+            double[] randMotion = ParticleEmitterMath.triple(def.get("randMotion"), 0.0);
+            for (int i = 0; i < count; i++) {
+                Vec3 at = new Vec3(offset[0] + (rng.nextDouble() * 2 - 1) * randOffset[0],
+                        offset[1] + (rng.nextDouble() * 2 - 1) * randOffset[1],
+                        offset[2] + (rng.nextDouble() * 2 - 1) * randOffset[2])
+                        .xRot(pitch).yRot(-yaw).scale(scale).add(hit.hitPos());
+                Vec3 speed = new Vec3(motion[0] + (rng.nextDouble() * 2 - 1) * randMotion[0],
+                        motion[1] + (rng.nextDouble() * 2 - 1) * randMotion[1],
+                        motion[2] + (rng.nextDouble() * 2 - 1) * randMotion[2])
+                        .xRot(pitch).yRot(-yaw).scale(scale);
+                spawn(level, type, options, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+            }
+        }
+    }
+
+    /** The original SPARK is a small orange ember that falls; vanilla's crit particle recoloured behaves so. */
+    private static void spawn(ClientLevel level, String type, ParticleOptions options, double x, double y, double z,
+                              double mx, double my, double mz) {
+        if (!"SPARK".equals(type)) {
+            level.addParticle(options, x, y, z, mx, my, mz);
+            return;
+        }
+        var spark = Minecraft.getInstance().particleEngine.createParticle(ParticleTypes.CRIT, x, y, z, 0.0, 0.0, 0.0);
+        if (spark != null) {
+            spark.setColor(1.0f, 0.1f + level.random.nextFloat() * 0.5f, 0.0f);
+            spark.setParticleSpeed(mx, my, mz);
+            spark.scale(0.6f);
         }
     }
 
@@ -124,7 +203,7 @@ public final class ParticleEmitterEngine {
                     body.last().pose().transform(point);
                     pos = player.position().add(point.x(), point.y(), point.z());
                 }
-                level.addParticle(options,
+                spawn(level, def.has("type") ? def.get("type").getAsString() : "SMOKE", options,
                         pos.x + (rng.nextDouble() * 2 - 1) * randOffset[0],
                         pos.y + (rng.nextDouble() * 2 - 1) * randOffset[1],
                         pos.z + (rng.nextDouble() * 2 - 1) * randOffset[2],
