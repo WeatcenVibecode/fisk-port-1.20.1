@@ -274,6 +274,14 @@ public final class ClientAutotestHarness {
                     reapplyScenarioData(mc, scenario);
                 } else if (phaseTicks >= scenario.settleTicks()) {
                     logClientState(mc, scenario);
+                    // A dead player ruins this shot and every one after it: fail the run instead of passing it
+                    if (mc.player != null && mc.player.isDeadOrDying()) {
+                        LOGGER.error("[FiskHeroes-Autotest] Player died in {}", scenario.fileName());
+                        writeSummary(mc, "PLAYER_DIED " + scenario.fileName());
+                        phase = Phase.DONE;
+                        mc.stop();
+                        break;
+                    }
                     pendingCaptureFileName = scenario.fileName();
                     phase = Phase.WAIT_CAPTURE;
                     phaseTicks = 0;
@@ -369,6 +377,10 @@ public final class ClientAutotestHarness {
 
     private static void armScenario(Minecraft mc, Scenario scenario) {
         cameraMarkerId = -1;
+        // A menu a scenario left open would swallow the next one's input
+        if (mc.player != null && mc.screen != null) {
+            mc.player.closeContainer();
+        }
         FlightAutotestScript.releaseKeys(mc);
         // Long-lived particles of the previous scenario (Geomancer's earthquake smoke) must not leak into this frame.
         if (mc.level != null) {
