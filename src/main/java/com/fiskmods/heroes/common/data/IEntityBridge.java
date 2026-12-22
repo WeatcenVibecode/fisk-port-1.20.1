@@ -3,6 +3,12 @@ package com.fiskmods.heroes.common.data;
 public interface IEntityBridge {
     IHeroData getHeroData();
 
+    /** The wearer, if there is one behind the proxy. */
+    @javax.annotation.Nullable
+    default net.minecraft.world.entity.LivingEntity entity() {
+        return null;
+    }
+
     boolean isSprinting();
 
     boolean isSneaking();

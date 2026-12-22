@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.common.item;
 
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraft.client.gui.screens.Screen;
+import com.fiskmods.heroes.common.augment.Augments;
 import com.fiskmods.heroes.common.hero.SuitWeapons;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.HeroRegistry;
@@ -87,6 +90,18 @@ public class SuperheroArmorItem extends ArmorItem {
                 Power p = PowerRegistry.get(powerId);
                 Component pName = p != null ? Component.translatable(p.getName()) : Component.literal(powerId.toString());
                 tooltip.add(Component.literal(" - ").append(pName).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        // Original: an upgraded core piece says so while Ctrl is held
+        int upgrades = Augments.upgrades(stack);
+        if (upgrades != 0 && Augments.isCore(stack)) {
+            if (FMLEnvironment.dist.isClient() && Screen.hasControlDown()) {
+                tooltip.add(Component.translatable(Augments.isMaxed(Augments.of(hero), upgrades)
+                        ? "tooltip.suit.augmented.max" : "tooltip.suit.augmented")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC));
+            } else {
+                tooltip.add(Component.translatable("tooltip.suit.augmentInfo")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
             }
         }
         // The weapons stored in this piece (the chestplate carries them)

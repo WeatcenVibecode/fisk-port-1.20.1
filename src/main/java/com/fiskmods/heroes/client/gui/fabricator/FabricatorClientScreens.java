@@ -12,5 +12,7 @@ public final class FabricatorClientScreens {
     public static void register() {
         MenuScreens.register(BlocksItemsModule.SUIT_FABRICATOR_MENU.get(), SuitFabricatorScreen::new);
         MenuScreens.register(BlocksItemsModule.DISPLAY_STAND_MENU.get(), DisplayStandScreen::new);
+        MenuScreens.register(BlocksItemsModule.SUIT_AUGMENTOR_MENU.get(),
+                com.fiskmods.heroes.client.gui.augmentor.SuitAugmentorScreen::new);
     }
 }

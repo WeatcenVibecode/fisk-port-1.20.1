@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DTD",
+    "gAg",
+    "SGS"
+  ],
+  "key": {
+    "D": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    },
+    "T": {
+      "item": "fiskheroes:tutridium_gem"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "g": {
+      "item": "fiskheroes:gold_titanium_ingot"
+    },
+    "G": {
+      "item": "fiskheroes:gold_titanium_block"
+    },
+    "S": {
+      "item": "minecraft:stone"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_augmentor",
+    "count": 1
+  }
+}

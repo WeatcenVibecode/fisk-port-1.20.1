@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:tutridium_ore",
+    "fiskheroes:deepslate_tutridium_ore",
+    "fiskheroes:vibranium_ore",
+    "fiskheroes:deepslate_vibranium_ore",
+    "fiskheroes:titanium_ore",
+    "fiskheroes:deepslate_titanium_ore",
+    "fiskheroes:tutridium_block",
+    "fiskheroes:vibranium_block",
+    "fiskheroes:titanium_block",
+    "fiskheroes:gold_titanium_block",
+    "fiskheroes:iridescent_gold_block",
+    "fiskheroes:holographic_display_stand"
+  ]
+}

@@ -105,6 +105,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
     }
 
     @Override public IHeroData getHeroData() { return data; }
+    @Override public LivingEntity entity() { return entity; }
     @Override public boolean isSprinting() { return entity.isSprinting(); }
     @Override public boolean isSneaking() { return entity.isCrouching(); }
     @Override public boolean isOnGround() { return entity.onGround(); }

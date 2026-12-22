@@ -9,5 +9,15 @@
   "key.suitAbility4": "Способность костюма 4",
   "key.suitAbility5": "Способность костюма 5",
   "key.fiskheroes.speed_up": "Увеличить уровень скорости",
-  "key.fiskheroes.speed_down": "Уменьшить уровень скорости"
+  "key.fiskheroes.speed_down": "Уменьшить уровень скорости",
+    "item.fiskheroes.suit_upgrade_0": "Железное улучшение костюма (I)",
+    "item.fiskheroes.suit_upgrade_1": "Золотое улучшение костюма (II)",
+    "item.fiskheroes.suit_upgrade_2": "Золото-титановое улучшение костюма (III)",
+    "item.fiskheroes.suit_upgrade_3": "Вибраниумовое улучшение костюма (IV)",
+    "item.fiskheroes.suit_upgrade_4": "Улучшение костюма из звёздного сплава (V)",
+    "block.fiskheroes.suit_augmentor": "Улучшитель костюмов",
+    "gui.suit_augmentor": "Улучшитель костюмов",
+    "gui.suit_augmentor.max": "МАКС",
+    "tooltip.suit.augmented": "(Улучшен)",
+    "tooltip.suit.augmented.max": "(МАКСИМАЛЬНО УЛУЧШЕН)"
 }

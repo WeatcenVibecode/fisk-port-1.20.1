@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:dwarf_star_ore",
+    "fiskheroes:deepslate_dwarf_star_ore",
+    "fiskheroes:eternium_ore",
+    "fiskheroes:deepslate_eternium_ore",
+    "fiskheroes:dwarf_star_block",
+    "fiskheroes:eternium_block",
+    "fiskheroes:supercharged_eternium"
+  ]
+}

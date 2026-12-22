@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "UTU",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    },
+    "U": {
+      "item": "fiskheroes:suit_upgrade_3"
+    },
+    "T": {
+      "item": "fiskheroes:tutridium_gem"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_upgrade_4",
+    "count": 1
+  }
+}

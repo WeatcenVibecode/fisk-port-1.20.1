@@ -418,7 +418,9 @@ public final class HeroEventHandler {
                 }
                 // Tier protection (original CommonSuitHandler.onLivingHurt): amount *= 1 - damageReduction(1 - mult).
                 float reduction = TierProtection.reductionFor(
-                        TierProtection.protection(hero.resolveTier(proxy)), event.getSource());
+                        com.fiskmods.heroes.common.augment.Augments.protection(hero,
+                                TierProtection.protection(hero.resolveTier(proxy)), hero.augmentCore(proxy)),
+                        event.getSource());
                 if (reduction > 0.0f) {
                     for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
                         reduction = ModifierRegistry.get(entry.getBaseId())

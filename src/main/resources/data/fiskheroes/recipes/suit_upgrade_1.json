@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "III",
+    "UTU",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:gold_ingot"
+    },
+    "U": {
+      "item": "fiskheroes:suit_upgrade_0"
+    },
+    "T": {
+      "item": "fiskheroes:tutridium_gem"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_upgrade_1",
+    "count": 1
+  }
+}

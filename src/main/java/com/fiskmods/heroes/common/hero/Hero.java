@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.common.hero;
 
+import net.minecraft.world.item.ItemStack;
+import com.fiskmods.heroes.common.augment.Augments;
 import com.fiskmods.heroes.common.data.HeroDataManagerProxy;
 import com.fiskmods.heroes.common.data.HeroEntityProxy;
 import net.minecraft.resources.ResourceLocation;
@@ -238,15 +240,29 @@ public class Hero {
         return keyBindEnabled.isEnabled(entity, keyBindId);
     }
 
+    /** The attributes in force for a wearer, the Suit Augmentor's upgrades included. */
     public List<AttributeEntry> resolveAttributes(@Nullable HeroEntityProxy entity) {
+        List<AttributeEntry> attributes = profileAttributes(activeProfile(entity));
+        return entity == null ? attributes : Augments.augment(this, attributes, augmentCore(entity));
+    }
+
+    /** The piece whose upgrades count, empty while the active profile revokes augments. */
+    public ItemStack augmentCore(HeroEntityProxy entity) {
+        AttributeProfile profile = activeProfile(entity);
+        return profile != null && profile.isRevokeAugments() ? ItemStack.EMPTY
+                : Augments.core(entity.getBridge().entity(), this);
+    }
+
+    @Nullable
+    private AttributeProfile activeProfile(@Nullable HeroEntityProxy entity) {
         if (attributeProfileSelector == null || entity == null) {
-            return baseAttributes;
+            return null;
         }
         String profileName = attributeProfileSelector.select(entity);
-        if (profileName == null) {
-            return baseAttributes;
-        }
-        AttributeProfile profile = attributeProfiles.get(profileName);
+        return profileName == null ? null : attributeProfiles.get(profileName);
+    }
+
+    private List<AttributeEntry> profileAttributes(@Nullable AttributeProfile profile) {
         if (profile == null) {
             return baseAttributes;
         }

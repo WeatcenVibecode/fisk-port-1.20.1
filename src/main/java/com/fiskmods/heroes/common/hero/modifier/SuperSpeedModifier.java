@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.hero.modifier;
 
+import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.AttributeEntry;
 import com.fiskmods.heroes.common.hero.Hero;
@@ -22,9 +23,9 @@ public class SuperSpeedModifier implements IHeroModifier {
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         boolean speeding = data.getBoolean("fiskheroes:speeding");
         int maxLevels = 5;
-        for (AttributeEntry attr : hero.getBaseAttributes()) {
+        for (AttributeEntry attr : hero.resolveAttributes(HeroHelper.createProxy(entity, data))) {
             if (attr.attribute() == HeroAttribute.BASE_SPEED_LEVELS) {
-                maxLevels = Math.max(1, (int) Math.round(attr.amount()));
+                maxLevels = Math.max(1, (int) Math.floor(attr.amount() + 1.0e-6));
             }
         }
         int speedLevel = data.getInt("fiskheroes:speed");

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "fiskheroes:olivine_ore",
+    "fiskheroes:deepslate_olivine_ore",
+    "fiskheroes:olivine_block"
+  ]
+}

@@ -165,9 +165,9 @@ public class HeroKeyBindPacket {
                     case SPEED_DELTA -> {
                         if (pkt.pressed) {
                             int maxLevels = 5;
-                            for (AttributeEntry attr : hero.getBaseAttributes()) {
+                            for (AttributeEntry attr : hero.resolveAttributes(proxy)) {
                                 if (attr.attribute() == HeroAttribute.BASE_SPEED_LEVELS) {
-                                    maxLevels = Math.max(1, (int) Math.round(attr.amount()));
+                                    maxLevels = Math.max(1, (int) Math.floor(attr.amount() + 1.0e-6));
                                 }
                             }
                             int current = data.getInt("fiskheroes:speed");

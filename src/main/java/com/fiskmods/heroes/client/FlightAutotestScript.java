@@ -31,7 +31,7 @@ final class FlightAutotestScript {
         return fileName.startsWith("flight_") || fileName.startsWith("walk_") || fileName.startsWith("web_")
                 || fileName.startsWith("sentry_") || fileName.startsWith("weapon_")
                 || fileName.startsWith("ock_") || fileName.startsWith("shot_") || fileName.startsWith("armor_")
-                || fileName.startsWith("grav_");
+                || fileName.startsWith("grav_") || fileName.startsWith("aug_");
     }
 
     static void releaseKeys(Minecraft mc) {
@@ -50,6 +50,10 @@ final class FlightAutotestScript {
     static void tick(Minecraft mc, int t, String fileName) {
         if (fileName.startsWith("shot_")) {
             ShotAutotestScript.tick(mc, t, fileName);
+            return;
+        }
+        if (fileName.startsWith("aug_")) {
+            AugmentAutotestScript.tick(mc, t, fileName);
             return;
         }
         if (fileName.startsWith("grav_")) {

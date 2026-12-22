@@ -27,6 +27,11 @@ public class LivingEntityBridge implements IEntityBridge {
     }
 
     @Override
+    public net.minecraft.world.entity.LivingEntity entity() {
+        return entity;
+    }
+
+    @Override
     public IHeroData getHeroData() {
         return heroData;
     }

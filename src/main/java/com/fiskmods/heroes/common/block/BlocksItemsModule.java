@@ -1,5 +1,9 @@
 package com.fiskmods.heroes.common.block;
 
+import java.util.stream.IntStream;
+import net.minecraft.world.flag.FeatureFlags;
+import com.fiskmods.heroes.common.item.SuitUpgradeItem;
+import com.fiskmods.heroes.common.container.SuitAugmentorMenu;
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.client.gui.fabricator.FabricatorClientScreens;
 import com.fiskmods.heroes.common.container.DisplayStandMenu;
@@ -118,6 +122,8 @@ public final class BlocksItemsModule {
             () -> new Block(metalBlockProps(MapColor.GOLD, 6.0f, 10.0f, 6)));
 
     // ===== Workstations & Display Blocks =====
+    public static final RegistryObject<Block> SUIT_AUGMENTOR = registerBlock("suit_augmentor",
+            () -> new SuitAugmentorBlock(metalBlockProps(MapColor.METAL, 3.0f, 5.0f, 0)));
     public static final RegistryObject<Block> SUIT_FABRICATOR = registerBlock("suit_fabricator",
             () -> new SuitFabricatorBlock(metalBlockProps(MapColor.METAL, 4.0f, 8.0f, 3).noOcclusion()));
     public static final RegistryObject<Block> COSMIC_SUIT_FABRICATOR = registerBlock("cosmic_suit_fabricator",
@@ -131,6 +137,10 @@ public final class BlocksItemsModule {
 
     // ===== Materials & Crafting Components =====
     public static final RegistryObject<Item> TUTRIDIUM_GEM = registerItem("tutridium_gem", () -> new Item(new Item.Properties()));
+    public static final List<RegistryObject<Item>> SUIT_UPGRADES = IntStream.range(0, 5)
+            .mapToObj(tier -> BlocksItemsModule.<Item>registerItem("suit_upgrade_" + tier,
+                    () -> new SuitUpgradeItem(tier, new Item.Properties())))
+            .toList();
     public static final RegistryObject<Item> RAW_TUTRIDIUM = registerItem("raw_tutrite", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
@@ -215,6 +225,9 @@ public final class BlocksItemsModule {
 
     public static final RegistryObject<MenuType<DisplayStandMenu>> DISPLAY_STAND_MENU =
             MENUS.register("display_stand", () -> IForgeMenuType.create(DisplayStandMenu::new));
+
+    public static final RegistryObject<MenuType<SuitAugmentorMenu>> SUIT_AUGMENTOR_MENU =
+            MENUS.register("suit_augmentor", () -> new MenuType<>(SuitAugmentorMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     // ===== Custom Recipe Types & Serializers =====
     public static final RegistryObject<RecipeType<SuitFabricatorRecipe>> SUIT_FABRICATOR_RECIPE_TYPE =
