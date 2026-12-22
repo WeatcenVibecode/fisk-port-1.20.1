@@ -14,7 +14,9 @@ public abstract class LivingEntityFlightMixin {
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void fiskheroes$travel(Vec3 input, CallbackInfo ci) {
-        if (ControlledFlight.travel((LivingEntity) (Object) this, input)) {
+        // Original order in ASMHooks.moveEntityWithHeading: gliding first, then controlled flight
+        if (com.fiskmods.heroes.common.flight.Gliding.travel((LivingEntity) (Object) this)
+                || ControlledFlight.travel((LivingEntity) (Object) this, input)) {
             ci.cancel();
         }
     }

@@ -254,12 +254,20 @@ class CombatModifiersTest {
         ModifierEntry equipEntry = findModifier("batsuit", "equipment");
         List<String> keys = CombatModifiers.EQUIPMENT.getEquipmentKeys(equipEntry.getConfig());
         assertEquals(List.of("fiskheroes:batarang", "fiskheroes:freeze_grenade", "fiskheroes:smoke_pellet"), keys);
+        // Original: the belt starts closed (-1), a tap takes a gadget out, scrolling picks another one
+        assertEquals(null, CombatModifiers.EQUIPMENT.getSelectedEquipment(equipEntry, data));
+        CombatModifiers.EQUIPMENT.onKeyBind(null, batman, equipEntry, data, "UTILITY_BELT", true);
+        CombatModifiers.EQUIPMENT.onKeyBind(null, batman, equipEntry, data, "UTILITY_BELT", false);
         assertEquals("fiskheroes:batarang", CombatModifiers.EQUIPMENT.getSelectedEquipment(equipEntry, data));
 
-        CombatModifiers.EQUIPMENT.onKeyBind(null, batman, equipEntry, data, "UTILITY_BELT", true);
-        assertEquals(0, data.getInt(EquipmentModifier.KEY_PREV_TYPE));
+        CombatModifiers.EQUIPMENT.cycleEquipment(null, equipEntry, data, 1);
         assertEquals(1, data.getInt(EquipmentModifier.KEY_TYPE));
         assertEquals("fiskheroes:freeze_grenade", CombatModifiers.EQUIPMENT.getSelectedEquipment(equipEntry, data));
+
+        CombatModifiers.EQUIPMENT.onKeyBind(null, batman, equipEntry, data, "UTILITY_BELT", true);
+        CombatModifiers.EQUIPMENT.onKeyBind(null, batman, equipEntry, data, "UTILITY_BELT", false);
+        assertEquals(-1, data.getInt(EquipmentModifier.KEY_TYPE));
+        assertEquals(1, data.getInt(EquipmentModifier.KEY_PREV_TYPE));
 
         // Initialize uses & test recharge
         CombatModifiers.EQUIPMENT.tick(null, batman, equipEntry, data);

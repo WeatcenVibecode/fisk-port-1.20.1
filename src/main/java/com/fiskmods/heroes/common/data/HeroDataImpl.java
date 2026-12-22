@@ -27,9 +27,14 @@ public class HeroDataImpl implements IHeroData {
         return values.get(key);
     }
 
+    private Object value(String key) {
+        Object v = values.get(key);
+        return v != null ? v : DEFAULTS.get(key);
+    }
+
     @Override
     public boolean getBoolean(String key) {
-        Object v = values.get(key);
+        Object v = value(key);
         if (v instanceof Boolean b) return b;
         if (v instanceof Number n) return n.doubleValue() != 0.0;
         return false;
@@ -37,7 +42,7 @@ public class HeroDataImpl implements IHeroData {
 
     @Override
     public int getInt(String key) {
-        Object v = values.get(key);
+        Object v = value(key);
         if (v instanceof Number n) return n.intValue();
         if (v instanceof Boolean b) return b ? 1 : 0;
         return 0;
@@ -45,7 +50,7 @@ public class HeroDataImpl implements IHeroData {
 
     @Override
     public float getFloat(String key) {
-        Object v = values.get(key);
+        Object v = value(key);
         if (v instanceof Number n) return n.floatValue();
         if (v instanceof Boolean b) return b ? 1.0f : 0.0f;
         return 0.0f;
@@ -53,7 +58,7 @@ public class HeroDataImpl implements IHeroData {
 
     @Override
     public double getDouble(String key) {
-        Object v = values.get(key);
+        Object v = value(key);
         if (v instanceof Number n) return n.doubleValue();
         if (v instanceof Boolean b) return b ? 1.0 : 0.0;
         return 0.0;

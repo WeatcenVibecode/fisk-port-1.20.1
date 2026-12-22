@@ -20,8 +20,9 @@ public abstract class PlayerSizeMixin {
     private void fiskheroes$onPlayerGetDimensions(Pose pose, CallbackInfoReturnable<EntityDimensions> cir) {
         Player self = (Player) (Object) this;
         float scale = MixinHooks.getScale(self);
-        if (Math.abs(scale - 1.0f) > 1.0e-4f) {
-            cir.setReturnValue(cir.getReturnValue().scale(scale));
+        float flat = MixinHooks.getFlatFactor(self);
+        if (Math.abs(scale - 1.0f) > 1.0e-4f || flat < 1.0f) {
+            cir.setReturnValue(cir.getReturnValue().scale(scale, scale * flat));
         }
     }
 
@@ -32,7 +33,7 @@ public abstract class PlayerSizeMixin {
             CallbackInfoReturnable<Float> cir
     ) {
         Player self = (Player) (Object) this;
-        float scale = MixinHooks.getScale(self);
+        float scale = MixinHooks.getScale(self) * MixinHooks.getFlatFactor(self);
         if (Math.abs(scale - 1.0f) > 1.0e-4f) {
             cir.setReturnValue(cir.getReturnValue() * scale);
         }

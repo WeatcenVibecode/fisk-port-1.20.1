@@ -36,6 +36,7 @@ public final class AnimationVars {
         data.incrementData("fiskheroes:intangibility_timer", 10, data.getBoolean("fiskheroes:intangible"));
         data.incrementData("fiskheroes:punchmode_timer", 5, data.getBoolean("fiskheroes:punchmode"));
         // ModifierGliding
+        data.set("fiskheroes:prev_gliding_timer", data.getFloat("fiskheroes:gliding_timer"), false);
         data.incrementData("fiskheroes:wing_animation_timer", 6, gliding);
         data.incrementData("fiskheroes:gliding_timer", 10, 6, gliding);
         // ModifierWebSwinging

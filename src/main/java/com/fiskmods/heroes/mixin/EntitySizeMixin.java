@@ -22,6 +22,9 @@ public abstract class EntitySizeMixin {
     @Unique
     private float fiskheroes$lastScale = 1.0f;
 
+    @Unique
+    private float fiskheroes$lastFlat = 1.0f;
+
     @Inject(method = "tick", at = @At("HEAD"))
     private void fiskheroes$onTickRefreshScale(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
@@ -32,6 +35,20 @@ public abstract class EntitySizeMixin {
         if (Math.abs(currentScale - this.fiskheroes$lastScale) > 1.0e-4f) {
             this.fiskheroes$lastScale = currentScale;
             this.refreshDimensions();
+        }
+        float flat = MixinHooks.getFlatFactor(self);
+        if (Math.abs(flat - this.fiskheroes$lastFlat) > 1.0e-4f) {
+            this.fiskheroes$lastFlat = flat;
+            float height = self.getBbHeight();
+            this.refreshDimensions();
+            // Original PlayerSize.apply: in the air the body keeps its centre while the hitbox changes height.
+            // Only the side that moves the player does this (the client is authoritative for players).
+            if (!self.onGround() && self.level().isClientSide() && self.isControlledByLocalInstance()) {
+                double shift = (height - self.getBbHeight()) / 2.0;
+                if (self.level().noCollision(self, self.getBoundingBox().move(0.0, shift, 0.0))) {
+                    self.setPos(self.getX(), self.getY() + shift, self.getZ());
+                }
+            }
         }
     }
 

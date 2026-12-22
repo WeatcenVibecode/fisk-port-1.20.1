@@ -290,10 +290,6 @@ public final class HeroEventHandler {
         if (hero == null) return;
 
         HeroDataProvider.get(entity).ifPresent(data -> {
-            if (data.getBoolean("fiskheroes:gliding")) {
-                event.setCanceled(true);
-                return;
-            }
             HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
             // Original: the flight modifier (not controlled flight) takes all fall damage away, flying or not
             boolean flight = HeroHelper.getActiveModifiers(hero, proxy).stream()

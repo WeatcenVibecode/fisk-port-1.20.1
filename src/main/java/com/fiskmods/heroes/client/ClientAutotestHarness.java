@@ -240,7 +240,9 @@ public final class ClientAutotestHarness {
                 }
                 // A player only walks while it is the camera, so walking shots move to the side camera at the last moment
                 if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null
-                        && (!scenario.fileName().startsWith("walk_") || phaseTicks >= scenario.settleTicks() - 1)) {
+                        && ((!scenario.fileName().startsWith("walk_") && !scenario.fileName().startsWith("flight_glide"))
+                                || (scenario.fileName().startsWith("flight_glide") && phaseTicks >= 45)
+                                || phaseTicks >= scenario.settleTicks() - 1)) {
                     Entity marker = mc.level.getEntity(cameraMarkerId);
                     if (marker != null && mc.getCameraEntity() != marker) {
                         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -248,6 +250,13 @@ public final class ClientAutotestHarness {
                         mc.gameRenderer.setRenderHand(false);
                     }
                     // Walking scenarios: the side camera keeps pace with the player
+                    // Gliding scenarios: the side camera flies alongside at the height of the lying body
+                    if (marker != null && mc.player != null && scenario.fileName().startsWith("flight_glide")) {
+                        marker.xo = marker.getX();
+                        marker.yo = marker.getY();
+                        marker.zo = marker.getZ();
+                        marker.setPos(mc.player.getX() + 3.5, mc.player.getY() - 1.3, mc.player.getZ() + 0.6);
+                    }
                     if (marker != null && mc.player != null && scenario.fileName().startsWith("walk_")) {
                         marker.xo = marker.getX();
                         marker.zo = marker.getZ();
@@ -698,6 +707,8 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("flight_mysterio_3p.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 150, null, false, false));
         list.add(new Scenario("flight_landing_iron_man.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 120, null, false, false));
         list.add(new Scenario("flight_catch_strange.png", "fiskheroes:doctor_strange", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 60, null, false, false));
+        list.add(new Scenario("flight_glide_batman.png", "fiskheroes:batman_dceu", CameraType.FIRST_PERSON, 0.0f, 10.0f, 90, null, true, false));
+        list.add(new Scenario("flight_glide_spider.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, 10.0f, 90, null, true, false));
 
         // Cape / limbs while walking and sprinting
         list.add(new Scenario("walk_mysterio_cape_back.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));

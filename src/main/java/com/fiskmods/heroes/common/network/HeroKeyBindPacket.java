@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.network;
 
+import com.fiskmods.heroes.common.hero.modifier.combat.EquipmentModifier;
 import com.fiskmods.heroes.common.data.HeroDataManagerProxy;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.HeroEntityProxy;
@@ -28,7 +29,11 @@ public class HeroKeyBindPacket {
         EQUIP_ITEM,
         AIM_FIRE,
         SHIELD_BLOCK,
-        TENTACLE_LIFT
+        TENTACLE_LIFT,
+        /** Scroll wheel with the belt key held: value is the direction. */
+        EQUIPMENT_SCROLL,
+        /** Right click with a gadget taken out and an empty hand. */
+        USE_GADGET
     }
 
     private final ActionType action;
@@ -95,6 +100,23 @@ public class HeroKeyBindPacket {
                         boolean blocking = pkt.pressed && data.getBoolean("fiskheroes:shield");
                         if (data.getBoolean("fiskheroes:shield_blocking") != blocking) {
                             data.set("fiskheroes:shield_blocking", blocking, true);
+                        }
+                    }
+                    case EQUIPMENT_SCROLL -> {
+                        for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                            if (ModifierRegistry.get(entry.getBaseId()) instanceof EquipmentModifier equipment
+                                    && equipment.cycleEquipment(player, entry, data, pkt.value)) {
+                                data.set(EquipmentModifier.KEY_SCROLLED, true, false);
+                            }
+                        }
+                    }
+                    case USE_GADGET -> {
+                        if (player.getMainHandItem().isEmpty()) {
+                            for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                                if (ModifierRegistry.get(entry.getBaseId()) instanceof EquipmentModifier equipment) {
+                                    equipment.useSelectedEquipment(player, entry, data);
+                                }
+                            }
                         }
                     }
                     case EQUIP_ITEM -> {

@@ -27,6 +27,7 @@ import java.util.List;
 public class EquipmentModifier extends AbstractCombatModifier {
     public static final String KEY_TYPE = "fiskheroes:utility_belt_type";
     public static final String KEY_PREV_TYPE = "fiskheroes:prev_utility_belt_type";
+    public static final String KEY_SCROLLED = "fiskheroes:utility_belt_scrolled";
 
     public EquipmentModifier() {
         super("equipment");
@@ -70,16 +71,35 @@ public class EquipmentModifier extends AbstractCombatModifier {
     @Nullable
     public String getSelectedEquipment(ModifierEntry entry, IHeroData data) {
         List<String> keys = getEquipmentKeys(entry.getConfig());
-        if (keys.isEmpty()) return null;
+        if (keys.isEmpty() || data.getInt(KEY_TYPE) < 0) return null; // -1: the belt is closed (bare fists)
         int idx = Math.floorMod(data.getInt(KEY_TYPE), keys.size());
         return keys.get(idx);
     }
 
+    /** Original {@code KeyReleaseEquipment}: close the belt, or take out the gadget used last. */
+    public boolean toggleBelt(LivingEntity entity, ModifierEntry entry, IHeroData data) {
+        if (getEquipmentKeys(entry.getConfig()).isEmpty()) return false;
+        int current = data.getInt(KEY_TYPE);
+        if (current < 0) {
+            data.set(KEY_TYPE, Math.max(0, data.getInt(KEY_PREV_TYPE)), true);
+        } else {
+            data.set(KEY_PREV_TYPE, current, false);
+            data.set(KEY_TYPE, -1, true);
+        }
+        CombatHelper.playConfiguredSound(entity, entry.getConfig(), "SWITCH", 0.8f, 1.0f);
+        return true;
+    }
+
     public boolean cycleEquipment(LivingEntity entity, ModifierEntry entry, IHeroData data) {
+        return cycleEquipment(entity, entry, data, 1);
+    }
+
+    /** Scroll wheel while the belt key is held (original {@code ModifierEquipment.onScrollWheel}). */
+    public boolean cycleEquipment(LivingEntity entity, ModifierEntry entry, IHeroData data, int direction) {
         List<String> keys = getEquipmentKeys(entry.getConfig());
         if (keys.isEmpty()) return false;
         int current = Math.floorMod(data.getInt(KEY_TYPE), keys.size());
-        int next = (current + 1) % keys.size();
+        int next = Math.floorMod(current + Integer.signum(direction), keys.size());
         data.set(KEY_PREV_TYPE, current, false);
         data.set(KEY_TYPE, next, true);
         CombatHelper.playConfiguredSound(entity, entry.getConfig(), "SWITCH", 0.8f, 1.0f);
@@ -168,10 +188,13 @@ public class EquipmentModifier extends AbstractCombatModifier {
 
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
-        if (!pressed) return;
         if (matchesKeyBind(entry, keyBindId, "UTILITY_BELT")) {
-            cycleEquipment(player, entry, data);
-        } else if ("USE_EQUIPMENT".equals(keyBindId)) {
+            if (pressed) {
+                data.set(KEY_SCROLLED, false, false);
+            } else if (!data.getBoolean(KEY_SCROLLED)) {
+                toggleBelt(player, entry, data);
+            }
+        } else if (pressed && "USE_EQUIPMENT".equals(keyBindId)) {
             useSelectedEquipment(player, entry, data);
         }
     }

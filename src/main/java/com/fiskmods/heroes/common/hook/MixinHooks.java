@@ -143,6 +143,26 @@ public final class MixinHooks {
         return DEFAULT_SCALE;
     }
 
+    /**
+     * Original {@code PlayerSize.updateTick}: while gliding or boosting in flight the wearer is a third as tall
+     * (hitbox and eyes alike), following the respective timer. 1.0 otherwise.
+     */
+    public static float getFlatFactor(@Nullable Entity entity) {
+        if (!(entity instanceof LivingEntity living)) {
+            return 1.0f;
+        }
+        IHeroData data = getHeroData(living);
+        if (data == null) {
+            return 1.0f;
+        }
+        float f = data.getFloat("fiskheroes:gliding_timer");
+        if (f <= 0.0f) {
+            f = data.getFloat("fiskheroes:flight_boost_timer");
+        }
+        f = Math.max(0.0f, Math.min(1.0f, f));
+        return 0.33333334f * f + (1.0f - f);
+    }
+
     public static boolean isWallCrawling(@Nullable IHeroData data) {
         return data != null && data.getBoolean(KEY_WALL_CRAWLING);
     }

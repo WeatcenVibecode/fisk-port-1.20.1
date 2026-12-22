@@ -15,12 +15,14 @@ import java.util.function.Supplier;
 public class ControlledFlightPacket {
     public static final int KIND_FLYING = 0;
     public static final int KIND_DIVING = 1;
+    public static final int KIND_GLIDING = 2;
 
     public enum Op {
         SET_FLYING,
         DIVE,
         ROLL,
-        IMPACT
+        IMPACT,
+        SET_GLIDING
     }
 
     public final Op op;
@@ -44,6 +46,10 @@ public class ControlledFlightPacket {
 
     public static ControlledFlightPacket setFlying(boolean flying) {
         return new ControlledFlightPacket(Op.SET_FLYING, flying ? 1 : 0, false, 0, 0, 0, 0);
+    }
+
+    public static ControlledFlightPacket setGliding(boolean gliding) {
+        return new ControlledFlightPacket(Op.SET_GLIDING, gliding ? 1 : 0, false, 0, 0, 0, 0);
     }
 
     public static ControlledFlightPacket dive() {

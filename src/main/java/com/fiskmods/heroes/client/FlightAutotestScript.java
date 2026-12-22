@@ -55,6 +55,10 @@ final class FlightAutotestScript {
             fallCatch(mc, t, fileName);
             return;
         }
+        if (fileName.startsWith("flight_glide")) {
+            glide(mc, t, fileName);
+            return;
+        }
         String prefix = fileName.substring(0, fileName.length() - 4);
         Player p = mc.player;
         if (p == null) {
@@ -178,6 +182,26 @@ final class FlightAutotestScript {
         if (t == 2) takeOff(mc, 90.0);
         if (t % 4 == 0 && t > 4) log(mc, p, t);
         if (t == 56) screenshot(mc, fileName.substring(0, fileName.length() - 4) + "_hover.png");
+    }
+
+    /** Fall from height and open the wings with jump (the cape: one press; web wings: double tap). */
+    private static void glide(Minecraft mc, int t, String fileName) {
+        Player p = mc.player;
+        if (p == null) return;
+        if (t == 2) takeOff(mc, 90.0);
+        boolean web = fileName.contains("spider");
+        if (t == 14 || web && t == 17) mc.options.keyJump.setDown(true);
+        if (t == 15 || t == 18) mc.options.keyJump.setDown(false);
+        if (t > 4 && t % 5 == 0) {
+            log(mc, p, t);
+            HeroDataProvider.get(p).ifPresent(d -> LOGGER.info("[FiskHeroes-Autotest] GLIDE t={} gliding={} timer={}", t,
+                    d.getBoolean("fiskheroes:gliding"), d.getFloat("fiskheroes:gliding_timer")));
+        }
+        if (t == 50) screenshot(mc, fileName.substring(0, fileName.length() - 4) + "_wings.png");
+        if (t == 80) {
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> server.getPlayerList().getPlayers().get(0).setGameMode(GameType.CREATIVE));
+        }
     }
 
     private static void screenshot(Minecraft mc, String name) {

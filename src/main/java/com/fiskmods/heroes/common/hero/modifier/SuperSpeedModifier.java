@@ -29,7 +29,7 @@ public class SuperSpeedModifier implements IHeroModifier {
         }
         int speedLevel = data.getInt("fiskheroes:speed");
         if (speedLevel <= 0 && speeding) {
-            speedLevel = 1;
+            speedLevel = maxLevels; // original: an unset speed setting starts at the maximum
             data.set("fiskheroes:speed", speedLevel, true);
         } else if (speedLevel > maxLevels) {
             data.set("fiskheroes:speed", maxLevels, true);
@@ -51,9 +51,6 @@ public class SuperSpeedModifier implements IHeroModifier {
         if ("SUPER_SPEED".equals(keyBindId)) {
             boolean next = !data.getBoolean("fiskheroes:speeding");
             data.set("fiskheroes:speeding", next, true);
-            if (next && data.getInt("fiskheroes:speed") <= 0) {
-                data.set("fiskheroes:speed", 1, true);
-            }
         }
     }
 }

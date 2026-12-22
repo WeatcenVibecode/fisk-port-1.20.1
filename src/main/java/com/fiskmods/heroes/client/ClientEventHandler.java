@@ -23,6 +23,27 @@ public final class ClientEventHandler {
 
     private ClientEventHandler() {}
 
+    /** Holding the utility belt key turns the scroll wheel into gadget selection. */
+    @SubscribeEvent
+    public static void onScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || event.getScrollDelta() == 0.0) {
+            return;
+        }
+        Hero hero = HeroHelper.getHero(mc.player);
+        if (hero == null) {
+            return;
+        }
+        boolean beltHeld = hero.getKeyBinds().stream().anyMatch(def -> "UTILITY_BELT".equals(def.id())
+                && def.slot() > 0 && def.slot() <= ClientKeyBindings.ABILITY_KEYS.length
+                && ClientKeyBindings.ABILITY_KEYS[def.slot() - 1].isDown());
+        if (beltHeld) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIPMENT_SCROLL,
+                    event.getScrollDelta() > 0.0 ? -1 : 1, true));
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -43,12 +64,17 @@ public final class ClientEventHandler {
 
         HeroDataProvider.get(mc.player).ifPresent(data -> {
             ControlledFlightClient.tick(mc, mc.player, data);
+            GlideClient.tick(mc.player, data);
             ClientLoopSoundManager.tick(mc, mc.player, data);
             // Hold-to-aim + Right-Click-to-fire for non-charging hold attacks (repulsor_blast, energy_bolt/crab cannon)
             // Use raw isDown() edge detection because vanilla handleKeybinds() consumes keyUse clicks earlier in the tick.
             boolean useDown = mc.options.keyUse.isDown();
             if (useDown && !lastUseState && data.getBoolean("fiskheroes:aiming")) {
                 ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.AIM_FIRE, 0, true));
+            }
+            if (useDown && !lastUseState && !data.getBoolean("fiskheroes:aiming") && mc.player.getMainHandItem().isEmpty()
+                    && data.getInt("fiskheroes:utility_belt_type") >= 0) {
+                ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.USE_GADGET, 0, true));
             }
             lastUseState = useDown;
 

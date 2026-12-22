@@ -55,6 +55,12 @@ public final class CapeWingsEffectRenderer {
             float flare = cape.flare(partial);
             angle -= flare * flare * 10.0f - 6.0f;
             curve = (float) Math.toRadians((Math.cos(cape.curve(partial) * 1.5f) - 1.0) * 40.0);
+            // Original "rigid": a glider cape stops following the physics and settles at the resting 6 degrees
+            float rigid = (float) Math.max(0.0, Math.min(1.0, call.rigid()));
+            if (rigid > 0.0f) {
+                curve *= 1.0f - rigid;
+                angle += net.minecraft.util.Mth.wrapDegrees(6.0f - angle) * rigid;
+            }
         }
         poseStack.translate(0.0f, -0.02f, 0.1575f);
         poseStack.mulPose(Axis.XP.rotationDegrees(angle));

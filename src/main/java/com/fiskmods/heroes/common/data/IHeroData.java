@@ -12,13 +12,23 @@ public interface IHeroData {
     @Nullable
     Object getRaw(String key);
 
+    /** Non-zero starting values of the original {@code Vars} table; every other variable starts at zero/false. */
+    Map<String, Number> DEFAULTS = Map.of(
+            "fiskheroes:utility_belt_type", -1,
+            "fiskheroes:prev_utility_belt_type", -1,
+            "fiskheroes:scale", 1.0f,
+            "fiskheroes:ticks_since_swinging", 32767,
+            "fiskheroes:ticks_since_gunshot", 32767,
+            "fiskheroes:grab_id", -1,
+            "fiskheroes:tentacle_grab_id", -1);
+
     default Object getForScript(String key) {
         // Original interpolated variables expose "prev_" values; the port keeps one value per tick
-        if (key.startsWith("fiskheroes:prev_")) {
+        if (key.startsWith("fiskheroes:prev_") && !DEFAULTS.containsKey(key)) {
             return getForScript("fiskheroes:" + key.substring("fiskheroes:prev_".length()));
         }
         Object val = getRaw(key);
-        return val != null ? val : 0;
+        return val != null ? val : DEFAULTS.getOrDefault(key, 0);
     }
 
     boolean getBoolean(String key);

@@ -6,7 +6,8 @@ import com.fiskmods.heroes.common.hero.ModifierEntry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
+import com.fiskmods.heroes.common.flight.GlidePhysics;
+import com.fiskmods.heroes.common.flight.Gliding;
 
 public class GlidingModifier implements IHeroModifier {
     private static final ResourceLocation ID = new ResourceLocation("fiskheroes", "gliding");
@@ -16,28 +17,23 @@ public class GlidingModifier implements IHeroModifier {
         return ID;
     }
 
+    /** Server half: the movement itself runs on the gliding player's client ({@code Gliding.travel}). */
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
-        if (entity.onGround() || entity.isInWater()) {
-            if (data.getBoolean("fiskheroes:gliding")) {
-                data.set("fiskheroes:gliding", false, true);
-            }
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player) || !data.getBoolean(Gliding.GLIDING)) {
             return;
         }
-        if (data.getBoolean("fiskheroes:gliding")) {
-            Vec3 vel = entity.getDeltaMovement();
-            double speedMult = 1.0;
-            if (entry.getConfig().has("gliding") && entry.getConfig().get("gliding").isJsonObject()) {
-                var g = entry.getConfig().getAsJsonObject("gliding");
-                if (g.has("speed")) speedMult = g.get("speed").getAsDouble();
-            }
-            if (vel.y < -0.12) {
-                Vec3 look = entity.getLookAngle();
-                double horizSpeed = 0.04 * speedMult;
-                entity.setDeltaMovement(vel.x * 0.96 + look.x * horizSpeed, Math.max(vel.y * 0.65, -0.12), vel.z * 0.96 + look.z * horizSpeed);
-                entity.fallDistance = 0.0f;
-                entity.hurtMarked = true;
-            }
+        GlidePhysics.Config cfg = GlidePhysics.Config.fromJson(entry.getConfig());
+        if (Gliding.shouldDisable(player, cfg.powered())) {
+            data.set(Gliding.GLIDING, false, true);
+            return;
+        }
+        if (entity.getY() - entity.yo > -0.5 * cfg.gravity()) {
+            entity.fallDistance = 0.0f;
+        }
+        if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+            // The client moves itself; keep the vanilla floating check from kicking it
+            ((com.fiskmods.heroes.mixin.ServerGamePacketListenerAccess) server.connection).fiskheroes$setAboveGroundTickCount(0);
         }
     }
 

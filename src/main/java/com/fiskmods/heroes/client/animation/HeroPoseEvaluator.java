@@ -58,7 +58,9 @@ public final class HeroPoseEvaluator {
             Object entityProxy,
             FskEvalContext ctx
     ) {
-        evaluateAnimations(renderer.getCustomAnimations().values(), entityProxy, ctx);
+        renderer.getCustomAnimations().values().stream()
+                .sorted(Comparator.comparingInt(a -> a.priority))
+                .forEach(a -> a.evaluateCustom(entityProxy, ctx));
         Map<String, com.fiskmods.heroes.client.pack.RenderScriptObjects.AnimationEventResource> events = renderer.getAnimationEvents();
         if (!events.isEmpty() && data.getBoolean("fiskheroes:flight_diving")) {
             evaluateEvent(events.get("FLIGHT_DIVE"), entityProxy, ctx);

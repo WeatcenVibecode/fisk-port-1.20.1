@@ -24,6 +24,7 @@ public final class BodyTransformHook {
     private BodyTransformHook() {}
 
     public static void apply(LivingEntity entity, float partialTick, PoseStack poseStack) {
+        GlidePose.rotateBody(entity, partialTick, poseStack); // original rotateCorpse: gliding comes first
         List<FskEvalContext.BodyOp> ops = evaluate(entity, partialTick);
         if (ops != null) {
             applyOps(ops, 1.0f, poseStack); // original passes 1 for the GLProxy.RENDER path

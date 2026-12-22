@@ -33,6 +33,11 @@ public final class ControlledFlightServer {
             return;
         }
         HeroDataProvider.get(player).ifPresent(data -> {
+            if (pkt.op == ControlledFlightPacket.Op.SET_GLIDING
+                    || pkt.op == ControlledFlightPacket.Op.IMPACT && pkt.value == ControlledFlightPacket.KIND_GLIDING) {
+                applyGliding(player, hero, data, pkt);
+                return;
+            }
             ModifierEntry entry = ControlledFlight.findEntry(player, data);
             if (entry == null) {
                 return;
@@ -66,6 +71,7 @@ public final class ControlledFlightServer {
                     }
                 }
                 case IMPACT -> impact(player, hero, entry, data, cfg, pkt);
+                case SET_GLIDING -> {}
             }
             if (data.isDirty()) {
                 ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
@@ -73,10 +79,34 @@ public final class ControlledFlightServer {
         });
     }
 
+    private static void applyGliding(ServerPlayer player, Hero hero, IHeroData data, ControlledFlightPacket pkt) {
+        ModifierEntry entry = Gliding.findEntry(player, data);
+        if (entry == null) {
+            return;
+        }
+        if (pkt.op == ControlledFlightPacket.Op.IMPACT) {
+            impact(player, hero, entry, data, FlightConfig.fromJson(entry.getConfig()), pkt);
+        } else {
+            boolean want = pkt.value != 0;
+            boolean powered = GlidePhysics.Config.fromJson(entry.getConfig()).powered();
+            if (want != data.getBoolean(Gliding.GLIDING) && (!want || !Gliding.shouldDisable(player, powered))) {
+                data.set(Gliding.GLIDING, want, true);
+                ControlledFlight.playSound(player, hero, entry, want ? "ENABLE" : "DISABLE");
+            }
+        }
+        if (data.isDirty()) {
+            ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
+        }
+    }
+
     /** Port of {@code SHHelper.doFlightCollision}, fed with the numbers the client measured. */
     private static void impact(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, FlightConfig cfg,
                                ControlledFlightPacket pkt) {
-        String var = pkt.value == ControlledFlightPacket.KIND_DIVING ? ControlledFlight.DIVING : ControlledFlight.FLYING;
+        String var = switch (pkt.value) {
+            case ControlledFlightPacket.KIND_DIVING -> ControlledFlight.DIVING;
+            case ControlledFlightPacket.KIND_GLIDING -> Gliding.GLIDING;
+            default -> ControlledFlight.FLYING;
+        };
         if (!data.getBoolean(var) || !cfg.anyCollision() || player.noPhysics) {
             return;
         }

@@ -50,6 +50,26 @@ public final class FiskHeroesClientInit {
         if (hero == null) {
             return;
         }
+        float partial = net.minecraft.client.Minecraft.getInstance().getFrameTime();
+        applyCustomAnimations(model, hero, entity, limbSwing, limbSwingAmount);
+        // Original order: the gliding pose is laid over the hero's own animations
+        com.fiskmods.heroes.client.render.GlidePose.apply(model, entity, partial);
+        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+            pm.jacket.copyFrom(pm.body);
+            pm.leftSleeve.copyFrom(pm.leftArm);
+            pm.rightSleeve.copyFrom(pm.rightArm);
+            pm.leftPants.copyFrom(pm.leftLeg);
+            pm.rightPants.copyFrom(pm.rightLeg);
+        }
+    }
+
+    private static void applyCustomAnimations(
+            HumanoidModel<?> model,
+            Hero hero,
+            LivingEntity entity,
+            float limbSwing,
+            float limbSwingAmount
+    ) {
         HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
         if (renderer == null || renderer.getCustomAnimations().isEmpty()) {
             return;
@@ -77,13 +97,6 @@ public final class FiskHeroesClientInit {
             model.rightArm.yRot = targetY - 0.12f;
             model.leftArm.xRot = targetX;
             model.leftArm.yRot = targetY + 0.12f;
-        }
-        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
-            pm.jacket.copyFrom(pm.body);
-            pm.leftSleeve.copyFrom(pm.leftArm);
-            pm.rightSleeve.copyFrom(pm.rightArm);
-            pm.leftPants.copyFrom(pm.leftLeg);
-            pm.rightPants.copyFrom(pm.rightLeg);
         }
         // Hide the player's bare outer hat/hair layer while wearing a closed hero helmet/mask
         // so skin pixels never poke through helmets (e.g. Mysterio's glass bowl).
