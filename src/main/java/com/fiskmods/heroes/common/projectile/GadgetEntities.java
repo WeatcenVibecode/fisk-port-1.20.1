@@ -16,6 +16,10 @@ public final class GadgetEntities {
             () -> EntityType.Builder.<GadgetEntity>of(GadgetEntity::new, MobCategory.MISC)
                     .sized(0.2f, 0.2f).clientTrackingRange(6).updateInterval(2).build("gadget"));
 
+    public static final RegistryObject<EntityType<SonicWaveEntity>> SONIC_WAVE = TYPES.register("sonic_wave",
+            () -> EntityType.Builder.<SonicWaveEntity>of(SonicWaveEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(6).updateInterval(2).build("sonic_wave"));
+
     private GadgetEntities() {}
 
     public static void register(IEventBus bus) {

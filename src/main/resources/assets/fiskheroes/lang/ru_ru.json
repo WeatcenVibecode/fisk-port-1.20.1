@@ -1,4 +1,6 @@
 {
+  "death.attack.fiskheroes.sonic": "%1$s не выдержал крика игрока %2$s",
+  "death.attack.fiskheroes.sonic.player": "%1$s не выдержал крика игрока %2$s",
   "death.attack.fiskheroes.gadget": "%1$s сражён игроком %2$s",
   "death.attack.fiskheroes.gadget.player": "%1$s сражён игроком %2$s",
   "death.attack.fiskheroes.spell": "%1$s погиб от магии %2$s",
