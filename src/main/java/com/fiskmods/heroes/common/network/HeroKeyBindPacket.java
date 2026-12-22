@@ -95,9 +95,6 @@ public class HeroKeyBindPacket {
                             if (allowed && atRest && data.getFloat("fiskheroes:suit_open_timer") <= 0.0f) {
                                 boolean open = !data.getBoolean("fiskheroes:mask_open");
                                 data.set("fiskheroes:mask_open", open, true);
-                                CombatHelper.playSound(player,
-                                        hero.getSoundEvents().get(open ? "MASK_OPEN" : "MASK_CLOSE") instanceof String s ? s : null,
-                                        0.85f, 1.0f);
                             }
                         }
                     }
@@ -201,7 +198,6 @@ public class HeroKeyBindPacket {
                                     }
                                     if (!canAim) continue;
                                     data.set("fiskheroes:aiming", true, true);
-                                    playHeroSound(player, hero, "AIM_START");
                                 }
                             }
 
@@ -218,7 +214,6 @@ public class HeroKeyBindPacket {
 
                         if (!pkt.pressed && anyAimDef && data.getBoolean("fiskheroes:aiming")) {
                             data.set("fiskheroes:aiming", false, true);
-                            playHeroSound(player, hero, "AIM_STOP");
                         }
                     }
                 }
@@ -227,18 +222,6 @@ public class HeroKeyBindPacket {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
                 }
             });
-        }
-    }
-
-    private static void playHeroSound(ServerPlayer player, Hero hero, String key) {
-        Object val = hero.getSoundEvents().get(key);
-        if (val instanceof String s) {
-            CombatHelper.playSound(player, s, 0.85f, 1.0f);
-        } else if (val instanceof List<?> list && !list.isEmpty()) {
-            Object first = list.get(0);
-            if (first instanceof String s) {
-                CombatHelper.playSound(player, s, 0.85f, 1.0f);
-            }
         }
     }
 }

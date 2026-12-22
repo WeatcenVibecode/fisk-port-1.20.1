@@ -46,6 +46,10 @@ public final class ModNetwork {
                 PlayAnimationPacket::encode, PlayAnimationPacket::decode, PlayAnimationPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        CHANNEL.registerMessage(packetId++, SoundEventPacket.class,
+                SoundEventPacket::encode, SoundEventPacket::decode, SoundEventPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 
@@ -55,6 +59,10 @@ public final class ModNetwork {
 
     public static void sendToTrackingAndSelf(Entity entity, Object packet) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), packet);
+    }
+
+    public static void send(PacketDistributor.PacketTarget target, Object packet) {
+        CHANNEL.send(target, packet);
     }
 
     public static void sendToServer(Object packet) {

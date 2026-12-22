@@ -100,62 +100,13 @@ public final class MovementHelper {
         if (eventKey == null || eventKey.isEmpty()) {
             return Collections.emptyList();
         }
-        if (entry != null && entry.getConfig().has("soundEvents") && entry.getConfig().get("soundEvents").isJsonObject()) {
-            JsonObject sounds = entry.getConfig().getAsJsonObject("soundEvents");
-            if (sounds.has(eventKey)) {
-                return extractSoundStrings(sounds.get(eventKey));
+        if (entry != null) {
+            List<String> ids = com.fiskmods.heroes.common.sound.HeroSounds.modifier(hero, entry, eventKey);
+            if (!ids.isEmpty()) {
+                return ids;
             }
         }
-        if (hero != null && hero.getSoundEvents().containsKey(eventKey)) {
-            return extractSoundObjectStrings(hero.getSoundEvents().get(eventKey));
-        }
-        return Collections.emptyList();
-    }
-
-    private static List<String> extractSoundStrings(JsonElement element) {
-        if (element == null || element.isJsonNull()) {
-            return Collections.emptyList();
-        }
-        if (element.isJsonPrimitive()) {
-            String s = element.getAsString();
-            return s.isEmpty() ? Collections.emptyList() : List.of(s);
-        }
-        if (element.isJsonArray()) {
-            JsonArray arr = element.getAsJsonArray();
-            List<String> out = new ArrayList<>(arr.size());
-            for (JsonElement item : arr) {
-                if (item != null && item.isJsonPrimitive()) {
-                    String s = item.getAsString();
-                    if (!s.isEmpty()) {
-                        out.add(s);
-                    }
-                }
-            }
-            return out;
-        }
-        return Collections.emptyList();
-    }
-
-    private static List<String> extractSoundObjectStrings(@Nullable Object raw) {
-        if (raw == null) {
-            return Collections.emptyList();
-        }
-        if (raw instanceof String s) {
-            return s.isEmpty() ? Collections.emptyList() : List.of(s);
-        }
-        if (raw instanceof Iterable<?> iter) {
-            List<String> out = new ArrayList<>();
-            for (Object item : iter) {
-                if (item != null) {
-                    String s = String.valueOf(item);
-                    if (!s.isEmpty()) {
-                        out.add(s);
-                    }
-                }
-            }
-            return out;
-        }
-        return Collections.emptyList();
+        return com.fiskmods.heroes.common.sound.HeroSounds.suit(hero, eventKey);
     }
 
     public static void playSoundEvent(@Nullable LivingEntity entity, @Nullable Hero hero, @Nullable ModifierEntry entry, String eventKey) {

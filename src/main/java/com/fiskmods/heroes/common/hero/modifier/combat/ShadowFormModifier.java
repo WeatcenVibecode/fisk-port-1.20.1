@@ -43,6 +43,5 @@ public class ShadowFormModifier extends AbstractCombatModifier {
         if (timer > 0.0f && timer < 1.0f) return; // original: only once the transition has finished
         boolean next = !data.getBoolean(KEY_ACTIVE);
         data.set(KEY_ACTIVE, next, true);
-        CombatHelper.playConfiguredSound(player, entry.getConfig(), next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
     }
 }

@@ -51,14 +51,12 @@ public class WebSwingingModifier implements IHeroModifier {
         // Note: Spider-Man JS scripts use func_WEB_SWINGING which already flips fiskheroes:web_swinging
         // inside HeroKeyBindPacket before onKeyBind runs; avoid double-toggling for func_WEB_SWINGING.
         if ("func_WEB_SWINGING".equals(keyBindId)) {
-            MovementHelper.playSoundEvent(player, hero, entry, data.getBoolean(DATA_WEB_SWINGING) ? "ENABLE" : "DISABLE");
             return;
         }
 
         if (MovementHelper.matchesKey(entry, keyBindId, "WEB_SWINGING")) {
             boolean next = !data.getBoolean(DATA_WEB_SWINGING);
             data.set(DATA_WEB_SWINGING, next, true);
-            MovementHelper.playSoundEvent(player, hero, entry, next ? "ENABLE" : "DISABLE");
         }
     }
 }

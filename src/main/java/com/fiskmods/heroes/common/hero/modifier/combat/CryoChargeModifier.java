@@ -36,7 +36,6 @@ public class CryoChargeModifier extends AbstractCombatModifier {
         if (!matchesKeyBind(entry, keyBindId, "CHARGE_ICE")) return;
         data.set(KEY_CHARGING, pressed, false);
         if (pressed) {
-            CombatHelper.playConfiguredSound(player, entry.getConfig(), "CHARGE", 0.9f, 1.0f);
         }
     }
 }

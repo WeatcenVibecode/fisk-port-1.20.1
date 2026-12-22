@@ -50,23 +50,21 @@ public final class ClientEventHandler {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
+        com.fiskmods.heroes.client.sound.SoundStateListeners.tick(mc);
         if (mc.player == null || mc.screen != null) {
             ClientSpellMenuHandler.reset();
-            ClientLoopSoundManager.reset();
             return;
         }
 
         Hero hero = HeroHelper.getHero(mc.player);
         if (hero == null) {
             ClientSpellMenuHandler.reset();
-            ClientLoopSoundManager.reset();
             return;
         }
 
         HeroDataProvider.get(mc.player).ifPresent(data -> {
             ControlledFlightClient.tick(mc, mc.player, data);
             GlideClient.tick(mc.player, data);
-            ClientLoopSoundManager.tick(mc, mc.player, data);
             // Hold-to-aim + Right-Click-to-fire for non-charging hold attacks (repulsor_blast, energy_bolt/crab cannon)
             // Use raw isDown() edge detection because vanilla handleKeybinds() consumes keyUse clicks earlier in the tick.
             boolean useDown = mc.options.keyUse.isDown();

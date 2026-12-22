@@ -3,6 +3,10 @@ package com.fiskmods.heroes.common.sound;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.network.SoundEventPacket;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -30,6 +34,10 @@ public final class FiskSoundEvents {
 
     public record ResolvedSound(@Nullable ResourceLocation soundId, float volume, float pitch, boolean fromEventDef) {}
 
+    /**
+     * Plays a sound at an entity. Sound events ({@code events/sounds/*.json}) are played by the clients, which loop, fade and
+     * stop them as the event describes; {@code volume} and {@code pitch} only apply to plain sounds.
+     */
     public static void play(@Nullable LivingEntity entity, @Nullable String rawSoundId, float volume, float pitch) {
         if (entity == null || entity.level() == null || entity.level().isClientSide() || rawSoundId == null || rawSoundId.isEmpty()) {
             return;
@@ -39,24 +47,37 @@ public final class FiskSoundEvents {
         if (rl == null) {
             return;
         }
-        float finalVol = volume * (resolved.fromEventDef() ? resolved.volume() : 1.0f);
-        float finalPitch = pitch * (resolved.fromEventDef() ? resolved.pitch() : 1.0f);
-        SoundEvent event = SoundEvent.createVariableRangeEvent(rl);
-        SoundSource source = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
-        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), event, source, finalVol, finalPitch);
-    }
-
-    /** A client-side only sound at the entity, for things the server does not know about. */
-    public static void playLocal(LivingEntity entity, String rawSoundId, float volume, float pitch) {
-        ResolvedSound resolved = resolve(rawSoundId);
-        ResourceLocation rl = resolved.soundId();
-        if (rl == null || !entity.level().isClientSide()) {
+        if (resolved.fromEventDef()) {
+            send(entity, rawSoundId);
             return;
         }
         SoundSource source = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
-        entity.level().playLocalSound(entity.getX(), entity.getY(), entity.getZ(), SoundEvent.createVariableRangeEvent(rl), source,
-                volume * (resolved.fromEventDef() ? resolved.volume() : 1.0f),
-                pitch * (resolved.fromEventDef() ? resolved.pitch() : 1.0f), false);
+        entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), SoundEvent.createVariableRangeEvent(rl),
+                source, volume, pitch);
+    }
+
+    public static void play(LivingEntity entity, Iterable<String> soundIds) {
+        soundIds.forEach(id -> play(entity, id, 1.0f, 1.0f));
+    }
+
+    /** Original {@code SoundDispatcher.dispatchAtEntity} on the server: to everyone the event's range reaches. */
+    private static void send(LivingEntity entity, String eventId) {
+        ResourceLocation event = parseRL(eventId);
+        SoundRange range = SoundRange.get(event);
+        if (range.distance() <= 0.0f) {
+            return;
+        }
+        SoundEventPacket packet = new SoundEventPacket(entity.getId(), event.toString());
+        if (range.self() && !range.others()) {
+            if (entity instanceof ServerPlayer player) {
+                ModNetwork.sendToPlayer(player, packet);
+            }
+        } else if (range.everywhere()) {
+            ModNetwork.send(PacketDistributor.DIMENSION.with(() -> entity.level().dimension()), packet);
+        } else {
+            ModNetwork.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(entity.getX(), entity.getY(),
+                    entity.getZ(), range.distance() * Math.max(1.0f, entity.getScale()), entity.level().dimension())), packet);
+        }
     }
 
     public static ResolvedSound resolve(String rawSoundId) {

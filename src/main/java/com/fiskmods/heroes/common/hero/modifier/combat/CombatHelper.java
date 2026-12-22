@@ -110,21 +110,8 @@ public final class CombatHelper {
 
     public static void playConfiguredSound(LivingEntity entity, JsonObject config, String eventKey, float volume, float pitch) {
         if (entity == null || entity.level().isClientSide()) return;
-        JsonObject sounds = getObject(config, "soundEvents");
-        if (sounds == null || !sounds.has(eventKey)) return;
-
-        JsonElement elem = sounds.get(eventKey);
-        String soundId = null;
-        if (elem.isJsonPrimitive()) {
-            soundId = elem.getAsString();
-        } else if (elem.isJsonArray()) {
-            JsonArray arr = elem.getAsJsonArray();
-            if (!arr.isEmpty()) {
-                int idx = arr.size() == 1 ? 0 : entity.getRandom().nextInt(arr.size());
-                soundId = arr.get(idx).getAsString();
-            }
-        }
-        playSound(entity, soundId, volume, pitch);
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity,
+                com.fiskmods.heroes.common.sound.HeroSounds.modifier(entity, config, eventKey));
     }
 
     public static void playSound(LivingEntity entity, @Nullable String soundId, float volume, float pitch) {

@@ -43,7 +43,6 @@ public class IntangibilityModifier implements IHeroModifier {
 
         boolean next = !data.getBoolean(DATA_INTANGIBLE);
         data.set(DATA_INTANGIBLE, next, true);
-        MovementHelper.playSoundEvent(player, hero, entry, next ? "ENABLE" : "DISABLE");
     }
 
     @Override

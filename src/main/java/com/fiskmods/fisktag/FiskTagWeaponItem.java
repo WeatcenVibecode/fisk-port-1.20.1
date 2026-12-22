@@ -193,8 +193,7 @@ public class FiskTagWeaponItem extends Item {
             FiskTagNetwork.sendToTrackingAndSelf(serverShooter, new FiskTagShotPacket(shooter.getId(), beamEnds));
         }
 
-        level.playSound(null, shooter.getX(), shooter.getY(), shooter.getZ(),
-                SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 0.7f, 1.6f);
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(shooter, def.shootSound(), 1.0f, 1.0f);
 
         stack.getOrCreateTag().putInt(TAG_COOLDOWN, Math.max(1, def.cooldownTicks()));
         if (def.ammoCapacity() > 0) {

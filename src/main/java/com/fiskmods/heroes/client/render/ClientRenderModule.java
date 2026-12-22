@@ -65,8 +65,10 @@ public final class ClientRenderModule {
         modBus.addListener(ClientRenderModule::onAddLayers);
         modBus.addListener(ClientRenderModule::onRegisterOverlays);
         modBus.addListener((net.minecraftforge.client.event.RegisterClientReloadListenersEvent e) ->
-                e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm ->
-                        DynamicTxTextureManager.clearCache()));
+                e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+                    DynamicTxTextureManager.clearCache();
+                    com.fiskmods.heroes.client.sound.SoundDefs.clear();
+                }));
 
         IEventBus forgeBus = MinecraftForge.EVENT_BUS;
         forgeBus.addListener(ClientRenderModule::onClientTick);

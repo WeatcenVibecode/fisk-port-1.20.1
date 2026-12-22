@@ -35,14 +35,10 @@ public class ChargedBeamModifier extends AbstractBeamModifier {
 
         boolean charging = data.getBoolean(KEY_CHARGING);
         float charge = data.getFloat(KEY_CHARGE);
-        boolean wasShooting = data.getBoolean(KEY_SHOOTING);
         float progress = data.getFloat(KEY_SHOOT_PROGRESS);
 
         if (charging && charge >= 1.0f) {
             if (progress < 1.0f) {
-                if (!wasShooting) {
-                    CombatHelper.playConfiguredSound(entity, cfg, "SHOOT", 1.0f, 1.0f);
-                }
                 data.set(KEY_SHOOT_PROGRESS, Math.min(progress + 1.0f / duration, 1.0f), false);
                 if (entity != null) {
                     fireBeamTick(entity, entry, data, ParticleTypes.FALLING_LAVA, true);
@@ -63,9 +59,6 @@ public class ChargedBeamModifier extends AbstractBeamModifier {
         }
 
         boolean shooting = charging && data.getFloat(KEY_CHARGE) >= 1.0f && data.getFloat(KEY_SHOOT_PROGRESS) < 1.0f;
-        if (wasShooting && !shooting) {
-            CombatHelper.playConfiguredSound(entity, cfg, "SHOOT_STOP", 0.9f, 1.0f);
-        }
         data.set(KEY_SHOOTING, shooting, false);
         data.incrementData(KEY_SHOOTING_TIMER, 4, shooting);
         if (!charging || data.getFloat(KEY_CHARGE) < 1.0f) {
@@ -81,7 +74,6 @@ public class ChargedBeamModifier extends AbstractBeamModifier {
             // Original KeyPressChargedBeam: only once the previous charge has fully drained
             if (!data.getBoolean(KEY_CHARGING) && data.getFloat(KEY_CHARGE) <= 0.0f) {
                 data.set(KEY_CHARGING, true, true);
-                CombatHelper.playConfiguredSound(player, entry.getConfig(), "CHARGE", 0.9f, 1.0f);
             }
         } else {
             data.set(KEY_CHARGING, false, true);

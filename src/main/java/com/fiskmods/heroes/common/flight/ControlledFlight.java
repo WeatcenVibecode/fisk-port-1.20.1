@@ -145,9 +145,7 @@ public final class ControlledFlight {
 
     public static void playSound(LivingEntity entity, @Nullable Hero hero, ModifierEntry entry, String key) {
         java.util.List<String> ids = com.fiskmods.heroes.common.hero.modifier.movement.MovementHelper.resolveSoundIds(hero, entry, key);
-        if (!ids.isEmpty()) {
-            CombatHelper.playSound(entity, ids.get(ids.size() == 1 ? 0 : entity.getRandom().nextInt(ids.size())), 1.0f, 1.0f);
-        }
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, ids);
     }
 
     public static boolean isFlying(@Nullable LivingEntity entity) {

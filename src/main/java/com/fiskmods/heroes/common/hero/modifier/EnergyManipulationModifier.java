@@ -56,7 +56,6 @@ public class EnergyManipulationModifier implements IHeroModifier {
         if (pressed) {
             data.set(KEY_CHARGING, true, true);
             if (player != null) {
-                CombatHelper.playConfiguredSound(player, cfg, "CHARGE", 0.85f, 1.0f);
             }
             return;
         }

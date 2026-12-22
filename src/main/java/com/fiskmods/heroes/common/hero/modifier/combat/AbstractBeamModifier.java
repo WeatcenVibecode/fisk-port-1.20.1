@@ -56,10 +56,6 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
             applyThermalBlockEffect(entity.level(), hit.blockPos());
         }
 
-        if (entity.tickCount % 5 == 0) {
-            CombatHelper.playConfiguredSound(entity, cfg, "BEAM_AMBIENT", 0.7f, 1.0f);
-        }
-
         return hit;
     }
 

@@ -28,7 +28,6 @@ public class EnergyProjectionModifier extends AbstractBeamModifier {
             if (shouldBeActive != prev) {
                 data.set(KEY_ACTIVE, shouldBeActive, true);
                 if (entity != null) {
-                    CombatHelper.playConfiguredSound(entity, entry.getConfig(), shouldBeActive ? "SHOOT" : "SHOOT_STOP", 0.9f, 1.0f);
                 }
             }
         }
@@ -47,14 +46,11 @@ public class EnergyProjectionModifier extends AbstractBeamModifier {
                 boolean prev = data.getBoolean(KEY_ACTIVE);
                 data.set(KEY_ACTIVE, pressed, true);
                 if (pressed && !prev) {
-                    CombatHelper.playConfiguredSound(player, entry.getConfig(), "SHOOT", 0.9f, 1.0f);
                 } else if (!pressed && prev) {
-                    CombatHelper.playConfiguredSound(player, entry.getConfig(), "SHOOT_STOP", 0.9f, 1.0f);
                 }
             }
         } else if ("AIM".equals(keyBindId) && !pressed && data.getBoolean(KEY_ACTIVE)) {
             data.set(KEY_ACTIVE, false, true);
-            CombatHelper.playConfiguredSound(player, entry.getConfig(), "SHOOT_STOP", 0.9f, 1.0f);
         }
     }
 

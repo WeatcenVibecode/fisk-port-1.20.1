@@ -44,13 +44,6 @@ public class SentryModeModifier extends AbstractCombatModifier {
             return;
         }
         data.set(DATA_SUIT_OPEN_TIMER, next, true);
-        if (entity != null && !entity.level().isClientSide()) {
-            if (timer == 0 && next <= OPEN_TICKS) {
-                WebSwing.playModifierSound(entity, "sentry_mode", "OPEN");
-            } else if (timer == OPEN_TICKS && next < OPEN_TICKS) {
-                WebSwing.playModifierSound(entity, "sentry_mode", "CLOSE");
-            }
-        }
     }
 
     @Override
@@ -74,11 +67,6 @@ public class SentryModeModifier extends AbstractCombatModifier {
         int timer = data.getInt(DATA_SUIT_OPEN_TIMER);
         if (data.getBoolean("fiskheroes:mask_open")) {
             data.set("fiskheroes:mask_open", false, true);
-            if (entity != null) {
-                Hero hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(entity);
-                CombatHelper.playSound(entity, hero != null && hero.getSoundEvents().get("MASK_CLOSE") instanceof String s ? s : null,
-                        0.85f, 1.0f);
-            }
         }
         if (!open && timer == 0) {
             data.set(DATA_SUIT_OPEN, true, true);

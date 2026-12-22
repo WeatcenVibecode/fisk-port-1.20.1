@@ -57,6 +57,10 @@ final class FlightAutotestScript {
             if (t == 40) mc.options.keySprint.setDown(true);
             return;
         }
+        if (fileName.startsWith("flight_speed")) {
+            speed(mc, t);
+            return;
+        }
         if (fileName.startsWith("flight_landing")) {
             landing(mc, t, fileName);
             return;
@@ -122,6 +126,21 @@ final class FlightAutotestScript {
         }
         if (t >= 6 && t % 5 == 0 && t <= 340) {
             log(mc, p, t);
+        }
+    }
+
+    /** Super speed on, run, sprint, stop, off: the speedster's loops have to last while running. */
+    private static void speed(Minecraft mc, int t) {
+        var o = mc.options;
+        if (t == 8 || t == 220) {
+            com.fiskmods.heroes.common.network.ModNetwork.sendToServer(new com.fiskmods.heroes.common.network.HeroKeyBindPacket(
+                    com.fiskmods.heroes.common.network.HeroKeyBindPacket.ActionType.ABILITY_SLOT, 1, true));
+        }
+        if (t == 30) o.keyUp.setDown(true);
+        if (t == 60) o.keySprint.setDown(true);
+        if (t == 160) {
+            o.keyUp.setDown(false);
+            o.keySprint.setDown(false);
         }
     }
 

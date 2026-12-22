@@ -27,6 +27,5 @@ public class BladeModifier extends AbstractCombatModifier {
         if (!pressed || !matchesKeyBind(entry, keyBindId, "BLADE")) return;
         boolean next = !data.getBoolean(KEY_BLADE);
         data.set(KEY_BLADE, next, true);
-        CombatHelper.playConfiguredSound(player, entry.getConfig(), next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
     }
 }

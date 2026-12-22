@@ -77,7 +77,6 @@ public class SlowMotionModifier implements IHeroModifier {
         }
 
         data.set(DATA_SLOW_MOTION, next, true);
-        MovementHelper.playSoundEvent(player, hero, entry, next ? "ENABLE" : "DISABLE");
     }
 
     public static boolean isToggleMode(@Nullable ModifierEntry entry) {

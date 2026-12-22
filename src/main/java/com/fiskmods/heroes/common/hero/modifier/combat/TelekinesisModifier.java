@@ -80,7 +80,6 @@ public class TelekinesisModifier extends AbstractCombatModifier {
         data.set(KEY_GRAB_ID, target.getId(), true);
         data.set(KEY_GRAB_DIST, (float) Math.max(2.5, Math.min(range, user.distanceTo(target))), false);
         data.set(KEY_ACTIVE, true, true);
-        CombatHelper.playConfiguredSound(user, cfg, "GRAB", 0.9f, 1.0f);
         return true;
     }
 
@@ -96,7 +95,6 @@ public class TelekinesisModifier extends AbstractCombatModifier {
         }
         data.set(KEY_GRAB_ID, -1, true);
         data.set(KEY_ACTIVE, false, true);
-        CombatHelper.playConfiguredSound(user, cfg, "RELEASE", 0.8f, 1.0f);
     }
 
     @Nullable

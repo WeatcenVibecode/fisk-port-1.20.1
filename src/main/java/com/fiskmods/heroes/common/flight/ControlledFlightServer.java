@@ -50,7 +50,6 @@ public final class ControlledFlightServer {
                     if (want && !flying && !player.isShiftKeyDown() && !player.isPassenger() && !player.getAbilities().flying) {
                         data.set(ControlledFlight.FLYING, true, true);
                         data.set(ControlledFlight.DIVING, false, true);
-                        ControlledFlight.playSound(player, hero, entry, "ENABLE");
                     } else if (!want && flying) {
                         data.set(ControlledFlight.FLYING, false, true);
                     }
@@ -67,7 +66,6 @@ public final class ControlledFlightServer {
                     if (dir != 0 && data.getBoolean(ControlledFlight.FLYING) && cfg.canBoost() && cfg.rollDuration() != 0
                             && data.getFloat(ControlledFlight.ROLL_TIMER) == 0.0f) {
                         data.set(ControlledFlight.ROLL_TIMER, (float) dir, true);
-                        ControlledFlight.playSound(player, hero, entry, "ROLL");
                     }
                 }
                 case IMPACT -> impact(player, hero, entry, data, cfg, pkt);
@@ -91,7 +89,6 @@ public final class ControlledFlightServer {
             boolean powered = GlidePhysics.Config.fromJson(entry.getConfig()).powered();
             if (want != data.getBoolean(Gliding.GLIDING) && (!want || !Gliding.shouldDisable(player, powered))) {
                 data.set(Gliding.GLIDING, want, true);
-                ControlledFlight.playSound(player, hero, entry, want ? "ENABLE" : "DISABLE");
             }
         }
         if (data.isDirty()) {
@@ -196,7 +193,6 @@ public final class ControlledFlightServer {
         if (boosting != data.getBoolean(BOOSTING)) {
             data.set(BOOSTING, boosting, false);
             if (boosting) {
-                ControlledFlight.playSound(player, hero, entry, "BOOST");
             }
         }
 

@@ -65,9 +65,6 @@ public class SizeManipulationModifier implements IHeroModifier {
 
         if (finished) {
             data.set(DATA_SIZE_STATE, 0, true);
-            if (!isInstant && sizeState > 0) {
-                MovementHelper.playSoundEvent(entity, hero, entry, "GROW_STOP");
-            }
         }
     }
 
@@ -84,11 +81,7 @@ public class SizeManipulationModifier implements IHeroModifier {
 
         if (!pressed) {
             if (!isInstant && data.getInt(DATA_SIZE_STATE) != 0) {
-                int prevState = data.getInt(DATA_SIZE_STATE);
                 data.set(DATA_SIZE_STATE, 0, true);
-                if (prevState > 0) {
-                    MovementHelper.playSoundEvent(player, hero, entry, "GROW_STOP");
-                }
             }
             return;
         }
@@ -97,12 +90,6 @@ public class SizeManipulationModifier implements IHeroModifier {
         boolean sneaking = player != null && player.isShiftKeyDown();
         int nextState = chooseNextSizeState(currentScale, baseScale, minSize, maxSize, sneaking);
         data.set(DATA_SIZE_STATE, nextState, true);
-
-        if (nextState < 0) {
-            MovementHelper.playSoundEvent(player, hero, entry, "SHRINK");
-        } else if (nextState > 0) {
-            MovementHelper.playSoundEvent(player, hero, entry, "GROW");
-        }
     }
 
     public static float getDefaultScale(@Nullable Hero hero) {

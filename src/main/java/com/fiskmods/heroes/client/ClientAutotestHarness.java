@@ -235,6 +235,9 @@ public final class ClientAutotestHarness {
                     break;
                 }
                 Scenario scenario = scenarios.get(scenarioIndex);
+                if (scenarioArmed && phaseTicks % 10 == 0) {
+                    logSounds(mc, scenario.fileName(), phaseTicks);
+                }
                 if (scenarioArmed && FlightAutotestScript.isScripted(scenario.fileName())) {
                     FlightAutotestScript.tick(mc, phaseTicks, scenario.fileName());
                 }
@@ -319,6 +322,20 @@ public final class ClientAutotestHarness {
     }
 
     /** Logs the client-side hero data that drives poses/beams, so a bad screenshot can be explained from latest.log. */
+    /** Sound events playing right now, to see that loops last as long as their action does. */
+    private static void logSounds(Minecraft mc, String fileName, int t) {
+        var sounds = com.fiskmods.heroes.client.sound.ClientSounds.active();
+        if (sounds.isEmpty()) {
+            return;
+        }
+        StringBuilder out = new StringBuilder();
+        for (var sound : sounds) {
+            out.append(String.format(java.util.Locale.ROOT, " %s[t=%d,vol=%.2f,pitch=%.2f,live=%b]", sound.def().id().getPath(),
+                    sound.ticksPlaying(), sound.currentVolume(), sound.currentPitch(), mc.getSoundManager().isActive(sound)));
+        }
+        LOGGER.info("SOUNDS {} t={}{}", fileName, t, out);
+    }
+
     private static void logClientState(Minecraft mc, Scenario scenario) {
         if (mc.player == null) {
             return;
@@ -762,6 +779,7 @@ public final class ClientAutotestHarness {
         }
 
         // Flight (scripted input, several shots per scenario, see FlightAutotestScript)
+        list.add(new Scenario("flight_speed_the_flash.png", "fiskheroes:the_flash", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 260, null, false, false));
         list.add(new Scenario("flight_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
         list.add(new Scenario("flight_iron_man_fp.png", "fiskheroes:iron_man", CameraType.FIRST_PERSON, 0.0f, 0.0f, 345, null, false, false));
         list.add(new Scenario("flight_mk85_3p.png", "fiskheroes:iron_man_mk85", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, nanites, false, false));

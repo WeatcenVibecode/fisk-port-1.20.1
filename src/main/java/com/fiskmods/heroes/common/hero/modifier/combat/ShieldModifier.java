@@ -148,18 +148,9 @@ public class ShieldModifier extends AbstractCombatModifier {
             if (!next) {
                 data.set(KEY_BLOCKING, false, true);
             }
-            CombatHelper.playConfiguredSound(player, cfg, next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);
         } else {
-            boolean prev = data.getBoolean(KEY_SHIELD);
             data.set(KEY_SHIELD, pressed, true);
             data.set(KEY_BLOCKING, pressed, true);
-            if (pressed && !prev) {
-                CombatHelper.playConfiguredSound(player, cfg, "BLOCK_START", 0.9f, 1.0f);
-                CombatHelper.playConfiguredSound(player, cfg, "ENABLE", 0.9f, 1.0f);
-            } else if (!pressed && prev) {
-                CombatHelper.playConfiguredSound(player, cfg, "BLOCK_STOP", 0.9f, 1.0f);
-                CombatHelper.playConfiguredSound(player, cfg, "DISABLE", 0.9f, 1.0f);
-            }
         }
     }
 }

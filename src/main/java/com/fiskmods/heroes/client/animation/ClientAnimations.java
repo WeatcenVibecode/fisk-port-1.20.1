@@ -4,7 +4,6 @@ import com.fiskmods.heroes.common.animation.PlayerAnimation;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.flight.CeilingCrawl;
-import com.fiskmods.heroes.common.sound.FiskSoundEvents;
 import com.fiskmods.heroes.common.web.WebRopeEntity;
 import com.fiskmods.heroes.common.web.WebSwing;
 import net.minecraft.client.Minecraft;
@@ -91,9 +90,8 @@ public final class ClientAnimations implements WebSwing.ClientListener {
     }
 
     private static void playSwingSound(LivingEntity entity) {
-        for (String sound : WebSwing.modifierSounds(entity, "web_swinging", "SWING")) {
-            FiskSoundEvents.playLocal(entity, sound, 1.0f, 1.0f);
-        }
+        com.fiskmods.heroes.client.sound.ClientSounds.dispatch(entity,
+                com.fiskmods.heroes.common.sound.SoundTrigger.SWING, "web_swinging");
     }
 
     private static AnimationState.Wearer wearer(LivingEntity entity, IHeroData data, Holder holder) {
