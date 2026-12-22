@@ -25,6 +25,9 @@ public abstract class EntitySizeMixin {
     @Unique
     private float fiskheroes$lastFlat = 1.0f;
 
+    @Unique
+    private float fiskheroes$lastShape = 17.0f;
+
     @Inject(method = "tick", at = @At("HEAD"))
     private void fiskheroes$onTickRefreshScale(CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
@@ -34,6 +37,12 @@ public abstract class EntitySizeMixin {
         float currentScale = MixinHooks.getScale(self);
         if (Math.abs(currentScale - this.fiskheroes$lastScale) > 1.0e-4f) {
             this.fiskheroes$lastScale = currentScale;
+            this.refreshDimensions();
+        }
+        // Width and eye height change with the ceiling and rappel poses
+        float shape = MixinHooks.getEyeFactor(self) + MixinHooks.getWidthFactor(self) * 16.0f;
+        if (Math.abs(shape - this.fiskheroes$lastShape) > 1.0e-4f) {
+            this.fiskheroes$lastShape = shape;
             this.refreshDimensions();
         }
         float flat = MixinHooks.getFlatFactor(self);

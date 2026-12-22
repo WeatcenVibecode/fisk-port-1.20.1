@@ -28,19 +28,24 @@ final class FlightAutotestScript {
 
     /** Scripted-input scenarios are recognised by file name: {@code flight_*} (take-off, boost, roll, dive) and {@code walk_*}. */
     static boolean isScripted(String fileName) {
-        return fileName.startsWith("flight_") || fileName.startsWith("walk_");
+        return fileName.startsWith("flight_") || fileName.startsWith("walk_") || fileName.startsWith("web_");
     }
 
     static void releaseKeys(Minecraft mc) {
         var o = mc.options;
         o.keyUp.setDown(false);
         o.keyJump.setDown(false);
+        o.keyShift.setDown(false);
         o.keySprint.setDown(false);
         o.keyRight.setDown(false);
         o.keyLeft.setDown(false);
     }
 
     static void tick(Minecraft mc, int t, String fileName) {
+        if (fileName.startsWith("web_")) {
+            WebAutotestScript.tick(mc, t, fileName);
+            return;
+        }
         if (fileName.startsWith("walk_")) {
             // Walk forward (sprint from t=40) so the cape / limbs react to motion; the harness takes the shot at the end.
             if (t == 3) mc.options.keyUp.setDown(true);

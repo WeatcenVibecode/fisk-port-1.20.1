@@ -20,7 +20,8 @@
     "client.HumanoidModelMixin",
     "client.MinecraftTimerMixin",
     "client.SoundEngineMixin",
-    "client.CreativeModeInventoryScreenMixin"
+    "client.CreativeModeInventoryScreenMixin",
+    "client.MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.hero.modifier.movement;
 
+import com.fiskmods.heroes.common.flight.CeilingCrawl;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
@@ -36,7 +37,12 @@ public class WallCrawlingModifier implements IHeroModifier {
         if (data == null) return;
         if (entity == null) return;
 
-        if (data.getBoolean(DATA_DISABLED) || entity.isInWater() || data.getBoolean("fiskheroes:flying")) {
+        if (data.getBoolean(DATA_DISABLED)) {
+            CeilingCrawl.set(data, false);
+        } else {
+            CeilingCrawl.serverTick(entity, data);
+        }
+        if (data.getBoolean(DATA_DISABLED) || CeilingCrawl.isCrawling(data) || entity.isInWater() || data.getBoolean("fiskheroes:flying")) {
             if (data.getBoolean(DATA_WALL_CRAWLING)) {
                 data.set(DATA_WALL_CRAWLING, false, true);
             }

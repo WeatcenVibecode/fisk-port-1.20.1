@@ -163,6 +163,35 @@ public final class MixinHooks {
         return 0.33333334f * f + (1.0f - f);
     }
 
+    /** Original {@code PlayerSize}: hanging from a ceiling the hitbox is half as wide again. */
+    public static float getWidthFactor(@Nullable Entity entity) {
+        return isCeilingCrawling(entity) && getFlatFactor(entity) >= 1.0f ? 1.4999999f : 1.0f;
+    }
+
+    /** Original {@code PlayerPerspective.eyeHeight}: flat poses, hanging from a ceiling and rappelling upside down. */
+    public static float getEyeFactor(@Nullable Entity entity) {
+        float factor = getFlatFactor(entity);
+        if (factor >= 1.0f && isCeilingCrawling(entity)) {
+            factor = 0.65f;
+        }
+        if (entity instanceof LivingEntity living) {
+            IHeroData data = getHeroData(living);
+            if (data != null) {
+                float rappel = Math.max(0.0f, Math.min(1.0f, data.getFloat("fiskheroes:web_rappel_timer")));
+                factor *= 0.22222224f * rappel + (1.0f - rappel);
+            }
+        }
+        return factor;
+    }
+
+    public static boolean isCeilingCrawling(@Nullable Entity entity) {
+        if (!(entity instanceof LivingEntity living)) {
+            return false;
+        }
+        IHeroData data = getHeroData(living);
+        return data != null && data.getBoolean("fiskheroes:ceiling_crawl");
+    }
+
     public static boolean isWallCrawling(@Nullable IHeroData data) {
         return data != null && data.getBoolean(KEY_WALL_CRAWLING);
     }

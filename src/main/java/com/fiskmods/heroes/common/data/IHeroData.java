@@ -17,6 +17,7 @@ public interface IHeroData {
             "fiskheroes:utility_belt_type", -1,
             "fiskheroes:prev_utility_belt_type", -1,
             "fiskheroes:scale", 1.0f,
+            "fiskheroes:web_rope_id", -1,
             "fiskheroes:ticks_since_swinging", 32767,
             "fiskheroes:ticks_since_gunshot", 32767,
             "fiskheroes:grab_id", -1,

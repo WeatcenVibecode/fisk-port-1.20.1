@@ -21,8 +21,12 @@ public abstract class PlayerSizeMixin {
         Player self = (Player) (Object) this;
         float scale = MixinHooks.getScale(self);
         float flat = MixinHooks.getFlatFactor(self);
-        if (Math.abs(scale - 1.0f) > 1.0e-4f || flat < 1.0f) {
-            cir.setReturnValue(cir.getReturnValue().scale(scale, scale * flat));
+        float wide = MixinHooks.getWidthFactor(self);
+        // Hanging from a ceiling the height stays the standing one (1.7.10 had no crouched hitbox to shrink into)
+        boolean hanging = pose != Pose.SLEEPING && MixinHooks.isCeilingCrawling(self);
+        if (hanging || Math.abs(scale - 1.0f) > 1.0e-4f || flat < 1.0f || wide != 1.0f) {
+            EntityDimensions base = hanging ? Player.STANDING_DIMENSIONS : cir.getReturnValue();
+            cir.setReturnValue(base.scale(scale * wide, scale * flat));
         }
     }
 
@@ -33,8 +37,10 @@ public abstract class PlayerSizeMixin {
             CallbackInfoReturnable<Float> cir
     ) {
         Player self = (Player) (Object) this;
-        float scale = MixinHooks.getScale(self) * MixinHooks.getFlatFactor(self);
-        if (Math.abs(scale - 1.0f) > 1.0e-4f) {
+        float scale = MixinHooks.getScale(self) * MixinHooks.getEyeFactor(self);
+        if (pose != Pose.SLEEPING && MixinHooks.isCeilingCrawling(self)) {
+            cir.setReturnValue(1.62f * scale);
+        } else if (Math.abs(scale - 1.0f) > 1.0e-4f) {
             cir.setReturnValue(cir.getReturnValue() * scale);
         }
     }

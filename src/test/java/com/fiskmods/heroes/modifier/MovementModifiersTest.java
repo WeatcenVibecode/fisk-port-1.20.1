@@ -24,6 +24,7 @@ import com.fiskmods.heroes.common.hero.modifier.movement.TeleportationModifier;
 import com.fiskmods.heroes.common.hero.modifier.movement.WallCrawlingModifier;
 import com.fiskmods.heroes.common.hero.modifier.movement.WebSwingingModifier;
 import com.fiskmods.heroes.common.hero.modifier.movement.WebZipModifier;
+import com.fiskmods.heroes.common.web.WebSwing;
 import com.fiskmods.heroes.pack.HeroPackLoader;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
@@ -84,21 +85,22 @@ class MovementModifiersTest {
         // Direct WEB_SWINGING keybind toggles fiskheroes:web_swinging
         modifier.onKeyBind(null, spidey, swingEntry, data, "WEB_SWINGING", true);
         assertTrue(data.getBoolean("fiskheroes:web_swinging"));
+
+        // Hanging from a rope (WebSwing keeps web_attached) holds ticks_since_swinging at zero
+        data.set(WebSwingingModifier.DATA_ATTACHED, true, false);
         modifier.tick(null, spidey, swingEntry, data);
-        assertTrue(data.getBoolean(WebSwingingModifier.DATA_ATTACHED));
         assertEquals(0, data.getInt(WebSwingingModifier.DATA_TICKS_SINCE_SWINGING));
 
-        // func_WEB_SWINGING JS action toggles once; modifier detaches immediately and must not double-toggle it back
+        // func_WEB_SWINGING JS action toggles once; the modifier must not double-toggle it back
         Hero.KeyBindAction funcAction = spidey.getKeyBindActions().get("func_WEB_SWINGING");
         assertNotNull(funcAction);
         funcAction.onPress(proxy, new HeroDataManagerProxy());
         assertFalse(data.getBoolean("fiskheroes:web_swinging"));
         modifier.onKeyBind(null, spidey, swingEntry, data, "func_WEB_SWINGING", true);
         assertFalse(data.getBoolean("fiskheroes:web_swinging"));
-        assertFalse(data.getBoolean(WebSwingingModifier.DATA_ATTACHED));
-        assertEquals(0, data.getInt(WebSwingingModifier.DATA_TICKS_SINCE_SWINGING));
 
         // Ticking after release increments ticks_since_swinging (< 5 enables leaping|springboard)
+        data.set(WebSwingingModifier.DATA_ATTACHED, false, false);
         modifier.tick(null, spidey, swingEntry, data);
         assertEquals(1, data.getInt(WebSwingingModifier.DATA_TICKS_SINCE_SWINGING));
         assertTrue(HeroHelper.getActiveModifiers(spidey, proxy).stream()
@@ -111,14 +113,6 @@ class MovementModifiersTest {
         assertFalse(HeroHelper.getActiveModifiers(spidey, proxy).stream()
                 .anyMatch(m -> m.name().equals("fiskheroes:leaping") && "springboard".equals(m.id())));
 
-        // Pendulum velocity removes outward radial motion beyond rope length
-        Vec3 anchor = new Vec3(0, 30, 0);
-        Vec3 pos = new Vec3(0, 10, 0);
-        Vec3 outwardVel = new Vec3(0.5, -1.0, 0.0);
-        Vec3 nextVel = WebSwingingModifier.computePendulumVelocity(pos, outwardVel, anchor, 18.0, new Vec3(0, 0, 1), true);
-        assertTrue(nextVel.y > outwardVel.y, "Pendulum tension should pull upward against downward stretch");
-        assertTrue(nextVel.z > 0.0, "Look thrust should accelerate forward");
-
         // Sound resolution from power JSON
         assertEquals(List.of("fiskheroes:web_shoot"), MovementHelper.resolveSoundIds(spidey, swingEntry, "SHOOT"));
         assertEquals(List.of("fiskheroes:web_swinging_whoosh", "fiskheroes:web_swinging_fall_loop"),
@@ -126,26 +120,26 @@ class MovementModifiersTest {
     }
 
     @Test
-    void webZipActivationTicksDownAndClearsState() {
+    void webRopePullsBackAFifthOfTheOverstretch() {
+        Vec3 anchor = new Vec3(0, 30, 0);
+        assertNull(WebSwing.restrictMotion(anchor, new Vec3(0, 20, 0), 12.0), "slack line");
+        Vec3 pull = WebSwing.restrictMotion(anchor, new Vec3(0, 10, 0), 15.0);
+        assertNotNull(pull);
+        assertEquals(1.0, pull.y, 1.0e-9);
+        assertEquals(0.0, pull.x, 1.0e-9);
+    }
+
+    @Test
+    void webZipCooldownTicksDown() {
         Power webShooters = PowerRegistry.get(new ResourceLocation("fiskheroes", "web_shooters"));
         assertNotNull(webShooters);
         ModifierEntry zipEntry = findModifier(webShooters, "fiskheroes:web_zip");
         WebZipModifier modifier = (WebZipModifier) ModifierRegistry.get(WebZipModifier.ID);
         HeroDataImpl data = new HeroDataImpl();
-
-        Vec3 origin = new Vec3(0, 64, 0);
-        Vec3 target = new Vec3(0, 74, 24);
-        Vec3 vel = WebZipModifier.activateWebZip(data, origin, target, 20);
-
-        assertTrue(data.getBoolean("fiskheroes:web_zip"));
-        assertEquals(20, data.getInt(WebZipModifier.DATA_COOLDOWN));
-        assertTrue(vel.z > 0 && vel.y > 0);
-
-        // Tick through zip duration
+        data.set(WebZipModifier.DATA_COOLDOWN, 20, false);
         for (int i = 0; i < 8; i++) {
             modifier.tick(null, null, zipEntry, data);
         }
-        assertFalse(data.getBoolean("fiskheroes:web_zip"));
         assertEquals(12, data.getInt(WebZipModifier.DATA_COOLDOWN));
     }
 

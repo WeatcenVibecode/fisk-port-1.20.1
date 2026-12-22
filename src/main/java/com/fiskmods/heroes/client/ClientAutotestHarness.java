@@ -698,6 +698,13 @@ public final class ClientAutotestHarness {
             data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
         };
 
+        // Web slinging and ceiling crawling (scripted input, see WebAutotestScript)
+        list.add(new Scenario("web_swing_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -40.0f, 64, null, false, false));
+        list.add(new Scenario("web_swing_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -40.0f, 64, null, false, false));
+        list.add(new Scenario("web_ceiling_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -70.0f, 70, null, false, false));
+        list.add(new Scenario("web_ceiling_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -70.0f, 70, null, false, false));
+        list.add(new Scenario("web_zip_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -20.0f, 34, null, false, false));
+
         // Flight (scripted input, several shots per scenario, see FlightAutotestScript)
         list.add(new Scenario("flight_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
         list.add(new Scenario("flight_iron_man_fp.png", "fiskheroes:iron_man", CameraType.FIRST_PERSON, 0.0f, 0.0f, 345, null, false, false));

@@ -46,6 +46,19 @@ public final class FiskSoundEvents {
         entity.level().playSound(null, entity.getX(), entity.getY(), entity.getZ(), event, source, finalVol, finalPitch);
     }
 
+    /** A client-side only sound at the entity, for things the server does not know about. */
+    public static void playLocal(LivingEntity entity, String rawSoundId, float volume, float pitch) {
+        ResolvedSound resolved = resolve(rawSoundId);
+        ResourceLocation rl = resolved.soundId();
+        if (rl == null || !entity.level().isClientSide()) {
+            return;
+        }
+        SoundSource source = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL;
+        entity.level().playLocalSound(entity.getX(), entity.getY(), entity.getZ(), SoundEvent.createVariableRangeEvent(rl), source,
+                volume * (resolved.fromEventDef() ? resolved.volume() : 1.0f),
+                pitch * (resolved.fromEventDef() ? resolved.pitch() : 1.0f), false);
+    }
+
     public static ResolvedSound resolve(String rawSoundId) {
         ResolvedSound cached = CACHE.get(rawSoundId);
         if (cached != null) {

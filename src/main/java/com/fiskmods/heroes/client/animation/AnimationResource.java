@@ -66,6 +66,18 @@ public class AnimationResource {
         }
     }
 
+    /** An animation event: {@code timer} is its only data. */
+    public void evaluateEvent(float timer, Object entityProxy, FskEvalContext ctx) {
+        if (animation == null) {
+            return;
+        }
+        for (String name : new String[]{"data", "data_0", "data_1", "data_2", "data_3"}) {
+            ctx.set(name, 0.0);
+        }
+        ctx.set("data", timer);
+        animation.evaluate(ctx);
+    }
+
     public void evaluate(Object entityProxy, FskEvalContext ctx) {
         if (animation == null || !isConditionMet(entityProxy)) {
             return;

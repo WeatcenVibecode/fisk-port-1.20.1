@@ -118,6 +118,8 @@ public final class RenderScriptObjects {
     public static final class AnimationEventResource {
         public record Entry(AnimationResource anim, double weight) {}
         public final List<Entry> entries = new ArrayList<>();
+        /** Order against the other animations: lower plays first. */
+        public double priority;
 
         public void bindAnimation(AnimationResource anim, double weight) {
             if (anim != null) {

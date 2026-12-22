@@ -42,6 +42,10 @@ public final class ModNetwork {
                 ControlledFlightPacket::encode, ControlledFlightPacket::decode, ControlledFlightPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
+        CHANNEL.registerMessage(packetId++, PlayAnimationPacket.class,
+                PlayAnimationPacket::encode, PlayAnimationPacket::decode, PlayAnimationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

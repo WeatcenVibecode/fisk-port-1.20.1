@@ -92,6 +92,17 @@ public final class EntitiesWorldModule {
                     .build("sentry")
     );
 
+    public static final RegistryObject<EntityType<com.fiskmods.heroes.common.web.WebRopeEntity>> WEB_ROPE = ENTITY_TYPES.register(
+            "web_rope",
+            () -> EntityType.Builder.<com.fiskmods.heroes.common.web.WebRopeEntity>of(
+                            com.fiskmods.heroes.common.web.WebRopeEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .noSave()
+                    .build("web_rope")
+    );
+
     private EntitiesWorldModule() {}
 
     /**
@@ -122,5 +133,6 @@ public final class EntitiesWorldModule {
         event.registerEntityRenderer(TENTACLE.get(), TentacleRenderer::new);
         event.registerEntityRenderer(SHADOW_DOME.get(), ShadowDomeRenderer::new);
         event.registerEntityRenderer(SENTRY.get(), SentryRenderer::new);
+        event.registerEntityRenderer(WEB_ROPE.get(), com.fiskmods.heroes.client.render.WebRopeRenderer::new);
     }
 }

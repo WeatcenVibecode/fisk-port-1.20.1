@@ -33,7 +33,13 @@ public class HeroKeyBindPacket {
         /** Scroll wheel with the belt key held: value is the direction. */
         EQUIPMENT_SCROLL,
         /** Right click with a gadget taken out and an empty hand. */
-        USE_GADGET
+        USE_GADGET,
+        /** Right click with an empty hand while web swinging. */
+        WEB_SHOOT,
+        /** Scroll wheel while rappelling: value is the direction. */
+        WEB_RAPPEL,
+        /** The local client attached to (value 1) or let go of (0) a ceiling. */
+        CEILING_CRAWL
     }
 
     private final ActionType action;
@@ -153,6 +159,24 @@ public class HeroKeyBindPacket {
                             if (next == 0) {
                                 data.set("fiskheroes:speeding", false, true);
                             }
+                        }
+                    }
+                    case WEB_SHOOT -> {
+                        if (pkt.pressed) {
+                            com.fiskmods.heroes.common.web.WebSwing.shoot(player, hero, data);
+                        }
+                    }
+                    case WEB_RAPPEL -> {
+                        com.fiskmods.heroes.common.web.WebRopeEntity rope = com.fiskmods.heroes.common.web.WebSwing.ropeOf(player, data);
+                        if (rope != null && rope.getOwner() == player && data.getFloat("fiskheroes:web_rappel_timer") >= 1.0f) {
+                            rope.rappel(Integer.signum(pkt.value));
+                        }
+                    }
+                    case CEILING_CRAWL -> {
+                        boolean attach = pkt.value != 0;
+                        if (!attach || com.fiskmods.heroes.common.web.WebSwing.findModifier(player, "wall_crawling") != null
+                                && !data.getBoolean("fiskheroes:wall_crawling_disabled")) {
+                            com.fiskmods.heroes.common.flight.CeilingCrawl.set(data, attach);
                         }
                     }
                     case ABILITY_SLOT -> {

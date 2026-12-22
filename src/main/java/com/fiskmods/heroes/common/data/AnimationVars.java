@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.data;
 
+import com.fiskmods.heroes.common.animation.PlayerAnimation;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -40,8 +41,7 @@ public final class AnimationVars {
         data.incrementData("fiskheroes:wing_animation_timer", 6, gliding);
         data.incrementData("fiskheroes:gliding_timer", 10, 6, gliding);
         // ModifierWebSwinging
-        data.incrementData("fiskheroes:web_rappel_timer", 8,
-                data.getBoolean("fiskheroes:web_swinging") && data.getBoolean("fiskheroes:web_attached") && player.isShiftKeyDown());
+        com.fiskmods.heroes.common.web.WebSwing.tickTimers(player, data);
         // CommonSuitHandler: the arm stays raised for 14 ticks after a shot
         webAim(data, WEB_SHOOT_RIGHT, "fiskheroes:web_aim_right_timer");
         webAim(data, WEB_SHOOT_LEFT, "fiskheroes:web_aim_left_timer");
@@ -61,10 +61,12 @@ public final class AnimationVars {
     }
 
     /** A web gadget was fired: alternate hands like the original {@code IWebGadget.doUseAnimation}. */
-    public static void onWebShot(IHeroData data) {
+    public static PlayerAnimation onWebShot(IHeroData data) {
         int left = ticksSince(data, WEB_SHOOT_LEFT);
         int right = ticksSince(data, WEB_SHOOT_RIGHT);
-        data.set(right < 8 && right < left ? WEB_SHOOT_LEFT : WEB_SHOOT_RIGHT, 0, false);
+        boolean useLeft = right < 8 && right < left;
+        data.set(useLeft ? WEB_SHOOT_LEFT : WEB_SHOOT_RIGHT, 0, false);
+        return useLeft ? PlayerAnimation.WEB_SHOOT_LEFT : PlayerAnimation.WEB_SHOOT_RIGHT;
     }
 
     private static int ticksSince(IHeroData data, String key) {

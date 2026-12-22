@@ -126,11 +126,11 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:size_state", 0, false);
                 data.set("fiskheroes:intangible", false, false);
                 data.set("fiskheroes:wall_crawling", false, false);
+                com.fiskmods.heroes.common.flight.CeilingCrawl.set(data, false);
                 data.set("fiskheroes:slow_motion", false, false);
                 data.set("fiskheroes:slow_motion_timer", 0.0f, false);
                 data.set("fiskheroes:web_swinging", false, false);
                 data.set("fiskheroes:web_attached", false, false);
-                data.set("fiskheroes:web_zip", false, false);
                 data.set("fiskheroes:frost_walking", false, false);
                 data.set("fiskheroes:speeding", false, false);
                 data.set("fiskheroes:shield", false, false);
@@ -268,6 +268,9 @@ public final class HeroEventHandler {
             if (!hasWallCrawl && data.getBoolean("fiskheroes:wall_crawling")) {
                 data.set("fiskheroes:wall_crawling", false, true);
             }
+            if (!hasWallCrawl) {
+                com.fiskmods.heroes.common.flight.CeilingCrawl.set(data, false);
+            }
             if (!hasSlowMo && data.getBoolean("fiskheroes:slow_motion")) {
                 data.set("fiskheroes:slow_motion", false, true);
             }
@@ -324,6 +327,7 @@ public final class HeroEventHandler {
 
         HeroDataProvider.get(entity).ifPresent(data -> {
             HeroEntityProxy proxy = HeroHelper.createProxy(entity, data);
+            springboard(entity, data);
             double jump = 0.15 * (AttributeMath.value(hero.resolveAttributes(proxy), HeroAttribute.JUMP_HEIGHT, 1.0) - 1.0)
                     + 0.185 * (scaleOf(data) - 1.0);
             if (jump != 0.0) {
@@ -331,6 +335,22 @@ public final class HeroEventHandler {
                 entity.setDeltaMovement(vel.x, vel.y + jump, vel.z);
             }
         });
+    }
+
+    /** Original {@code CommonSuitHandler}: jumping right after a swing flips off into a dive. */
+    private static void springboard(LivingEntity entity, IHeroData data) {
+        if (entity.level().isClientSide() || data.getInt("fiskheroes:ticks_since_swinging") >= 5
+                || com.fiskmods.heroes.common.web.WebSwing.findModifier(entity, "web_swinging") == null
+                && com.fiskmods.heroes.common.web.WebSwing.findModifier(entity, "web_zip") == null) {
+            return;
+        }
+        com.fiskmods.heroes.common.web.WebRopeEntity rope = com.fiskmods.heroes.common.web.WebSwing.ropeOf(entity, data);
+        if (!(data.getFloat("fiskheroes:web_swinging_timer") > 0.0f) || rope == null || rope.isDetached()) {
+            com.fiskmods.heroes.common.network.PlayAnimationPacket.send(entity,
+                    com.fiskmods.heroes.common.animation.PlayerAnimation.SWING_LEAP, 17,
+                    com.fiskmods.heroes.common.animation.PlayerAnimation.SWING_DIVE, 5);
+        }
+        data.set("fiskheroes:ticks_since_swinging", 5, true);
     }
 
     @SubscribeEvent

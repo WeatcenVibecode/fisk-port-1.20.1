@@ -32,6 +32,7 @@ public final class FiskHeroesClientInit {
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(BlocksItemsModule::registerClientScreens));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> EntitiesWorldModule.registerRenderers(event));
         MixinHooks.registerPoseCallback(FiskHeroesClientInit::applyHeroPose);
+        com.fiskmods.heroes.client.animation.ClientAnimations.init();
     }
 
     private static void applyHeroPose(
@@ -73,7 +74,7 @@ public final class FiskHeroesClientInit {
             float limbSwingAmount
     ) {
         HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
-        if (renderer == null || renderer.getCustomAnimations().isEmpty()) {
+        if (renderer == null || renderer.getCustomAnimations().isEmpty() && renderer.getAnimationEvents().isEmpty()) {
             return;
         }
         IHeroData data = HeroDataProvider.get(entity).orElse(null);
