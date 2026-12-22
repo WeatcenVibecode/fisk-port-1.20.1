@@ -110,6 +110,9 @@ public final class WeaponRenderer {
             }
             float time = entity == null ? partialTick : entity.tickCount + partialTick;
             drawLines(pose, buffers, time);
+            if (entity != null && !script.beams.isEmpty() && !leftSide && renderType.startsWith("EQUIPPED")) {
+                WeaponMuzzle.drawn(entity, pose, root, renderType.equals("EQUIPPED_FIRST_PERSON"));
+            }
         }
         for (WeaponResources.LineEffect line : script.lines) {
             line.pending = false;

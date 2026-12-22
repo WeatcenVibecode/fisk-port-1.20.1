@@ -79,11 +79,14 @@ public final class WeaponShots {
         }
         double speed = Math.max(0.1, projectile.speed());
         int trail = Math.max(1, projectile.trail());
-        boolean firstPerson = shooter == mc.player && mc.options.getCameraType().isFirstPerson();
+        boolean firstPerson = shooter == mc.player && mc.getCameraEntity() == shooter && mc.options.getCameraType().isFirstPerson();
         float scale = MixinHooks.getScale(shooter);
         for (WeaponRenderer.Beam beam : renderer.activeBeams(shooter, mc.getFrameTime())) {
             for (WeaponResources.Beam entry : beam.entries()) {
-                Vec3 from = muzzle(shooter, entry.offset(firstPerson), firstPerson, scale);
+                Vec3 from = WeaponMuzzle.of(shooter, firstPerson);
+                if (from == null) {
+                    from = muzzle(shooter, entry.offset(firstPerson), firstPerson, scale);
+                }
                 for (Vec3 end : ends) {
                     double duration = Math.max(1.0e-3, shooter.getEyePosition().distanceTo(end) / speed);
                     TRACERS.add(new Tracer(from, end, duration, trail, beam.definition(), beam.rgb(), entry.size, entry.seed,
@@ -114,7 +117,8 @@ public final class WeaponShots {
             // 1.7.10 frame: +Z forward and +X to the player's left, rotated by pitch and yaw
             Vec3 v = new Vec3(offset.x * s, -offset.y * s, -offset.z * s);
             Vec3 turned = v.xRot(-shooter.getXRot() * Mth.DEG_TO_RAD).yRot(-shooter.getYRot() * Mth.DEG_TO_RAD);
-            return shooter.getEyePosition().add(turned).add(0.0, 0.21 * scale, 0.0);
+            // The original lowers its origin by 0.21 and adds it back here: the offset is from the eyes
+            return shooter.getEyePosition().add(turned);
         }
         Vec3 pos = shooter.position();
         Minecraft mc = Minecraft.getInstance();

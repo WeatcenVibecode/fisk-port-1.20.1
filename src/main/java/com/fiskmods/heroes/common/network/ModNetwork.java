@@ -61,6 +61,12 @@ public final class ModNetwork {
         CHANNEL.registerMessage(packetId++, DisguisePacket.class,
                 DisguisePacket::encode, DisguisePacket::decode, DisguisePacket::handle);
 
+        CHANNEL.registerMessage(packetId++, com.fiskmods.heroes.common.suitdata.SuitDownloadPacket.class,
+                com.fiskmods.heroes.common.suitdata.SuitDownloadPacket::encode,
+                com.fiskmods.heroes.common.suitdata.SuitDownloadPacket::decode,
+                com.fiskmods.heroes.common.suitdata.SuitDownloadPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

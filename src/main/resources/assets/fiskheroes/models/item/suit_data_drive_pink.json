@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "fiskheroes:item/suit_data_drive_pink"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "fiskheroes:stored": 1
+      },
+      "model": "fiskheroes:item/suit_data_drive_pink_active"
+    }
+  ]
+}

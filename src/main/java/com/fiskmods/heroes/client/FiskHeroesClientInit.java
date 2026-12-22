@@ -42,6 +42,12 @@ public final class FiskHeroesClientInit {
                     int blue = Math.min(Math.round((grass & 0xFF) * 1.2f), 255);
                     return grass & 0xFF0000 | green << 8 | blue;
                 }, com.fiskmods.heroes.common.block.BlocksItemsModule.HEART_SHAPED_HERB_PLANT.get()));
+        // A drive with suits on it shows as lit
+        modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() ->
+                com.fiskmods.heroes.common.block.BlocksItemsModule.SUIT_DRIVES.forEach(drive ->
+                        net.minecraft.client.renderer.item.ItemProperties.register(drive.get(),
+                                new net.minecraft.resources.ResourceLocation("fiskheroes", "stored"), (stack, level, entity, seed) ->
+                                        com.fiskmods.heroes.common.suitdata.SuitDriveItem.get(stack).isEmpty() ? 0.0f : 1.0f))));
         // The Velocity-9 bottle's contents, in the original's colour
         modBus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(
                 (stack, layer) -> layer == 0 ? 0x610000 : -1,

@@ -314,6 +314,14 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> TUTRIDIUM_SHOVEL = registerItem("tutridium_shovel",
             () -> new net.minecraft.world.item.ShovelItem(com.fiskmods.heroes.common.tool.Tutridium.TIER, 1.5f, -3.0f, new Item.Properties()));
 
+    public static final RegistryObject<Block> SUIT_DATABASE = registerBlock("suit_database",
+            () -> new com.fiskmods.heroes.common.suitdata.SuitDatabaseBlock(metalBlockProps(MapColor.METAL, 3.0f, 6.0f, 0)));
+    public static final List<RegistryObject<Item>> SUIT_DRIVES = java.util.Arrays.stream(
+                    com.fiskmods.heroes.common.suitdata.SuitDriveItem.COLORS)
+            .map(color -> BlocksItemsModule.<Item>registerItem("suit_data_drive_" + color,
+                    () -> new com.fiskmods.heroes.common.suitdata.SuitDriveItem(new Item.Properties().stacksTo(1))))
+            .toList();
+
     // ===== Primary Equipment Weapons =====
     public static final RegistryObject<Item> CAPTAIN_AMERICAS_SHIELD = registerItem("captain_americas_shield",
             () -> new CapsShieldItem(new Item.Properties().rarity(Rarity.RARE)));

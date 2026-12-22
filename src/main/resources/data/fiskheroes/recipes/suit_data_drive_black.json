@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "tTt",
+    "tRt",
+    " I "
+  ],
+  "key": {
+    "t": {
+      "item": "fiskheroes:titanium_nugget"
+    },
+    "T": {
+      "item": "fiskheroes:titanium_ingot"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_data_drive_black"
+  }
+}

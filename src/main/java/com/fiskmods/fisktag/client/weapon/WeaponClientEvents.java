@@ -156,6 +156,7 @@ public final class WeaponClientEvents {
     }
 
     private static void onRenderLevel(RenderLevelStageEvent event) {
+        WeaponMuzzle.worldProjection = event.getProjectionMatrix().m11();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || WeaponShots.isEmpty()) {
             return;
         }

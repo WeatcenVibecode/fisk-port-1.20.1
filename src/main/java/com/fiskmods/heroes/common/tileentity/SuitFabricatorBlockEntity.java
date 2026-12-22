@@ -48,7 +48,9 @@ import java.util.Set;
 public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
     public static final int INPUT_SLOTS = 6;
     public static final int OUTPUT_SLOTS = 4;
-    public static final int TOTAL_SLOTS = INPUT_SLOTS + OUTPUT_SLOTS;
+    /** The suit data drive the fabricator reads what to build from. */
+    public static final int DRIVE_SLOT = INPUT_SLOTS + OUTPUT_SLOTS;
+    public static final int TOTAL_SLOTS = DRIVE_SLOT + 1;
 
     private static final int[] INPUT_INDICES = {0, 1, 2, 3, 4, 5};
     private static final int[] OUTPUT_INDICES = {6, 7, 8, 9};
@@ -152,6 +154,11 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
                 recipe, node, unlocked, available, isCosmic(), creative);
         if (!check.ok()) {
             return check;
+        }
+
+        // The original builds only what is on the drive in the machine
+        if (!creative && !com.fiskmods.heroes.common.suitdata.SuitDriveItem.get(items.get(DRIVE_SLOT)).contains(suitId)) {
+            return FabricatorUnlockManager.CheckResult.failure("gui.suit_fabricator.noDrive");
         }
 
         if (!creative && !FabricatorUnlockManager.consumeItems(recipe.getItemCosts(), this, player.getInventory())) {
@@ -288,7 +295,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
 
     @Override
     public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
-        return index >= INPUT_SLOTS && index < TOTAL_SLOTS;
+        return index >= INPUT_SLOTS && index < DRIVE_SLOT;
     }
 
     @Override

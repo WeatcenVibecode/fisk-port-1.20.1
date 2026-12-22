@@ -81,6 +81,13 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
             });
         }
 
+        addSlot(new Slot(container, SuitFabricatorBlockEntity.DRIVE_SLOT, 238, 100) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
+            }
+        });
+
         // Player inventory (3 rows x 9)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -147,7 +154,9 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                if (!moveItemStackTo(stack, 0, INPUT_COUNT, false)) {
+                boolean drive = stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
+                if (!(drive ? moveItemStackTo(stack, SuitFabricatorBlockEntity.DRIVE_SLOT, MACHINE_SLOTS, false)
+                        : moveItemStackTo(stack, 0, INPUT_COUNT, false))) {
                     if (index < playerStart + 27) {
                         if (!moveItemStackTo(stack, playerStart + 27, playerEnd, false)) {
                             return ItemStack.EMPTY;
