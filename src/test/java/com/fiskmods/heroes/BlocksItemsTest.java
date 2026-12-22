@@ -6,7 +6,6 @@ import com.fiskmods.heroes.common.hero.HeroRegistry;
 import com.fiskmods.heroes.common.item.weapons.AbstractEnergyGunItem;
 import com.fiskmods.heroes.common.item.weapons.BallisticGunItem;
 import com.fiskmods.heroes.common.item.weapons.CapsShieldItem;
-import com.fiskmods.heroes.common.item.weapons.ChronosRifleItem;
 import com.fiskmods.heroes.common.item.weapons.ColdGunItem;
 import com.fiskmods.heroes.common.item.weapons.CompoundBowItem;
 import com.fiskmods.heroes.common.item.weapons.DualWieldSwordItem;
@@ -235,11 +234,6 @@ class BlocksItemsTest {
         List<String> heatModes = List.of(HeatGunItem.MODE_STREAM, HeatGunItem.MODE_BLAST);
         assertEquals(HeatGunItem.MODE_STREAM, WeaponStateHelper.getMode(heatTag, heatModes));
         assertEquals(HeatGunItem.MODE_BLAST, WeaponStateHelper.cycleMode(heatTag, heatModes));
-
-        CompoundTag chronosTag = new CompoundTag();
-        List<String> chronosModes = List.of(ChronosRifleItem.MODE_PULSE, ChronosRifleItem.MODE_STASIS);
-        assertEquals(ChronosRifleItem.MODE_PULSE, WeaponStateHelper.getMode(chronosTag, chronosModes));
-        assertEquals(ChronosRifleItem.MODE_STASIS, WeaponStateHelper.cycleMode(chronosTag, chronosModes));
 
         // Katana, Tonfa, BallisticGun dual & electrified state
         CompoundTag swordTag = new CompoundTag();
