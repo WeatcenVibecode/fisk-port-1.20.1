@@ -54,6 +54,15 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
             CombatHelper.spawnImpactParticles(entity.level(), particle, hit.hitPos(), IMPACT_PARTICLES_PER_TICK);
         }
 
+        // Original onShoot: these beams get through a victim's hit cooldown every few ticks
+        int pierce = switch (id.getPath()) {
+            case "energy_projection" -> 4;
+            case "charged_beam" -> 6;
+            default -> 0;
+        };
+        if (hit.entity() != null && pierce > 0 && entity.tickCount % pierce == 0) {
+            hit.entity().invulnerableTime = 0;
+        }
         if (hit.entity() != null) {
             CombatHelper.applyDamageProfile(entity, hit.entity(), profile, defaultDamage(), 1.0f, look, defaultKnockback(cfg));
         } else if (hit.blockPos() != null && canGrief && canHeatBlocks && CombatHelper.canGrief(entity)) {
