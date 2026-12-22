@@ -70,6 +70,32 @@ public final class ClientEventHandler {
                 && ClientKeyBindings.ABILITY_KEYS[def.slot() - 1].isDown());
     }
 
+    /** Original key slot -1 is the attack button: held, it takes aim where the suit can aim right now. */
+    private static boolean attackAims(Minecraft mc) {
+        if (mc.player == null || mc.screen != null) {
+            return false;
+        }
+        Hero hero = HeroHelper.getHero(mc.player);
+        var data = HeroDataProvider.get(mc.player).orElse(null);
+        if (hero == null || data == null
+                || hero.getKeyBinds().stream().noneMatch(def -> def.slot() == ClientKeyBindings.AIM_SLOT)) {
+            return false;
+        }
+        var proxy = HeroHelper.createProxy(mc.player, data);
+        var canAim = hero.getSuppliedFunctions().get("canAim");
+        return hero.isKeyBindEnabled(proxy, "AIM")
+                && (canAim == null || !Boolean.FALSE.equals(canAim.invoke(proxy)));
+    }
+
+    /** The button that aims neither strikes nor mines. */
+    @SubscribeEvent
+    public static void onAttack(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isAttack() && attackAims(Minecraft.getInstance())) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -131,7 +157,7 @@ public final class ClientEventHandler {
             }
         }
 
-        boolean aimDown = ClientKeyBindings.ABILITY_AIM.isDown();
+        boolean aimDown = ClientKeyBindings.ABILITY_AIM.isDown() || mc.options.keyAttack.isDown() && attackAims(mc);
         if (aimDown != lastAimState) {
             lastAimState = aimDown;
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, ClientKeyBindings.AIM_SLOT, aimDown));

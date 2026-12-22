@@ -123,6 +123,10 @@ public class BallisticGunItem extends Item {
             return InteractionResultHolder.consume(stack);
         }
 
+        if (!canShoot(player)) {
+            return InteractionResultHolder.pass(stack);
+        }
+
         if (player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(stack);
         }
@@ -168,6 +172,15 @@ public class BallisticGunItem extends Item {
 
         player.getCooldowns().addCooldown(this, cooldownTicks);
         return InteractionResultHolder.consume(stack);
+    }
+
+    /** Original {@code ItemGun.canUseGun}: a suit that knows guns, taking aim. */
+    private static boolean canShoot(Player player) {
+        var hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(player);
+        var data = com.fiskmods.heroes.common.data.HeroDataProvider.get(player).orElse(null);
+        return hero != null && data != null && data.getBoolean("fiskheroes:aiming")
+                && hero.getHasPermission() != null && hero.getHasPermission().test(
+                        com.fiskmods.heroes.common.hero.HeroHelper.createProxy(player, data), "USE_GUN");
     }
 
     @Override

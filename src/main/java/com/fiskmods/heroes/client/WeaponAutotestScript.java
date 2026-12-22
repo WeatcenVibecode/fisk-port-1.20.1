@@ -92,6 +92,7 @@ final class WeaponAutotestScript {
             if (t == 2) {
                 server(mc, sp -> give(sp, prefix.substring("weapon_fire_".length())));
             }
+            mc.options.keyAttack.setDown(t >= 6 && t <= 16); // taking aim
             if (t == 12) KeyMapping.click(mc.options.keyUse.getKey());
             // A grab holds the frame drawn before this tick, so the shot (made in tick 13) shows from 14 on
             grab(mc, t, 14, prefix + "_flash.png");
@@ -228,6 +229,7 @@ final class WeaponAutotestScript {
             grab(mc, t, 51, prefix + "_tracer.png");
             return;
         }
+        mc.options.keyAttack.setDown(t >= 6 && t <= 16); // pistols only fire while aiming
         if (t == 12) {
             KeyMapping.click(mc.options.keyUse.getKey());
         }

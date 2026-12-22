@@ -59,10 +59,8 @@ public final class HeroHudOverlay {
                             ? I18n.get(mapping.getName()) + ": " + mapping.getTranslatedKeyMessage().getString()
                             : mapping.getTranslatedKeyMessage().getString();
                 } else if (def.slot() == ClientKeyBindings.AIM_SLOT) {
-                    KeyMapping aim = ClientKeyBindings.ABILITY_AIM;
-                    keyLabel = aim.isUnbound()
-                            ? I18n.get(aim.getName()) + ": " + aim.getTranslatedKeyMessage().getString()
-                            : aim.getTranslatedKeyMessage().getString();
+                    // Original key slot -1: the attack button aims (the aim key works too)
+                    keyLabel = Minecraft.getInstance().options.keyAttack.getTranslatedKeyMessage().getString();
                 } else {
                     keyLabel = String.valueOf(def.slot());
                 }

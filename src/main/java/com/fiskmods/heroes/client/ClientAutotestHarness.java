@@ -778,7 +778,9 @@ public final class ClientAutotestHarness {
             list.add(new Scenario("weapon_use_" + item + ".png", "fiskheroes:dark_archer", CameraType.FIRST_PERSON,
                     0.0f, 0.0f, 34, null, false, false));
         }
-        list.add(weaponScenario("weapon_fire_desert_eagle.png", 20));
+        // Pistols only shoot for a suit that knows guns
+        list.add(new Scenario("weapon_fire_desert_eagle.png", "fiskheroes:deadpool_xmen", CameraType.FIRST_PERSON,
+                0.0f, 0.0f, 20, null, false, false));
         for (String[] livery : new String[][]{{"katana", "deathstroke_dceu"},
                 {"katana_dual", "deadpool_xmen"}, {"desert_eagle", "deathstroke_dceu"}, {"compound_bow", "arsenal"}}) {
             list.add(new Scenario("weapon_livery_" + livery[0] + "__" + livery[1] + ".png", "fiskheroes:" + livery[1],
