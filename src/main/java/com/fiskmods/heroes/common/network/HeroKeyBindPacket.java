@@ -175,12 +175,7 @@ public class HeroKeyBindPacket {
                     }
                     case SPEED_DELTA -> {
                         if (pkt.pressed) {
-                            int maxLevels = 5;
-                            for (AttributeEntry attr : hero.resolveAttributes(proxy)) {
-                                if (attr.attribute() == HeroAttribute.BASE_SPEED_LEVELS) {
-                                    maxLevels = Math.max(1, (int) Math.floor(attr.amount() + 1.0e-6));
-                                }
-                            }
+                            int maxLevels = com.fiskmods.heroes.common.speed.SpeedBars.max(player);
                             int current = data.getInt("fiskheroes:speed");
                             int next = Math.max(0, Math.min(maxLevels, current + pkt.value));
                             data.set("fiskheroes:speed", next, true);

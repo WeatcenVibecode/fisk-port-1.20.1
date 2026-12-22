@@ -1,4 +1,7 @@
 {
+  "item.fiskheroes.velocity_nine": "Велосити-9",
+  "effect.fiskheroes.velocity_nine": "Велосити-9",
+  "effect.fiskheroes.speed_sickness": "Скоростная болезнь",
   "block.fiskheroes.weapon_crate": "Ящик с оружием",
   "block.fiskheroes.moonshroom": "Лунный гриб",
   "block.fiskheroes.moonshroom_cap": "Шляпка лунного гриба",

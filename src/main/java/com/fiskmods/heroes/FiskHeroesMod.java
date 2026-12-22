@@ -44,6 +44,7 @@ public class FiskHeroesMod {
         ModItems.register(modBus);
         BlocksItemsModule.register(modBus);
         com.fiskmods.heroes.common.world.moon.Moon.register(modBus);
+        com.fiskmods.heroes.common.speed.Velocity9.register(modBus);
         com.fiskmods.heroes.common.world.nexus.EternityNexus.register(modBus);
         EntitiesWorldModule.register(modBus);
         SideModulesBootstrap.register(modBus);

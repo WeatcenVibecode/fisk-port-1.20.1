@@ -1,10 +1,7 @@
 package com.fiskmods.heroes.common.hero.modifier;
 
-import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.data.IHeroData;
-import com.fiskmods.heroes.common.hero.AttributeEntry;
 import com.fiskmods.heroes.common.hero.Hero;
-import com.fiskmods.heroes.common.hero.HeroAttribute;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,12 +19,7 @@ public class SuperSpeedModifier implements IHeroModifier {
     @Override
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         boolean speeding = data.getBoolean("fiskheroes:speeding");
-        int maxLevels = 5;
-        for (AttributeEntry attr : hero.resolveAttributes(HeroHelper.createProxy(entity, data))) {
-            if (attr.attribute() == HeroAttribute.BASE_SPEED_LEVELS) {
-                maxLevels = Math.max(1, (int) Math.floor(attr.amount() + 1.0e-6));
-            }
-        }
+        int maxLevels = com.fiskmods.heroes.common.speed.SpeedBars.max(entity);
         int speedLevel = data.getInt("fiskheroes:speed");
         if (speedLevel <= 0 && speeding) {
             speedLevel = maxLevels; // original: an unset speed setting starts at the maximum

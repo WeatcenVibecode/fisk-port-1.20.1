@@ -1,4 +1,7 @@
 {
+  "item.fiskheroes.velocity_nine": "Velocity-9",
+  "effect.fiskheroes.velocity_nine": "Velocity-9",
+  "effect.fiskheroes.speed_sickness": "Speed Sickness",
   "block.fiskheroes.weapon_crate": "Weapon Crate",
   "block.fiskheroes.moonshroom": "Moonshroom",
   "block.fiskheroes.moonshroom_cap": "Moonshroom Cap",

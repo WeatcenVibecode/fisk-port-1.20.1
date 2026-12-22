@@ -245,6 +245,8 @@ public final class BlocksItemsModule {
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(
                     com.fiskmods.heroes.common.entity.EntitiesWorldModule.CREETLE, 5915790, 5159568, new Item.Properties()));
     public static final RegistryObject<Item> MOONSHROOM_ROD = registerItem("moonshroom_rod", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VELOCITY_NINE = registerItem("velocity_nine",
+            () -> new com.fiskmods.heroes.common.speed.Velocity9.Drink(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));
