@@ -700,7 +700,7 @@ public final class ClientAutotestHarness {
         // Shots in flight (see ShotAutotestScript): {ability, hero, ticks after firing}
         for (String[] shot : new String[][] {{"repulsor_blast", "iron_man", "2"}, {"energy_bolt", "iron_man_mk50", "1"},
                 {"fireball", "firestorm", "4"}, {"icicles", "killer_frost", "1"}, {"spike_burst", "senor_cactus", "1"},
-                {"chronos_rifle", "chronos", "1"}, {"rips_gun", "rip_hunter", "1"}}) {
+                {"chronos_rifle", "chronos", "1"}, {"rips_gun", "rip_hunter", "1"}, {"shield_throwing", "captain_america", "3"}}) {
             for (String view : new String[] {"side", "fp"}) {
                 list.add(new Scenario("shot_" + shot[0] + "_" + view + ".png", "fiskheroes:" + shot[1], CameraType.FIRST_PERSON,
                         0.0f, 0.0f, ShotAutotestScript.FIRE_TICK + Integer.parseInt(shot[2]), null, view.equals("side"), false));

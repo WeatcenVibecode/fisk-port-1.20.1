@@ -79,15 +79,8 @@ public class FiskHeroesMod {
             }
             String path = abilityId.getPath();
             if ("shield_throwing".equals(path)) {
-                if (!shooter.level().isClientSide()) {
-                    ThrownShieldEntity shield = new ThrownShieldEntity(shooter.level(), shooter);
-                    Vec3 spawnPos = origin.add(dir.scale(0.65));
-                    shield.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
-                    shield.setDamage(CombatHelper.getFloat(cfg, "damage", 10.0f));
-                    shield.setMaxRange(CombatHelper.getFloat(cfg, "range", 36.0f));
-                    shield.setDeltaMovement(dir.scale(2.5)); // original EntityThrownShield velocity
-                    shooter.level().addFreshEntity(shield);
-                }
+                ThrownShieldEntity.throwHeld(shooter,
+                        !cfg.has("canDoGriefing") || cfg.get("canDoGriefing").getAsBoolean());
                 return true;
             }
 

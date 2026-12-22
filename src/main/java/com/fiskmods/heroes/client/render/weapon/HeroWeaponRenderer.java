@@ -140,7 +140,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** A stored weapon on the suit: the original renderers' {@code EQUIPPED_SUIT} branch. */
-    void onSuit(PoseStack pose, MultiBufferSource buffers, ItemStack stack, LivingEntity wearer, int light,
+    public void onSuit(PoseStack pose, MultiBufferSource buffers, ItemStack stack, @Nullable LivingEntity wearer, int light,
                 float partial) {
         HeroWeapon weapon = HeroWeapon.of(stack);
         if (weapon == null) {

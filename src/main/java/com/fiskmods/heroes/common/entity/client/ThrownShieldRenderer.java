@@ -3,6 +3,8 @@ package com.fiskmods.heroes.common.entity.client;
 import com.fiskmods.heroes.common.projectile.ThrownShieldEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.fiskmods.heroes.client.render.weapon.HeroWeaponRenderer;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -29,20 +31,13 @@ public class ThrownShieldRenderer extends EntityRenderer<ThrownShieldEntity> {
             int packedLight
     ) {
         poseStack.pushPose();
-        float spin = (entity.tickCount + partialTick) * 32.0f;
-        poseStack.mulPose(Axis.YP.rotationDegrees(spin));
-
-        String variant = entity.getVariant();
-        int outerColor = "stealth".equalsIgnoreCase(variant) ? 0x1E3A8A : 0xDC2626;
-        int innerColor = "stealth".equalsIgnoreCase(variant) ? 0x94A3B8 : 0xF8FAFC;
-        int centerColor = "stealth".equalsIgnoreCase(variant) ? 0x0F172A : 0x1D4ED8;
-
-        RendererHelper.drawColoredBox(poseStack, buffer, 0.42f, 0.045f, 0.42f, outerColor, 255, packedLight);
-        poseStack.translate(0.0f, 0.01f, 0.0f);
-        RendererHelper.drawColoredBox(poseStack, buffer, 0.28f, 0.048f, 0.28f, innerColor, 255, packedLight);
-        poseStack.translate(0.0f, 0.01f, 0.0f);
-        RendererHelper.drawColoredBox(poseStack, buffer, 0.14f, 0.052f, 0.14f, centerColor, 255, packedLight);
-
+        // Original RenderThrownShield
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.yRotO, entity.getYRot()) - 90.0f));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(partialTick, entity.xRotO, entity.getXRot())));
+        poseStack.mulPose(Axis.XP.rotationDegrees(180.0f));
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTick, entity.prevSpinTime, entity.spinTime) * 32.0f));
+        HeroWeaponRenderer.instance().onSuit(poseStack, buffer, entity.getShieldStack(), entity.thrower(), packedLight,
+                partialTick);
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }

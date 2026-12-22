@@ -126,24 +126,7 @@ public class CapsShieldItem extends Item {
             return false;
         }
         player.getCooldowns().addCooldown(this, 24);
-        if (!level.isClientSide()) {
-            float damage = 8.0f + WeaponRaycastHelper.getHeroAttributeBonus(player, HeroAttribute.WEAPON_DAMAGE);
-            List<LivingEntity> targets = WeaponRaycastHelper.raycastPiercingEntities(level, player, THROW_RANGE, 0.65);
-            int maxRicochets = 3;
-            Vec3 knock = player.getLookAngle().scale(0.6);
-
-            for (int i = 0; i < Math.min(maxRicochets, targets.size()); i++) {
-                LivingEntity target = targets.get(i);
-                target.hurt(player.damageSources().playerAttack(player), damage);
-                target.push(knock.x, 0.2, knock.z);
-                if (level instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 8, 0.2, 0.2, 0.2, 0.1);
-                }
-                damage *= 0.85f;
-            }
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.9f, 1.2f);
-        }
+        com.fiskmods.heroes.common.projectile.ThrownShieldEntity.throwHeld(player, true);
         return true;
     }
 

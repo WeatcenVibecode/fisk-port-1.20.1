@@ -54,7 +54,7 @@ final class ShotAutotestScript {
             server.execute(() -> {
                 ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
                 Item gun = gun(fileName);
-                if (gun != null) {
+                if (gun != null && !ability(fileName).equals("shield_throwing")) {
                     sp.getCooldowns().removeCooldown(gun);
                     sp.getMainHandItem().use(sp.level(), sp, InteractionHand.MAIN_HAND);
                 } else {
@@ -66,6 +66,15 @@ final class ShotAutotestScript {
         }
         if (fileName.endsWith("_hit.png")) {
             checkTarget(server, t, fileName);
+        }
+        if (ability(fileName).equals("shield_throwing") && t > FIRE_TICK && t <= FIRE_TICK + 30) {
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof com.fiskmods.heroes.common.projectile.ThrownShieldEntity shield) {
+                    LOGGER.info("[FiskHeroes-Autotest] SHIELD {} t={} rel=({}, {}, {}) speed={} returning={}", fileName, t,
+                            shield.getX() - mc.player.getX(), shield.getY() - mc.player.getY(),
+                            shield.getZ() - mc.player.getZ(), shield.getDeltaMovement().length(), shield.isReturning());
+                }
+            }
         }
         if (t > FIRE_TICK && t <= FIRE_TICK + 5) {
             for (var entity : mc.level.entitiesForRendering()) {
@@ -125,6 +134,7 @@ final class ShotAutotestScript {
         return switch (ability(fileName)) {
             case "chronos_rifle" -> BlocksItemsModule.CHRONOS_RIFLE.get();
             case "rips_gun" -> BlocksItemsModule.RIP_HUNTERS_GUN.get();
+            case "shield_throwing" -> BlocksItemsModule.CAPTAIN_AMERICAS_SHIELD.get();
             default -> null;
         };
     }
