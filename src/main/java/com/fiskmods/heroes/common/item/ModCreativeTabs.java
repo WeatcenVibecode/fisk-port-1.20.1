@@ -105,6 +105,12 @@ public final class ModCreativeTabs {
                 continue;
             }
             output.accept(new ItemStack(item));
+            // Original ItemCapsShield.getSubItems: the returning, electromagnetic shield is listed too
+            if (item instanceof com.fiskmods.heroes.common.item.weapons.CapsShieldItem) {
+                ItemStack returning = new ItemStack(item);
+                com.fiskmods.heroes.common.item.weapons.CapsShieldItem.setElectromagnetic(returning, true);
+                output.accept(returning);
+            }
         }
         for (Item item : SideModulesBootstrap.getAllItems()) {
             output.accept(new ItemStack(item));
