@@ -1,0 +1,6 @@
+{
+  "type": "fiskheroes:eternity_nexus",
+  "biomes": "#minecraft:is_overworld",
+  "step": "underground_structures",
+  "spawn_overrides": {}
+}

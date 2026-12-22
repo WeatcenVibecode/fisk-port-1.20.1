@@ -30,6 +30,18 @@ public final class FiskHeroesClientInit {
     public static void init(IEventBus modBus) {
         ClientRenderModule.register(modBus);
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(BlocksItemsModule::registerClientScreens));
+        modBus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Block event) -> event.register(
+                (state, level, pos, tint) -> {
+                    int grass = level != null && pos != null
+                            ? net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(level, pos)
+                            : net.minecraft.world.level.GrassColor.getDefaultColor();
+                    if (tint != 0 || !state.getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.WILD)) {
+                        return grass;
+                    }
+                    int green = Math.round((grass >> 8 & 0xFF) * 0.8f);
+                    int blue = Math.min(Math.round((grass & 0xFF) * 1.2f), 255);
+                    return grass & 0xFF0000 | green << 8 | blue;
+                }, com.fiskmods.heroes.common.block.BlocksItemsModule.HEART_SHAPED_HERB_PLANT.get()));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> EntitiesWorldModule.registerRenderers(event));
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> event.registerLayerDefinition(
                 com.fiskmods.heroes.common.entity.client.CreetleModel.LAYER,

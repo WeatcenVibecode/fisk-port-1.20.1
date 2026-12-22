@@ -168,6 +168,11 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> COBBLED_LUNAR_ROCK_STAIRS = stairBlock("cobbled_lunar_rock_stairs", COBBLED_LUNAR_ROCK, 2.0f, 10.0f);
     public static final RegistryObject<Block> COBBLED_LUNAR_ROCK_SLAB = slabBlock("cobbled_lunar_rock_slab", 2.0f, 10.0f);
 
+    public static final RegistryObject<Block> HEART_SHAPED_HERB_PLANT = BLOCKS.register("heart_shaped_herb_plant",
+            () -> new HeartShapedHerbBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission()
+                    .instabreak().sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 
@@ -237,6 +242,8 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> SUIT_CORE = registerItem("suit_core", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SUBATOMIC_BATTERY = registerItem("subatomic_battery", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> TACHYON_BATTERY = registerItem("tachyon_battery", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> HEART_SHAPED_HERB_ROOT = registerItem("heart_shaped_herb_root",
+            () -> new net.minecraft.world.item.ItemNameBlockItem(HEART_SHAPED_HERB_PLANT.get(), new Item.Properties()));
     public static final RegistryObject<Item> HEART_SHAPED_HERB = registerItem("heart_shaped_herb", () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> HANDLE = registerItem("handle", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> GUN_BASE = registerItem("gun_base", () -> new Item(new Item.Properties()));

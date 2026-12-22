@@ -1,4 +1,7 @@
 {
+  "block.fiskheroes.heart_shaped_herb_plant": "Трава в форме сердца",
+  "item.fiskheroes.heart_shaped_herb_root": "Корень травы в форме сердца",
+  "item.fiskheroes.heart_shaped_herb": "Трава в форме сердца",
   "entity.fiskheroes.creetle": "Криттл",
   "item.fiskheroes.creetle_shell": "Панцирь криттла",
   "item.fiskheroes.creetle_chip": "Хитиновая крошка криттла",

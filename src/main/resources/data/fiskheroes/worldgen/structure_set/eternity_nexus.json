@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "fiskheroes:eternity_nexus",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 48,
+    "salt": 235785655
+  }
+}

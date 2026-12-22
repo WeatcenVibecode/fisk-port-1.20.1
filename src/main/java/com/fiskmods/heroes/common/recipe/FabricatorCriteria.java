@@ -20,17 +20,18 @@ import java.util.Set;
 
 /**
  * The deeds some nodes of the fabricator ask for before they can be bought (original {@code criteria} of the node
- * files). Nodes whose deed needs something the port does not have yet (the heart-shaped herb, the Eternity Nexus) ask
- * for nothing.
+ * files).
  */
 @Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID)
 public final class FabricatorCriteria {
     private static final String TAG = "fiskheroesCriteria";
 
     private static final Map<String, List<String>> DEEDS = Map.of(
+            "wakanda", List.of("heart_shaped_herb"),
             "archery", List.of("bow", "quiver"),
             "vibranium", List.of("ore", "alloy"),
-            "marksmanship", List.of("sniper"));
+            "marksmanship", List.of("sniper"),
+            "cosmic", List.of("nexus"));
 
     /** Original {@code max>=N} of the tier nodes: the highest suit tier that has to be unlocked already. */
     private static final Map<String, Integer> TIERS = Map.of(
@@ -96,6 +97,25 @@ public final class FabricatorCriteria {
         if (event.getState().is(BlocksItemsModule.VIBRANIUM_ORE.get())
                 || event.getState().is(BlocksItemsModule.DEEPSLATE_VIBRANIUM_ORE.get())) {
             complete(event.getPlayer(), "vibranium.ore");
+        }
+        // Only a herb a farmer has brought to its last stage counts
+        if (event.getState().is(BlocksItemsModule.HEART_SHAPED_HERB_PLANT.get())
+                && !event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.WILD)
+                && event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.AGE) == 4) {
+            complete(event.getPlayer(), "wakanda.heart_shaped_herb");
+        }
+    }
+
+    /** Standing inside the Eternity Nexus. */
+    @SubscribeEvent
+    public static void onTick(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || event.player.tickCount % 20 != 0
+                || !(event.player instanceof net.minecraft.server.level.ServerPlayer player)) {
+            return;
+        }
+        if (player.serverLevel().structureManager().getStructureWithPieceAt(player.blockPosition(),
+                com.fiskmods.heroes.common.world.nexus.EternityNexus.KEY).isValid()) {
+            complete(player, "cosmic.nexus");
         }
     }
 
