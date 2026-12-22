@@ -235,6 +235,15 @@ public final class ModelDetailsEffectRenderer {
         fireQuads(poseStack, layer1, FIRE_LAYER1, frameV(1, ticks), width, length, a);
     }
 
+    /** Original {@code SHRenderHooks.renderFire} with vanilla fire, {@code scale} wide and {@code scaleY} long. */
+    public static void renderFire(PoseStack poseStack, MultiBufferSource buffers, float scale, float scaleY, float ticks,
+                                  float alpha) {
+        VertexConsumer layer0 = buffers.getBuffer(RenderType.entityTranslucentEmissive(fireTexture(null, 0)));
+        fireQuads(poseStack, layer0, FIRE_LAYER0, frameV(0, ticks), -scale, scaleY, alpha);
+        VertexConsumer layer1 = buffers.getBuffer(RenderType.entityTranslucentEmissive(fireTexture(null, 1)));
+        fireQuads(poseStack, layer1, FIRE_LAYER1, frameV(1, ticks), -scale, scaleY, alpha);
+    }
+
     private static double curve(double x) {
         return (Math.sin((x * 2.0 - 1.0) * Math.PI / 2.0) + 1.0) / 2.0;
     }

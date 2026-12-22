@@ -306,7 +306,11 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                     d.translate(m * 0.02f * recoil, -0.02f * recoil, Mth.sin(Mth.PI * recoil) * 0.1f - recoil * 0.15f);
                 }
                 d.scale(eagle ? 1.3f : 1.17f);
-                pistol(d, HeroWeaponClient.muzzleFlash(entity, hand, partial));
+                {
+                    float flash = HeroWeaponClient.muzzleFlash(entity, hand, partial);
+                    pistol(d, flash);
+                    muzzleFlash(d, flash);
+                }
                 pose.popPose();
             }
             case COMPOUND_BOW -> {
@@ -466,7 +470,11 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                 d.translate(m * 0.43f, eagle ? 0 : -0.0675f, eagle ? 0.05f : 0.025f);
                 d.rotX(-10 * HeroWeaponClient.gunRecoil(entity, hand, partial));
                 d.scale(eagle ? 1.4f : 1.26f);
-                pistol(d, HeroWeaponClient.muzzleFlash(entity, hand, partial));
+                {
+                    float flash = HeroWeaponClient.muzzleFlash(entity, hand, partial);
+                    pistol(d, flash);
+                    muzzleFlash(d, flash);
+                }
             }
             case COMPOUND_BOW -> {
                 float horizontal = HeroWeaponClient.horizontalBow(entity, partial);
@@ -878,6 +886,41 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
         HeroLivery skin = HeroLivery.of(d.entity(), d.weapon().livery, HeroLivery.model(name));
         layers(d, skin, null, (buffer, tint, light) ->
                 render(HeroWeaponModels.part(model, "root"), d, buffer, light, 0xFFFFFF), false);
+    }
+
+    /** Original {@code SHRenderHooks.renderMuzzleFlash} for gunpowder, the suit pistols' propellant. */
+    private static void muzzleFlash(Draw d, float flash) {
+        if (flash <= 0 || d.entity() == null) {
+            return;
+        }
+        float progress = 1 - flash;
+        float f = 1 - (float) Math.pow(progress, 5);
+        float scale = 0.0625f;
+        float ticks = d.entity().tickCount + d.partial();
+        boolean eagle = d.weapon() == HeroWeapon.DESERT_EAGLE;
+        d.pose().pushPose();
+        d.translate(0, (eagle ? -2.35f : -1.3f) * scale, (eagle ? -7.8f : -10.2f) * scale);
+        d.rotX(90);
+        float x = scale * Mth.sin(Mth.PI * f) * 4;
+        fire(d, x, f * f * f * 10, ticks);
+        d.rotX(-180);
+        fire(d, x, 0.5f, ticks);
+        x = scale * Mth.sin(Mth.PI * progress) * 2;
+        float y = scale * Mth.sin(Mth.PI * progress * progress) * 40;
+        d.rotX(90);
+        for (int i = 0; i < 4; i++) {
+            d.pose().pushPose();
+            d.rotX(45);
+            fire(d, x, y, ticks);
+            d.pose().popPose();
+            d.rotZ(90);
+        }
+        d.pose().popPose();
+    }
+
+    private static void fire(Draw d, float scale, float scaleY, float ticks) {
+        com.fiskmods.heroes.client.render.effect.ModelDetailsEffectRenderer.renderFire(d.pose(), d.buffers(), scale,
+                scaleY, ticks, 0.7f);
     }
 
     private static void compoundBow(Draw d, boolean withArrow) {
