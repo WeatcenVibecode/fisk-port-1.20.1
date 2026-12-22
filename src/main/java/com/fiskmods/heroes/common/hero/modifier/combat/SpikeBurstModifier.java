@@ -33,22 +33,6 @@ public class SpikeBurstModifier extends AbstractProjectileAbilityModifier {
         DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
         Vec3 origin = shooter.getEyePosition();
 
-        if (data.getBoolean("fiskheroes:aiming")) {
-            // Original InteractionSpikeBurst: a cone of eleven spikes where the shooter looks
-            CombatEntityHooks.ProjectileLauncher launcher = CombatEntityHooks.getProjectileLauncher();
-            if (launcher == null) {
-                return false;
-            }
-            if (shooter instanceof Player player && !player.getAbilities().instabuild) {
-                player.causeFoodExhaustion(1.0f);
-            }
-            Vec3 look = shooter.getLookAngle().normalize();
-            for (int i = 0; i <= 10; i++) {
-                launcher.launch(shooter, id, profile, cfg, origin, i == 0 ? look : scatter(shooter, look, 0.9f));
-            }
-            return true;
-        }
-
         // Original KeyPressSpikeRing: costs food outside creative; a ring of spikes at the shooter's look pitch
         if (shooter instanceof Player player && !player.getAbilities().instabuild) {
             player.causeFoodExhaustion(6.0f);
@@ -66,6 +50,26 @@ public class SpikeBurstModifier extends AbstractProjectileAbilityModifier {
             }
         }
         return true;
+    }
+
+    /** Original {@code InteractionSpikeBurst}: a use click throws a cone of eleven spikes. */
+    public void cone(ServerPlayer player, ModifierEntry entry, IHeroData data) {
+        CombatEntityHooks.ProjectileLauncher launcher = CombatEntityHooks.getProjectileLauncher();
+        if (launcher == null || getCooldown(data) > 0) {
+            return;
+        }
+        JsonObject cfg = entry.getConfig();
+        DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
+        if (!player.getAbilities().instabuild) {
+            player.causeFoodExhaustion(1.0f);
+        }
+        Vec3 origin = player.getEyePosition();
+        Vec3 look = player.getLookAngle().normalize();
+        for (int i = 0; i <= 10; i++) {
+            launcher.launch(player, id, profile, cfg, origin, i == 0 ? look : scatter(player, look, 0.9f));
+        }
+        setCooldown(data, Math.max(1, CombatHelper.getInt(cfg, "cooldownTime", defaultCooldown())));
+        CombatHelper.playConfiguredSound(player, cfg, soundEventKey(), 1.0f, 1.0f);
     }
 
     @Override

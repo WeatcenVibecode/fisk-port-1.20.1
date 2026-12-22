@@ -30,13 +30,16 @@ public final class ClickAbilities {
                 case "fireball", "lightning_cast" -> !onBlock && empty && !sneaking && !aiming ? "SHOOT" : null;
                 case "icicles" -> !onBlock && empty && !sneaking && !data.getBoolean("fiskheroes:cryo_charging")
                         ? "SHOOT" : null;
-                case "spike_burst" -> !onBlock && empty ? "SHOOT_SPIKES" : null;
                 case "cactus_recruitment" -> !sneaking ? "RECRUIT_CACTUS" : null;
                 default -> null;
             };
             if (modifier instanceof com.fiskmods.heroes.common.hero.modifier.EnergyManipulationModifier energy) {
                 if (!onBlock) {
                     energy.discharge(player, hero, entry, data);
+                }
+            } else if (modifier instanceof com.fiskmods.heroes.common.hero.modifier.combat.SpikeBurstModifier spikes) {
+                if (!onBlock && empty) {
+                    spikes.cone(player, entry, data);
                 }
             } else if (bind != null) {
                 modifier.onKeyBind(player, hero, entry, data, bind, true);

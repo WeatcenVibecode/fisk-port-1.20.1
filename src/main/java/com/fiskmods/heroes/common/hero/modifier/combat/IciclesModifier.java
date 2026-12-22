@@ -59,9 +59,6 @@ public class IciclesModifier extends AbstractProjectileAbilityModifier {
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if ("AIM".equals(keyBindId)) {
-            if (!pressed && data.getFloat("fiskheroes:aimed_timer") >= 0.5f) {
-                tryFire(player, hero, entry, data);
-            }
             data.set("fiskheroes:aiming", pressed, true);
         } else if (pressed && matchesKeyBind(entry, keyBindId, "ICICLES", "SHOOT")) {
             tryFire(player, hero, entry, data);
