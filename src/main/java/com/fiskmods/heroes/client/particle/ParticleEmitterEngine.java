@@ -1,5 +1,9 @@
 package com.fiskmods.heroes.client.particle;
 
+import com.fiskmods.heroes.client.render.BodyTransformHook;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import org.joml.Vector4f;
 import com.fiskmods.heroes.client.pack.HeroRenderer;
 import com.fiskmods.heroes.client.pack.HeroRendererRegistry;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
@@ -99,11 +103,27 @@ public final class ParticleEmitterEngine {
                     : ParticleExpressions.evaluate(mirrorEl.getAsString(), proxy, firstPerson, false);
         }
         float yaw = player.yBodyRot;
+        // Original RenderPropParticles.setup: in third person the anchor follows the body rotations (gliding, flight)
+        PoseStack body = null;
+        if (!firstPerson) {
+            body = new PoseStack();
+            body.mulPose(Axis.YP.rotationDegrees(180.0f - yaw));
+            BodyTransformHook.apply(player, 1.0f, body);
+        }
         for (int pass = 0; pass < (mirror ? 2 : 1); pass++) {
             boolean mirrored = pass == 1;
             String useAnchor = mirrored ? ParticleEmitterMath.mirrorAnchor(anchor) : anchor;
             for (int i = 0; i < count; i++) {
-                Vec3 pos = ParticleEmitterMath.worldPosition(player.position(), yaw, useAnchor, offset, mirrored);
+                Vec3 pos;
+                if (body == null) {
+                    pos = ParticleEmitterMath.worldPosition(player.position(), yaw, useAnchor, offset, mirrored);
+                } else {
+                    // A yaw of 180 leaves the point in the renderer's local space, ready for the body transform
+                    Vec3 local = ParticleEmitterMath.worldPosition(Vec3.ZERO, 180.0f, useAnchor, offset, mirrored);
+                    Vector4f point = new Vector4f((float) local.x, (float) local.y, (float) local.z, 1.0f);
+                    body.last().pose().transform(point);
+                    pos = player.position().add(point.x(), point.y(), point.z());
+                }
                 level.addParticle(options,
                         pos.x + (rng.nextDouble() * 2 - 1) * randOffset[0],
                         pos.y + (rng.nextDouble() * 2 - 1) * randOffset[1],

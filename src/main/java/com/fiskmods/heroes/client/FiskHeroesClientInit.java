@@ -46,10 +46,12 @@ public final class FiskHeroesClientInit {
         if (!(modelObj instanceof HumanoidModel<?> model) || entity == null) {
             return;
         }
+        ModelRestPose.restore(model);
         Hero hero = HeroHelper.getHero(entity);
         if (hero == null) {
             return;
         }
+        ModelRestPose.remember(model);
         float partial = net.minecraft.client.Minecraft.getInstance().getFrameTime();
         applyCustomAnimations(model, hero, entity, limbSwing, limbSwingAmount);
         // Original order: the gliding pose is laid over the hero's own animations
