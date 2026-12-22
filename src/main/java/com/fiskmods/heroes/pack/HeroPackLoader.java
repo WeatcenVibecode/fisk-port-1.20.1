@@ -71,6 +71,7 @@ public final class HeroPackLoader {
         AugmentRegistry.replaceAll(augments);
         FabricatorRegistry.replaceAll(nodes);
         HeroRegistry.replaceAll(heroes);
+        HeroRegistry.replaceVariants(variants(heroes));
 
         LoadReport report = new LoadReport(heroes.size(), powers.size(), augments.size(), nodes.size(), List.copyOf(errors));
         FiskHeroesMod.LOGGER.info("[FiskHeroes] Loaded {} heroes, {} powers, {} augments, {} fabricator nodes ({} errors)",
@@ -152,6 +153,52 @@ public final class HeroPackLoader {
                 errors.add("Hero script error (" + path + "): " + e.getMessage());
             }
         }
+    }
+
+    /** The {@code alts} of every heropack: named looks of a suit (original {@code HeroIteration}). */
+    private static List<Hero> variants(Map<ResourceLocation, Hero> heroes) {
+        Map<ResourceLocation, Hero> out = new LinkedHashMap<>();
+        for (JsonObject pack : ExternalPacks.heropacks()) {
+            if (!pack.has("alts")) continue;
+            for (Map.Entry<String, JsonElement> alts : pack.getAsJsonObject("alts").entrySet()) {
+                ResourceLocation baseId = ResourceLocation.tryParse(alts.getKey());
+                Hero base = baseId == null ? null : heroes.get(baseId);
+                if (base == null || !alts.getValue().isJsonObject()) continue;
+                for (Map.Entry<String, JsonElement> alt : alts.getValue().getAsJsonObject().entrySet()) {
+                    if ("$DEFAULT".equals(alt.getKey())) continue;
+                    String name = null;
+                    boolean vanity = false;
+                    Map<net.minecraft.world.entity.EquipmentSlot, String> pieces = new java.util.HashMap<>();
+                    if (alt.getValue().isJsonPrimitive()) {
+                        name = alt.getValue().getAsString();
+                    } else if (alt.getValue().isJsonObject()) {
+                        JsonObject def = alt.getValue().getAsJsonObject();
+                        if (def.has("name")) name = def.get("name").getAsString();
+                        vanity = def.has("vanity");
+                        if (def.has("armor")) {
+                            for (Map.Entry<String, JsonElement> piece : def.getAsJsonObject("armor").entrySet()) {
+                                var slot = switch (piece.getKey()) {
+                                    case "HELMET" -> net.minecraft.world.entity.EquipmentSlot.HEAD;
+                                    case "CHESTPLATE" -> net.minecraft.world.entity.EquipmentSlot.CHEST;
+                                    case "LEGGINGS" -> net.minecraft.world.entity.EquipmentSlot.LEGS;
+                                    case "BOOTS" -> net.minecraft.world.entity.EquipmentSlot.FEET;
+                                    default -> null;
+                                };
+                                if (slot != null) pieces.put(slot, piece.getValue().getAsString());
+                            }
+                        }
+                    }
+                    if (name == null || name.isEmpty()) continue;
+                    try {
+                        Hero variant = base.variant(alt.getKey(), name, pieces, vanity);
+                        out.put(variant.getId(), variant);
+                    } catch (Exception e) {
+                        FiskHeroesMod.LOGGER.warn("[FiskHeroes] Bad variant {} of {}: {}", alt.getKey(), baseId, e.toString());
+                    }
+                }
+            }
+        }
+        return List.copyOf(out.values());
     }
 
     public static Power parsePower(ResourceLocation id, String jsonText) {

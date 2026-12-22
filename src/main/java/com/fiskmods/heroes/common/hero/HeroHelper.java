@@ -47,7 +47,7 @@ public final class HeroHelper {
                     return null;
                 }
                 Hero worn = SuperheroArmorItem.getHero(stack);
-                if (worn == null || !worn.getId().equals(candidate.getId())) {
+                if (worn == null || worn.base() != candidate.base()) {
                     return null;
                 }
             }

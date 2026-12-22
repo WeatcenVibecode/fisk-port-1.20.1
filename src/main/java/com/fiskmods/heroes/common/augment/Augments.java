@@ -82,7 +82,7 @@ public final class Augments {
     }
 
     public static List<Augment> of(@Nullable Hero hero) {
-        AugmentDefinition definition = hero == null ? null : AugmentRegistry.get(hero.getId());
+        AugmentDefinition definition = hero == null ? null : AugmentRegistry.get(hero.base().getId());
         if (definition == null) {
             return List.of();
         }

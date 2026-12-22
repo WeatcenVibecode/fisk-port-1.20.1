@@ -168,6 +168,41 @@ public class Hero {
         this.suppliedFunctions = Collections.unmodifiableMap(suppliedFunctions);
     }
 
+    /** The suit this is a variant of (original {@code HeroIteration}), if it is one. */
+    private Hero base;
+    private String variantKey;
+    private String variantName;
+    private boolean vanity;
+
+    /**
+     * A look of this suit: everything is shared but the id (which picks the renderer and icon), the piece names and
+     * the name of the variant.
+     */
+    public Hero variant(String key, String variantName, Map<EquipmentSlot, String> pieces, boolean vanity) {
+        Hero hero = new Hero(new ResourceLocation(id.getNamespace(), id.getPath() + "_" + key), name, version,
+                List.of(), tier, hidden, defaultScale,
+                helmet == null ? null : pieces.getOrDefault(EquipmentSlot.HEAD, helmet),
+                chestplate == null ? null : pieces.getOrDefault(EquipmentSlot.CHEST, chestplate),
+                leggings == null ? null : pieces.getOrDefault(EquipmentSlot.LEGS, leggings),
+                boots == null ? null : pieces.getOrDefault(EquipmentSlot.FEET, boots),
+                powers, equipment, weapons, baseAttributes, attributeProfiles, damageProfiles, keyBinds, keyBindActions,
+                soundEvents, soundOverrides, tickHandler, modifierEnabled, keyBindEnabled, hasProperty, hasPermission,
+                tierOverride, attributeProfileSelector, damageProfileSelector, suppliedFunctions);
+        hero.base = this;
+        hero.variantKey = key;
+        hero.variantName = variantName;
+        hero.vanity = vanity;
+        return hero;
+    }
+
+    /** The suit itself; {@code this} unless a variant. */
+    public Hero base() { return base != null ? base : this; }
+    public boolean isVariant() { return base != null; }
+    @Nullable public String getVariantKey() { return variantKey; }
+    @Nullable public String getVariantName() { return variantName; }
+    /** A variant that is a reward in the original. */
+    public boolean isVanity() { return vanity; }
+
     public ResourceLocation getId() { return id; }
     public String getName() { return name; }
     @Nullable public String getVersion() { return version; }

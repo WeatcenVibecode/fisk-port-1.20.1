@@ -80,6 +80,11 @@ public class SuperheroArmorItem extends ArmorItem {
         Hero hero = getHero(stack);
         if (hero == null) return;
 
+        // Original: the variant's name under the suit's
+        if (hero.getVariantName() != null) {
+            tooltip.add(Component.translatable(hero.getVariantName())
+                    .withStyle(hero.isVanity() ? ChatFormatting.YELLOW : ChatFormatting.DARK_AQUA));
+        }
         tooltip.add(Component.translatable("tooltip.fiskheroes.tier", hero.getTier()).withStyle(ChatFormatting.GOLD));
         if (hero.getVersion() != null) {
             tooltip.add(Component.translatable(hero.getVersion()).withStyle(ChatFormatting.GRAY));

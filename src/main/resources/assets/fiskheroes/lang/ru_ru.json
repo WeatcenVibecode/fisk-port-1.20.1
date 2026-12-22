@@ -188,5 +188,9 @@
     "gui.suit_augmentor.max": "МАКС",
     "tooltip.suit.augmented": "(Улучшен)",
     "tooltip.suit.augmented.max": "(МАКСИМАЛЬНО УЛУЧШЕН)",
-    "message.fiskheroes.time_field.overridden": "Более быстрый перебил ваше замедление"
+    "message.fiskheroes.time_field.overridden": "Более быстрый перебил ваше замедление",
+  "block.fiskheroes.suit_iterator": "Сменщик вариантов костюма",
+  "gui.suit_iterator": "Варианты костюма",
+  "gui.suit_iterator.locked.line1": "Закрыто!",
+  "hero.iteration.default": "Обычный"
 }

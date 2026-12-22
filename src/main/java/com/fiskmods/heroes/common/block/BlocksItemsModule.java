@@ -490,6 +490,13 @@ public final class BlocksItemsModule {
     public static final RegistryObject<MenuType<DisplayStandMenu>> DISPLAY_STAND_MENU =
             MENUS.register("display_stand", () -> IForgeMenuType.create(DisplayStandMenu::new));
 
+    public static final RegistryObject<Block> SUIT_ITERATOR = registerBlock("suit_iterator",
+            () -> new com.fiskmods.heroes.common.block.iterator.SuitIteratorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).sound(SoundType.METAL).strength(3.0f, 5.0f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<MenuType<com.fiskmods.heroes.common.block.iterator.SuitIteratorMenu>> SUIT_ITERATOR_MENU =
+            MENUS.register("suit_iterator", () -> new MenuType<>(
+                    com.fiskmods.heroes.common.block.iterator.SuitIteratorMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
     public static final RegistryObject<MenuType<SuitAugmentorMenu>> SUIT_AUGMENTOR_MENU =
             MENUS.register("suit_augmentor", () -> new MenuType<>(SuitAugmentorMenu::new, FeatureFlags.DEFAULT_FLAGS));
 

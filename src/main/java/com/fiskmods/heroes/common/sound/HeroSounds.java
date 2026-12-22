@@ -145,9 +145,12 @@ public final class HeroSounds {
             try {
                 JsonObject alts = root.has("alts") ? root.getAsJsonObject("alts") : new JsonObject();
                 for (var entry : alts.entrySet()) {
-                    JsonObject def = entry.getValue().getAsJsonObject().getAsJsonObject("$DEFAULT");
-                    if (def != null && def.has("soundProfile")) {
-                        out.put(entry.getKey(), def.get("soundProfile").getAsString());
+                    for (var alt : entry.getValue().getAsJsonObject().entrySet()) {
+                        // Variants are heroes of their own, "<suit>_<key>"
+                        String id = "$DEFAULT".equals(alt.getKey()) ? entry.getKey() : entry.getKey() + "_" + alt.getKey();
+                        if (alt.getValue().isJsonObject() && alt.getValue().getAsJsonObject().has("soundProfile")) {
+                            out.put(id, alt.getValue().getAsJsonObject().get("soundProfile").getAsString());
+                        }
                     }
                 }
             } catch (Exception e) {

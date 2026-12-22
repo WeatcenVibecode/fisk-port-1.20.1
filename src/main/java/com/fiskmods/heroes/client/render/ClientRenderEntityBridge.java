@@ -45,7 +45,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
         if (hero != null) {
             for (EquipmentSlot slot : hero.getRequiredSlots()) {
                 Hero slotHero = SuperheroArmorItem.getHero(entity.getItemBySlot(slot));
-                if (slotHero == null || !slotHero.getId().equals(hero.getId())) {
+                if (slotHero == null || slotHero.base() != hero.base()) {
                     fullSuit = false;
                     break;
                 }

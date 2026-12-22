@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ITI",
+    "VRV",
+    "VRV"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "fiskheroes:tutridium_gem"
+    },
+    "V": {
+      "item": "fiskheroes:vibranium_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_iterator",
+    "count": 1
+  }
+}

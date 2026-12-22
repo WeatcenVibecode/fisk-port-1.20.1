@@ -101,9 +101,12 @@ public final class AnimationVars {
             try {
                 JsonObject alts = root.has("alts") ? root.getAsJsonObject("alts") : new JsonObject();
                 for (var entry : alts.entrySet()) {
-                    JsonObject def = entry.getValue().getAsJsonObject().getAsJsonObject("$DEFAULT");
-                    if (def != null && def.has("maskToggleTicks")) {
-                        out.put(entry.getKey(), def.get("maskToggleTicks").getAsInt());
+                    for (var alt : entry.getValue().getAsJsonObject().entrySet()) {
+                        // Variants are heroes of their own, "<suit>_<key>"
+                        String id = "$DEFAULT".equals(alt.getKey()) ? entry.getKey() : entry.getKey() + "_" + alt.getKey();
+                        if (alt.getValue().isJsonObject() && alt.getValue().getAsJsonObject().has("maskToggleTicks")) {
+                            out.put(id, alt.getValue().getAsJsonObject().get("maskToggleTicks").getAsInt());
+                        }
                     }
                 }
             } catch (Exception e) {
