@@ -760,6 +760,7 @@ public final class ClientAutotestHarness {
         }
         list.add(weaponScenario("weapon_scope_sniper.png", 40));
         list.add(weaponScenario("weapon_scope_rifle.png", 40));
+        list.add(weaponScenario("weapon_shot_railgun.png", 54));
         list.add(weaponScenario("weapon_shot_rifle.png", 20));
         list.add(weaponScenario("weapon_shot_sniper.png", 20));
         list.add(weaponScenario("weapon_shot_pistols_fp.png", 20));

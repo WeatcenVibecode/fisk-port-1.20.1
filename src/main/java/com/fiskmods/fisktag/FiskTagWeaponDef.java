@@ -24,8 +24,14 @@ public record FiskTagWeaponDef(
         Spread spread
 ) {
     /** {@code activation} of the weapon JSON; {@code NORMAL} when absent (original {@code ActivationAuto} defaults). */
-    public record Activation(String type, int windup, boolean spinAnimation) {
-        public static final Activation NORMAL = new Activation("NORMAL", 4, true);
+    public record Activation(String type, int windup, boolean spinAnimation, int minTime, int chargeTime,
+                             String startSound, String chargedSound) {
+        public static final Activation NORMAL = new Activation("NORMAL", 4, true, 0, 1, null, null);
+
+        /** Held and released (railgun), or charged first and fired by the next press (tesla gun). */
+        public boolean isCharged() {
+            return "CHARGED".equals(type) || "PRECHARGED".equals(type);
+        }
     }
 
     public record Recoil(float amount, float cameraShake) {

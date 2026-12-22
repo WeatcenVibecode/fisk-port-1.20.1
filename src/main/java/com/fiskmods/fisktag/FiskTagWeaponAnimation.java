@@ -88,6 +88,14 @@ public final class FiskTagWeaponAnimation {
             return;
         }
         float next = decay(def, spinUp(def, timer, firing > 0));
+        if (def.activation().isCharged()) {
+            // Original ActivationCharged: the timer is the charge while held, and stays full once precharged
+            if (player.getMainHandItem().getOrCreateTag().getBoolean(FiskTagWeaponItem.TAG_CHARGED)) {
+                next = 1.0f;
+            } else if (player.isUsingItem()) {
+                next = Math.min(1.0f, (float) player.getTicksUsingItem() / def.activation().chargeTime());
+            }
+        }
         if (next != timer) {
             data.set(ANIMATION_TIMER, next, false);
         }

@@ -36,6 +36,7 @@ import java.util.List;
  */
 public class FiskTagWeaponItem extends Item {
     public static final String TAG_AMMO = "FiskTagAmmo";
+    public static final String TAG_CHARGED = "Charged";
     public static final String TAG_COOLDOWN = "FiskTagCooldown";
     public static final String TAG_RELOAD = "FiskTagReload";
 
@@ -110,8 +111,17 @@ public class FiskTagWeaponItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
+        if (def.activation().isCharged() && !stack.getOrCreateTag().getBoolean(TAG_CHARGED)) {
+            player.startUsingItem(hand);
+            if (!level.isClientSide) {
+                com.fiskmods.heroes.common.sound.FiskSoundEvents.play(player, def.activation().startSound(), 1.0f, 1.0f);
+            }
+            return InteractionResultHolder.consume(stack);
+        }
+
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
-            fireWeapon(serverLevel, player, stack, def);
+            stack.getOrCreateTag().remove(TAG_CHARGED);
+            fireWeapon(serverLevel, player, stack, def, 1.0f);
         }
         if (level.isClientSide) {
             com.fiskmods.fisktag.client.weapon.WeaponClientExtensions.used(player);
@@ -119,6 +129,35 @@ public class FiskTagWeaponItem extends Item {
 
         // No arm swing: the shot is shown by the weapon's recoil
         return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return 72000;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        FiskTagWeaponDef.Activation activation = getDefinition().activation();
+        if (!level.isClientSide && getUseDuration(stack) - remaining == activation.chargeTime()) {
+            com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, activation.chargedSound(), 1.0f, 1.0f);
+        }
+    }
+
+    /** Original {@code ActivationCharged}/{@code ActivationPreCharged.onPlayerStoppedUsing}. */
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
+        FiskTagWeaponDef def = getDefinition();
+        int held = getUseDuration(stack) - remaining;
+        if ("PRECHARGED".equals(def.activation().type())) {
+            if (held > def.activation().chargeTime()) {
+                stack.getOrCreateTag().putBoolean(TAG_CHARGED, true);
+            }
+        } else if (def.activation().isCharged() && held >= def.activation().minTime()
+                && entity instanceof Player player && level instanceof ServerLevel serverLevel) {
+            float f = (float) held / def.activation().chargeTime();
+            fireWeapon(serverLevel, player, stack, def, Math.min((f * f + f * 2.0f) / 3.0f, 1.0f));
+        }
     }
 
     @Override
@@ -132,7 +171,7 @@ public class FiskTagWeaponItem extends Item {
         return slotChanged || oldStack.getItem() != newStack.getItem();
     }
 
-    private void fireWeapon(ServerLevel level, Player shooter, ItemStack stack, FiskTagWeaponDef def) {
+    private void fireWeapon(ServerLevel level, Player shooter, ItemStack stack, FiskTagWeaponDef def, float power) {
         FiskTagMatch match = FiskTagGameManager.getMatch();
         FiskTagPlayerStats shooterStats = match.getPlayer(shooter.getUUID());
         FiskTagTeam team = shooterStats != null ? shooterStats.getTeam() : FiskTagTeam.NONE;
@@ -177,7 +216,7 @@ public class FiskTagWeaponItem extends Item {
 
                 if (entityHit != null && entityHit.getEntity() instanceof LivingEntity target) {
                     boolean headshot = def.allowHeadshots() && entityHit.getLocation().y >= (target.getEyeY() - 0.35);
-                    float hitDamage = def.damage() + (headshot ? def.headshotDamageBonus() : 0.0f);
+                    float hitDamage = (def.damage() + (headshot ? def.headshotDamageBonus() : 0.0f)) * power;
                     applyLaserHit(level, shooter, target, headshot, hitDamage, match);
                 }
 
