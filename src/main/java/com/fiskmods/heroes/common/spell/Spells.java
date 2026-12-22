@@ -9,6 +9,11 @@ import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
 import com.google.gson.JsonObject;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -148,6 +153,16 @@ public final class Spells {
         return real(target) == real;
     }
 
+    /**
+     * Original {@code MAGIC}, {@code ELDRITCH_WHIP} and {@code EARTH_CRACK} sources: armour applies, fire immunity
+     * does not, the caster gets the kill, and it is not a punch.
+     */
+    static DamageSource damage(LivingEntity caster) {
+        return new DamageSource(caster.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation("fiskheroes", "spell"))),
+                null, caster);
+    }
+
     /** Original {@code SHHelper.filterDuplicate}. */
     public static LivingEntity real(LivingEntity entity) {
         if (entity instanceof SpellDuplicateEntity duplicate && duplicate.owner() != null) {
@@ -218,7 +233,8 @@ public final class Spells {
             }
             if (target instanceof LivingEntity living) {
                 living.invulnerableTime = 0;
-                CombatHelper.applyDamageProfile(owner, living, profile, 2.0f, (float) (1.0 / d), look, 0.0f);
+                CombatHelper.applyDamageProfile(owner, living, profile, 2.0f, (float) (1.0 / d), look, 0.0f,
+                        damage(owner));
             }
             target.setDeltaMovement(target.getDeltaMovement().add(look.scale(push / d)));
             target.hurtMarked = true;

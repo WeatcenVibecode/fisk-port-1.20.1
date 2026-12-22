@@ -96,7 +96,8 @@ public class EarthCrackEntity extends Entity {
                 } else {
                     target.invulnerableTime = 0;
                     LivingEntity caster = caster() != null ? caster() : target;
-                    CombatHelper.applyDamageProfile(caster, target, damageProfile, 14.0f, 1.0f, new Vec3(0, -1, 0), 0.0f);
+                    CombatHelper.applyDamageProfile(caster, target, damageProfile, 14.0f, 1.0f, new Vec3(0, -1, 0), 0.0f,
+                            Spells.damage(caster));
                     playSound(SoundEvents.FIRE_EXTINGUISH, 2.0f, 1.5f);
                 }
             }

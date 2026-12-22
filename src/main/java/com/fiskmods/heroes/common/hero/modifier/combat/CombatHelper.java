@@ -161,6 +161,13 @@ public final class CombatHelper {
 
     public static boolean applyDamageProfile(LivingEntity attacker, LivingEntity target, @Nullable DamageProfile profile,
                                               float fallbackDamage, float damageScale, Vec3 knockbackDir, float extraKnockback) {
+        return applyDamageProfile(attacker, target, profile, fallbackDamage, damageScale, knockbackDir, extraKnockback, null);
+    }
+
+    /** As above with the source given, for hits whose original source the profile's types do not describe. */
+    public static boolean applyDamageProfile(LivingEntity attacker, LivingEntity target, @Nullable DamageProfile profile,
+                                              float fallbackDamage, float damageScale, Vec3 knockbackDir, float extraKnockback,
+                                              @Nullable DamageSource given) {
         if (attacker == null || target == null || !target.isAlive() || attacker.level().isClientSide()) {
             return false;
         }
@@ -183,7 +190,7 @@ public final class CombatHelper {
             }
         }
 
-        DamageSource source = resolveDamageSource(attacker, profile);
+        DamageSource source = given != null ? given : resolveDamageSource(attacker, profile);
         boolean hurt = target.hurt(source, amount);
         if (!hurt) {
             return false;

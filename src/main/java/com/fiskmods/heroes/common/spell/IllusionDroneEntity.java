@@ -176,7 +176,9 @@ public class IllusionDroneEntity extends FlyingMob implements Enemy {
             if (hit != null && !(hit instanceof IllusionDroneEntity) && hit.invulnerableTime < 15) {
                 LivingEntity owner = level().getEntity(ownerId) instanceof LivingEntity living ? living : this;
                 hit.invulnerableTime = 0;
-                CombatHelper.applyDamageProfile(owner, hit, damageProfile, 1.5f, 1.0f, getLookAngle(), 0.0f);
+                CombatHelper.applyDamageProfile(owner, hit, damageProfile, 1.5f, 1.0f, getLookAngle(), 0.0f,
+                        // Original: a bullet of the drone's, owned by the caster
+                        damageSources().mobProjectile(this, owner));
             }
             SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation("fiskheroes", "mob.illusiondrone.shoot"));
             playSound(sound != null ? sound : SoundEvent.createVariableRangeEvent(

@@ -10,25 +10,20 @@ import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
 import com.fiskmods.heroes.client.render.LegacyBeamRenderer;
 import com.fiskmods.heroes.common.hook.MixinHooks;
-import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 import java.util.Map;
 
 /**
- * Renders bound beams (energy_projection, charged_beam, heat_vision), radial charge/cooldown rings,
+ * Renders bound beams (energy_projection, charged_beam, heat_vision)
  * and shape/mandala energy line effects (corresponding to 1.7.10 HeroEffectBeam).
  */
 public final class BeamEffectRenderer {
@@ -49,14 +44,6 @@ public final class BeamEffectRenderer {
         float energyProj = data.getFloat("fiskheroes:energy_projection_timer");
         float chargedBeam = data.getFloat("fiskheroes:beam_shooting_timer");
         float heatVision = data.getFloat("fiskheroes:heat_vision_timer");
-        float charge = data.getFloat("fiskheroes:beam_charge");
-        boolean charging = data.getBoolean("fiskheroes:beam_charging");
-        boolean shooting = data.getBoolean("fiskheroes:beam_shooting");
-        boolean showChargeRing = charging && !shooting && charge > 0.01f && charge < 1.0f;
-        // Original: the charge drains over cooldownTime after firing; the key works again only at zero
-        boolean showCooldownRing = !charging && chargedBeam <= 0.0f && charge > 0.01f
-                && heroRenderer.findProperty("fiskheroes:charged_beam") != null;
-
         renderBlast(poseStack, buffers, model, heroRenderer, entity, data, entityProxy, isFirstPersonArm, timeTicks);
         if (energyProj > 0.0f) {
             renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"),
@@ -69,12 +56,6 @@ public final class BeamEffectRenderer {
         if (heatVision > 0.0f) {
             renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:heat_vision"),
                     entityProxy, isFirstPersonArm, timeTicks, 28.0f, heatVision);
-        }
-        // Render translucent radial charge ring (fills 0->1) or cooldown ring (drains 1->0) in both 1st and 3rd person
-        if (showChargeRing) {
-            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge, false);
-        } else if (showCooldownRing) {
-            renderChargedBeamRing(poseStack, buffers, model, heroRenderer.findProperty("fiskheroes:charged_beam"), isFirstPersonArm, charge, true);
         }
     }
 
@@ -201,70 +182,6 @@ public final class BeamEffectRenderer {
             LegacyBeamRenderer.render(poseStack, buffers, beamDef, rgb, (float) size[0], (float) size[1], from, to, alpha,
                     timeTicks, seed, pixel);
         }
-    }
-
-    /** Draws a translucent radial charge ring (fills 0->1) or cooldown ring (drains 1->0) in 1st and 3rd person. */
-    private static void renderChargedBeamRing(
-            PoseStack poseStack,
-            MultiBufferSource buffers,
-            @Nullable HumanoidModel<?> model,
-            @Nullable RenderScriptObjects.RenderProperty prop,
-            boolean isFirstPersonArm,
-            float progress,
-            boolean isCooldown
-    ) {
-        if (prop == null) {
-            return;
-        }
-        int rgb = prop.color.rgb;
-        int r = (rgb >> 16) & 0xFF;
-        int g = (rgb >> 8) & 0xFF;
-        int b = rgb & 0xFF;
-        if (isCooldown) {
-            // Soften tint slightly while draining on cooldown
-            r = Math.round(r * 0.7f);
-            g = Math.round(g * 0.7f);
-            b = Math.round(b * 0.7f);
-        }
-        int a = Math.max(70, Math.min(210, Math.round((isCooldown ? 130f : 175f) * Math.min(1f, progress * 1.4f))));
-
-        poseStack.pushPose();
-        float innerR;
-        float outerR;
-        if (isFirstPersonArm) {
-            // Diegetic crosshair ring in front of the camera
-            poseStack.translate(0.0f, 0.0f, -1.55f);
-            innerR = 0.095f;
-            outerR = 0.145f;
-        } else {
-            if (model != null) {
-                ModelPart part = EffectRenderUtil.resolveAnchorPart(model, prop.anchor.bone);
-                if (part != null) {
-                    part.translateAndRotate(poseStack);
-                }
-            }
-            // Place clearly in front of the player's torso/head, facing forward along -Z
-            poseStack.translate(0.0f, 0.12f, -0.45f);
-            innerR = 0.30f;
-            outerR = 0.48f;
-        }
-        VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamCore(EffectRenderUtil.WHITE_TEX));
-        Matrix4f mat = poseStack.last().pose();
-        int segments = 32;
-        int active = Math.max(1, Math.round(segments * Math.max(0f, Math.min(1f, progress))));
-        for (int i = 0; i < active; i++) {
-            double a0 = -Math.PI * 0.5 + (2.0 * Math.PI * i) / segments;
-            double a1 = -Math.PI * 0.5 + (2.0 * Math.PI * (i + 1)) / segments;
-            float x0i = (float) Math.cos(a0) * innerR, y0i = (float) Math.sin(a0) * innerR;
-            float x0o = (float) Math.cos(a0) * outerR, y0o = (float) Math.sin(a0) * outerR;
-            float x1i = (float) Math.cos(a1) * innerR, y1i = (float) Math.sin(a1) * innerR;
-            float x1o = (float) Math.cos(a1) * outerR, y1o = (float) Math.sin(a1) * outerR;
-            vc.vertex(mat, x0i, y0i, 0f).color(r, g, b, a).uv(0f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
-            vc.vertex(mat, x0o, y0o, 0f).color(r, g, b, a).uv(0f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
-            vc.vertex(mat, x1o, y1o, 0f).color(r, g, b, a).uv(1f, 1f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
-            vc.vertex(mat, x1i, y1i, 0f).color(r, g, b, a).uv(1f, 0f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0f, 0f, 1f).endVertex();
-        }
-        poseStack.popPose();
     }
 
     /**

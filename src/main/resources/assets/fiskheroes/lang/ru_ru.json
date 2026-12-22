@@ -1,4 +1,6 @@
 {
+  "death.attack.fiskheroes.spell": "%1$s погиб от магии %2$s",
+  "death.attack.fiskheroes.spell.player": "%1$s погиб от магии %2$s",
   "item.fiskheroes.creetle_jar": "Банка с крытлом",
   "block.fiskheroes.creetle_jar": "Банка с крытлом",
   "block.fiskheroes.radiant_olivine_smear": "Мазок лучистого оливина",

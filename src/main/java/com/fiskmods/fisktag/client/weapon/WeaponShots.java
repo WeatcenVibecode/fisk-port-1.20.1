@@ -85,7 +85,7 @@ public final class WeaponShots {
             for (WeaponResources.Beam entry : beam.entries()) {
                 Vec3 from = WeaponMuzzle.of(shooter, firstPerson);
                 if (from == null) {
-                    from = muzzle(shooter, entry.offset(firstPerson), firstPerson, scale);
+                    from = muzzle(shooter, entry.offsetFor(firstPerson), firstPerson, scale);
                 }
                 for (Vec3 end : ends) {
                     double duration = Math.max(1.0e-3, shooter.getEyePosition().distanceTo(end) / speed);

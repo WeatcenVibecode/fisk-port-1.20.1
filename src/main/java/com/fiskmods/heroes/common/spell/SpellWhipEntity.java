@@ -113,7 +113,8 @@ public class SpellWhipEntity extends ThrowableProjectile {
             if (hooked != null) {
                 if (tickCount % burnFrequency == 0 && hooked instanceof LivingEntity living) {
                     living.invulnerableTime = 0;
-                    CombatHelper.applyDamageProfile(Spells.real(caster), living, burnProfile, 0.5f, 1.0f, Vec3.ZERO, 0.0f);
+                    CombatHelper.applyDamageProfile(Spells.real(caster), living, burnProfile, 0.5f, 1.0f, Vec3.ZERO, 0.0f,
+                            Spells.damage(Spells.real(caster)));
                 }
                 hooked.setDeltaMovement(hooked.getDeltaMovement().multiply(0.5, 1.0, 0.5));
                 hooked.hurtMarked = true;
@@ -156,7 +157,8 @@ public class SpellWhipEntity extends ThrowableProjectile {
         entityData.set(HOOKED, entity.getId());
         setDeltaMovement(Vec3.ZERO);
         if (entity instanceof LivingEntity living && caster != null) {
-            CombatHelper.applyDamageProfile(Spells.real(caster), living, damageProfile, 5.0f, 1.0f, caster.getLookAngle(), 0.0f);
+            CombatHelper.applyDamageProfile(Spells.real(caster), living, damageProfile, 5.0f, 1.0f, caster.getLookAngle(), 0.0f,
+                    Spells.damage(Spells.real(caster)));
         }
     }
 

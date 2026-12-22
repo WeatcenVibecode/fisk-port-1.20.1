@@ -83,7 +83,7 @@ public final class WeaponResources {
             seed = json.get("seed") instanceof Number n ? n.longValue() : (long) (Math.random() * Long.MAX_VALUE);
         }
 
-        public Point offset(boolean isFirstPerson) {
+        public Point offsetFor(boolean isFirstPerson) {
             return isFirstPerson && firstPerson != null ? firstPerson : offset;
         }
     }
