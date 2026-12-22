@@ -716,6 +716,14 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("vis_mk50_cannon_side.png", "fiskheroes:iron_man_mk50", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, cannon, true));
         list.add(new Scenario("vis_mk50_cannon_fp.png", "fiskheroes:iron_man_mk50", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, cannon));
 
+        // Hold semantics: the key was pressed and released again, the cannon must be gone
+        list.add(new Scenario("vis_mk50_cannon_released.png", "fiskheroes:iron_man_mk50", CameraType.THIRD_PERSON_FRONT, 0.0f, 0.0f, 24,
+                (sp, data) -> {
+                    nanites.accept(sp, data);
+                    HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 1, true));
+                    HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 1, false));
+                }, false, false));
+
         // MK85 six-beam backpack (charge timeline: charging, full, side view)
         list.add(new Scenario("vis_mk85_backpack_back.png", "fiskheroes:iron_man_mk85", CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 24, charged));
         list.add(new Scenario("vis_mk85_backpack_side.png", "fiskheroes:iron_man_mk85", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, charged, true));

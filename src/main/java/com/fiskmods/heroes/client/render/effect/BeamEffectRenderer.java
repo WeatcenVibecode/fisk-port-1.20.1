@@ -1,6 +1,7 @@
 package com.fiskmods.heroes.client.render.effect;
 
 import com.fiskmods.heroes.client.model.BeamModelDefinition;
+import com.fiskmods.heroes.client.model.RenderAssetsRegistry;
 import com.fiskmods.heroes.client.model.ShapeModelDefinition;
 import com.fiskmods.heroes.client.pack.HeroRenderer;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
@@ -222,23 +223,26 @@ public final class BeamEffectRenderer {
         poseStack.popPose();
     }
 
+    /**
+     * Original {@code HeroEffectLines}: every line of the bound shape is drawn with the effect's beam renderer (heat vision
+     * beam if none), growing from its start with the effect progress.
+     */
     public static void renderShapeLinesEffect(
             PoseStack poseStack,
             MultiBufferSource buffers,
             RenderScriptObjects.EffectDrawCall call,
+            float time,
             float alpha
     ) {
         if (call.shape() == null) return;
-        VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamCore(EffectRenderUtil.WHITE_TEX));
-        Matrix4f mat = poseStack.last().pose();
-        int rgb = call.colorRgb();
-        float r = ((rgb >> 16) & 0xFF) / 255f;
-        float g = ((rgb >> 8) & 0xFF) / 255f;
-        float b = (rgb & 0xFF) / 255f;
-        float lineAlpha = Math.min(alpha, 0.92f);
+        BeamModelDefinition def = call.beamRenderer() != null ? call.beamRenderer().definition : null;
+        if (def == null) {
+            def = RenderAssetsRegistry.getBeam("fiskheroes:heat_vision");
+        }
         float prog = (float) Math.max(0.0, Math.min(1.0, call.progress()));
-        float maxScale = Math.max(0.5f, (float) Math.max(Math.abs(call.scaleX()), Math.abs(call.scaleY())));
-        float thick = 0.012f / maxScale;
+        if (def == null || prog <= 0.0f) return;
+        int rgb = call.colorRgb();
+        long seed = 7919L;
 
         if (call.shape().definition != null) {
             boolean isLines = "LINES".equalsIgnoreCase(call.shape().definition.getDataFormat());
@@ -247,84 +251,42 @@ public final class BeamEffectRenderer {
                 if (entry.rotX() != 0f) poseStack.mulPose(Axis.XP.rotationDegrees(entry.rotX()));
                 if (entry.rotY() != 0f) poseStack.mulPose(Axis.YP.rotationDegrees(entry.rotY()));
                 if (entry.rotZ() != 0f) poseStack.mulPose(Axis.ZP.rotationDegrees(entry.rotZ()));
-                Matrix4f entryMat = poseStack.last().pose();
 
                 float[] pts = entry.points();
                 if ((isLines || (pts != null && pts.length >= 6)) && pts != null && pts.length >= 6) {
-                    float unit = prog / 16.0f;
                     for (int i = 0; i <= pts.length - 6; i += 3) {
-                        float x0 = pts[i] * unit;
-                        float y0 = pts[i + 1] * unit;
-                        float z0 = pts[i + 2] * unit;
-                        float x1 = pts[i + 3] * unit;
-                        float y1 = pts[i + 4] * unit;
-                        float z1 = pts[i + 5] * unit;
-                        drawShapeRibbonSegment(vc, entryMat, x0, y0, z0, x1, y1, z1, thick, r, g, b, alpha);
+                        line(poseStack, buffers, def, rgb, new Vec3(pts[i], pts[i + 1], pts[i + 2]),
+                                new Vec3(pts[i + 3], pts[i + 4], pts[i + 5]), 1.0f, 1.0f, prog, alpha, time, ++seed);
                     }
                 } else if (entry.sides() >= 3 && entry.radius() > 0f) {
                     int sides = entry.sides();
-                    float rad = entry.radius() * prog / 16.0f;
+                    double rad = entry.radius();
                     double maxRad = Math.toRadians(call.shape().definition.getMaxAngle());
                     for (int i = 0; i < sides; i++) {
                         double a0 = maxRad * i / sides;
                         double a1 = maxRad * (i + 1) / sides;
-                        float x0 = (float) (Math.sin(a0) * rad);
-                        float z0 = (float) (Math.cos(a0) * rad);
-                        float x1 = (float) (Math.sin(a1) * rad);
-                        float z1 = (float) (Math.cos(a1) * rad);
-                        drawShapeRibbonSegment(vc, entryMat, x0, 0f, z0, x1, 0f, z1, thick, r, g, b, alpha);
+                        line(poseStack, buffers, def, rgb, new Vec3(Math.sin(a0) * rad, 0.0, Math.cos(a0) * rad),
+                                new Vec3(Math.sin(a1) * rad, 0.0, Math.cos(a1) * rad), 1.0f, 1.0f, prog, alpha, time, ++seed);
                     }
                 }
                 poseStack.popPose();
             }
         }
 
-        for (Map<String, Object> line : call.shape().boundLines) {
-            double[] start = EffectRenderUtil.toDoubleTriple(line.get("start"), 0.0);
-            double[] end = EffectRenderUtil.toDoubleTriple(line.get("end"), 0.0);
-            double[] size = EffectRenderUtil.toDoubleTriple(line.get("size"), 1.0);
-            float sx = (float) (-start[0] * prog / 16.0);
-            float sy = (float) (start[1] * prog / 16.0);
-            float sz = (float) (start[2] * prog / 16.0);
-            float ex = (float) (-end[0] * prog / 16.0);
-            float ey = (float) (end[1] * prog / 16.0);
-            float ez = (float) (end[2] * prog / 16.0);
-            float hw = (float) Math.max(0.005, (size[0] * 0.012 * prog) / maxScale);
-            float hh = (float) Math.max(0.005, (size[1] * 0.012 * prog) / maxScale);
-            float dx = ex - sx;
-            float dz = ez - sz;
-            float segLen = (float) Math.sqrt(dx * dx + dz * dz);
-            float px = segLen > 1e-4f ? (-dz / segLen) * hw : hw;
-            float pz = segLen > 1e-4f ? (dx / segLen) * hw : 0f;
-
-            EffectRenderUtil.drawTexturedQuad(vc, mat, sx, sy - hh, sz, sx, sy + hh, sz, ex, ey + hh, ez, ex, ey - hh, ez,
-                    0f, 0f, 1f, 1f, r, g, b, lineAlpha, 0xF000F0);
-            EffectRenderUtil.drawTexturedQuad(vc, mat, sx - px, sy, sz - pz, sx + px, sy, sz + pz, ex + px, ey, ez + pz, ex - px, ey, ez - pz,
-                    0f, 0f, 1f, 1f, r, g, b, lineAlpha, 0xF000F0);
+        for (Map<String, Object> bound : call.shape().boundLines) {
+            double[] start = EffectRenderUtil.toDoubleTriple(bound.get("start"), 0.0);
+            double[] end = EffectRenderUtil.toDoubleTriple(bound.get("end"), 0.0);
+            double[] size = EffectRenderUtil.toDoubleTriple(bound.get("size"), 1.0);
+            line(poseStack, buffers, def, rgb, new Vec3(start[0], start[1], start[2]), new Vec3(end[0], end[1], end[2]),
+                    (float) size[0], (float) size[1], prog, alpha, time, ++seed);
         }
     }
 
-    private static void drawShapeRibbonSegment(
-            VertexConsumer vc,
-            Matrix4f mat,
-            float x0, float y0, float z0,
-            float x1, float y1, float z1,
-            float thick,
-            float r, float g, float b, float alpha
-    ) {
-        float dx = x1 - x0;
-        float dz = z1 - z0;
-        float segLen = (float) Math.sqrt(dx * dx + dz * dz);
-        float px = segLen > 1e-4f ? (-dz / segLen) * thick : thick;
-        float pz = segLen > 1e-4f ? (dx / segLen) * thick : 0f;
-
-        EffectRenderUtil.drawTexturedQuad(vc, mat, x0, y0 - thick, z0, x0, y0 + thick, z0, x1, y1 + thick, z1, x1, y1 - thick, z1,
-                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-        EffectRenderUtil.drawTexturedQuad(vc, mat, x1, y1 - thick, z1, x1, y1 + thick, z1, x0, y0 + thick, z0, x0, y0 - thick, z0,
-                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-        EffectRenderUtil.drawTexturedQuad(vc, mat, x0 - px, y0, z0 - pz, x0 + px, y0, z0 + pz, x1 + px, y1, z1 + pz, x1 - px, y1, z1 - pz,
-                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
-        EffectRenderUtil.drawTexturedQuad(vc, mat, x1 - px, y1, z1 - pz, x1 + px, y1, z1 + pz, x0 + px, y0, z0 + pz, x0 - px, y0, z0 - pz,
-                0f, 0f, 1f, 1f, r, g, b, alpha, 0xF000F0);
+    private static void line(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition def, int rgb, Vec3 from, Vec3 to,
+                             float width, float height, float progress, float alpha, float time, long seed) {
+        Vec3 a = from.scale(1.0 / 16.0);
+        Vec3 b = a.add(to.scale(1.0 / 16.0).subtract(a).scale(progress));
+        // Original HeroEffectLines passes scale / 16 for the widths (positions use scale): lines are 16x thinner than beams
+        LegacyBeamRenderer.render(poseStack, buffers, def, rgb, width, height, a, b, alpha, time, seed, 1.0f / 256.0f);
     }
 }

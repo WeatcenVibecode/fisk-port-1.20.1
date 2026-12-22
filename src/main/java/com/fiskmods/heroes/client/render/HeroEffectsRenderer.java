@@ -264,7 +264,7 @@ public final class HeroEffectsRenderer {
             case "fiskheroes:antennae" -> ModelDetailsEffectRenderer.renderAntennaeEffect(poseStack, buffers, packedLight, layerTex, lightsTex, call, alpha);
             case "fiskheroes:booster" -> ModelDetailsEffectRenderer.renderBoosterEffect(poseStack, buffers, call,
                     entityProxy.motionInterpolated().length(), timeTicks, alpha);
-            case "fiskheroes:lines" -> BeamEffectRenderer.renderShapeLinesEffect(poseStack, buffers, call, alpha);
+            case "fiskheroes:lines" -> BeamEffectRenderer.renderShapeLinesEffect(poseStack, buffers, call, timeTicks, alpha);
             default -> {}
         }
 

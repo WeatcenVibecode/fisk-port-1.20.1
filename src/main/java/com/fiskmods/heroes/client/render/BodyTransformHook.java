@@ -24,17 +24,36 @@ public final class BodyTransformHook {
     private BodyTransformHook() {}
 
     public static void apply(LivingEntity entity, float partialTick, PoseStack poseStack) {
+        List<FskEvalContext.BodyOp> ops = evaluate(entity, partialTick);
+        if (ops != null) {
+            applyOps(ops, 1.0f, poseStack); // original passes 1 for the GLProxy.RENDER path
+        }
+    }
+
+    /**
+     * Original {@code HeroRenderer.applyFirstPerson}: the {@code out "firstPerson"} directives (aiming, dual aiming) turn the hand
+     * right before the first-person arm is drawn. {@code mirrored} is the off-hand.
+     */
+    public static void applyFirstPerson(LivingEntity entity, float partialTick, PoseStack poseStack, boolean mirrored) {
+        List<FskEvalContext.BodyOp> ops = evaluate(entity, partialTick);
+        if (ops != null) {
+            applyOps(ops, 1.0f, poseStack, true, mirrored);
+        }
+    }
+
+    @javax.annotation.Nullable
+    private static List<FskEvalContext.BodyOp> evaluate(LivingEntity entity, float partialTick) {
         Hero hero = HeroHelper.getHero(entity);
         if (hero == null) {
-            return;
+            return null;
         }
         HeroRenderer renderer = HeroRendererRegistry.get(hero.getId());
         if (renderer == null || renderer.getCustomAnimations().isEmpty()) {
-            return;
+            return null;
         }
         IHeroData data = HeroDataProvider.get(entity).orElse(null);
         if (data == null) {
-            return;
+            return null;
         }
         float limbSwingAmount = entity.walkAnimation.speed(partialTick);
         float limbSwing = entity.walkAnimation.position(partialTick);
@@ -42,15 +61,21 @@ public final class BodyTransformHook {
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partialTick);
         HeroPoseEvaluator.evaluateWithEvents(renderer, data,
                 ClientRenderEntityBridge.createRenderProxy(entity, data, partialTick), ctx);
-        applyOps(ctx.getOut().ops, 1.0f, poseStack); // original passes 1 for the GLProxy.RENDER path
+        return ctx.getOut().ops;
     }
 
-    /** Pure application of the ordered directives; third-person only (first-person ops belong to the hand renderer). */
+    /** Pure application of the ordered directives for the third-person body. */
     static void applyOps(List<FskEvalContext.BodyOp> ops, float scale, PoseStack poseStack) {
+        applyOps(ops, scale, poseStack, false, false);
+    }
+
+    private static void applyOps(List<FskEvalContext.BodyOp> ops, float scale, PoseStack poseStack, boolean firstPerson,
+                                 boolean mirrored) {
+        float sign = mirrored ? -1.0f : 1.0f;
         float px = 0, py = 0, pz = 0;
         boolean pivotSet = false;
         for (FskEvalContext.BodyOp op : ops) {
-            if (op.firstPerson()) {
+            if (op.firstPerson() != firstPerson) {
                 continue;
             }
             switch (op.kind()) {
@@ -66,13 +91,13 @@ public final class BodyTransformHook {
                     }
                     float len = (float) Math.sqrt(op.x() * op.x() + op.y() * op.y() + op.z() * op.z());
                     if (len > 1.0e-6f) {
-                        poseStack.mulPose(new Quaternionf().fromAxisAngleDeg(op.x() / len, op.y() / len, op.z() / len, op.angle()));
+                        poseStack.mulPose(new Quaternionf().fromAxisAngleDeg(op.x() / len, sign * op.y() / len, sign * op.z() / len, op.angle()));
                     }
                     if (pivotSet) {
                         poseStack.translate(-px * 0.6f * scale, -py * 1.8f * scale, -pz * 0.6f * scale);
                     }
                 }
-                case TRANSLATE -> poseStack.translate(op.x() * scale, op.y() * scale, op.z() * scale);
+                case TRANSLATE -> poseStack.translate(sign * op.x() * scale, op.y() * scale, op.z() * scale);
             }
         }
     }

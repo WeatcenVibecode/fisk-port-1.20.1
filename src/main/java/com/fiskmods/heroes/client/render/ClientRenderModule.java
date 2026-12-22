@@ -53,7 +53,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ClientRenderModule {
     private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
     private static float activeCameraShake = 0.0f;
-    private static float fpAimBlend = 0.0f;
 
     private ClientRenderModule() {}
 
@@ -244,22 +243,8 @@ public final class ClientRenderModule {
             sleeve.visible = true;
 
             poseStack.pushPose();
-            // Tilt/extend the first-person arm forward smoothly while aiming/firing beams or Crab Cannon,
-            // keeping the shoulder end tucked off-screen (matching 1.7.10 dual_aiming / aiming_fpcorr).
-            boolean beamAim = data.getBoolean("fiskheroes:energy_projection")
-                    || data.getBoolean("fiskheroes:beam_shooting")
-                    || (data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f);
-            boolean cannonAim = data.getBoolean("fiskheroes:aiming");
-            float targetAim = (beamAim || cannonAim) ? 1.0f : 0.0f;
-            fpAimBlend += (targetAim - fpAimBlend) * 0.14f;
-            if (fpAimBlend < 0.002f) fpAimBlend = 0.0f;
-            if (fpAimBlend > 0.998f) fpAimBlend = 1.0f;
-            if (fpAimBlend > 0.001f && isRight) {
-                poseStack.translate(-0.08f * fpAimBlend, -0.04f * fpAimBlend, -0.10f * fpAimBlend);
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-10.0f * fpAimBlend));
-                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f * fpAimBlend));
-                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-6.0f * fpAimBlend));
-            }
+            // Aiming / dual aiming turn the hand with the animation's own first-person directives (original)
+            BodyTransformHook.applyFirstPerson(player, partialTick, poseStack, !isRight);
             // Draw only the player's base skin arm (NOT the outer sleeve layer) underneath so
             // transparent/untransformed suit textures never leave an empty void and the outer skin layer stays hidden.
             ResourceLocation skinTex = player.getSkinTextureLocation();
@@ -437,7 +422,7 @@ public final class ClientRenderModule {
             sleeve.xRot = 0.0f; sleeve.yRot = 0.0f; sleeve.zRot = 0.0f; sleeve.visible = true;
 
             poseStack.pushPose();
-            // Match vanilla ItemInHandRenderer.renderPlayerArm(side = LEFT), plus mirrored fpAimBlend
+            // Match vanilla ItemInHandRenderer.renderPlayerArm(side = LEFT)
             poseStack.translate(-0.64f, -0.60f, -0.72f);
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-45.0f));
             poseStack.translate(1.0f, 3.6f, 3.5f);
@@ -445,12 +430,7 @@ public final class ClientRenderModule {
             poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(200.0f));
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(135.0f));
             poseStack.translate(-5.6f, 0.0f, 0.0f);
-            if (fpAimBlend > 0.001f) {
-                poseStack.translate(0.08f * fpAimBlend, -0.04f * fpAimBlend, -0.10f * fpAimBlend);
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(10.0f * fpAimBlend));
-                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-8.0f * fpAimBlend));
-                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(6.0f * fpAimBlend));
-            }
+            BodyTransformHook.applyFirstPerson(player, mc.getFrameTime(), poseStack, true);
 
             ResourceLocation skinTex = player.getSkinTextureLocation();
             VertexConsumer skinVc = buffers.getBuffer(RenderType.entityTranslucent(skinTex));
