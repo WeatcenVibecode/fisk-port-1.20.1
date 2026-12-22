@@ -252,6 +252,17 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> MINI_SUIT = registerItem("mini_suit",
             () -> new com.fiskmods.heroes.common.item.MiniSuitItem(new Item.Properties()));
 
+    public static final RegistryObject<Block> TREADMILL = BLOCKS.register("treadmill",
+            () -> new com.fiskmods.heroes.common.treadmill.TreadmillBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final RegistryObject<Item> TREADMILL_ITEM = registerItem("treadmill",
+            () -> new com.fiskmods.heroes.common.treadmill.TreadmillItem(TREADMILL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.treadmill.TreadmillBlockEntity>> TREADMILL_BE =
+            BLOCK_ENTITIES.register("treadmill", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.treadmill.TreadmillBlockEntity::new, TREADMILL.get()).build(null));
+
     // ===== Pizza =====
     public static final RegistryObject<Block> TOMATO_PLANT = BLOCKS.register("tomato_plant",
             () -> new com.fiskmods.heroes.common.pizza.TomatoPlantBlock(net.minecraft.world.level.block.state.BlockBehaviour

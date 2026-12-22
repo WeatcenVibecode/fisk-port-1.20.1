@@ -14,7 +14,7 @@ import java.util.List;
 /** Original {@code SpeedsterHelper.getSpeedSettingList}: the speeds that can be chosen, lowest first. */
 public final class SpeedBars {
     public enum Bar {
-        SUIT(-1), TACHYON(11678515), VELOCITY9(3355520);
+        SUIT(-1), NATURAL(8434176), TACHYON(11678515), VELOCITY9(3355520);
 
         /** Original colour; -1 takes the colour of the suit's own trail. */
         public final int color;
@@ -46,6 +46,14 @@ public final class SpeedBars {
             }
             for (int i = 0; i < levels; i++) {
                 bars.add(Bar.SUIT);
+            }
+        }
+        // The speeds run for on the treadmill, on top of the suit's own
+        if (isSpeedster(hero) && (entity.hasEffect(Velocity9.EFFECT.get()) || HeroHelper.getActiveModifiers(hero, null).stream()
+                .anyMatch(entry -> entry.getConfig().has("canUseTreadmill")
+                        && entry.getConfig().get("canUseTreadmill").getAsBoolean()))) {
+            for (int i = 0; i < SpeedExperience.level(entity); i++) {
+                bars.add(Bar.NATURAL);
             }
         }
         MobEffectInstance running = entity.getEffect(Velocity9.EFFECT.get());

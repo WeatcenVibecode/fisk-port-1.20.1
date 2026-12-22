@@ -1,4 +1,7 @@
 {
+  "item.fiskheroes.treadmill": "Космическая беговая дорожка",
+  "block.fiskheroes.treadmill": "Космическая беговая дорожка",
+  "gui.treadmill.streak": "Серия: %s/%s",
   "item.fiskheroes.mini_suit": "Уменьшенный костюм",
   "item.fiskheroes.tomato": "Помидор",
   "item.fiskheroes.rotten_tomato": "Гнилой помидор",

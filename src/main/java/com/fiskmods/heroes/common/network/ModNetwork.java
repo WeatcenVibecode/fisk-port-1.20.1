@@ -67,6 +67,12 @@ public final class ModNetwork {
                 com.fiskmods.heroes.common.suitdata.SuitDownloadPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
 
+        CHANNEL.registerMessage(packetId++, com.fiskmods.heroes.common.treadmill.TreadmillPacket.class,
+                com.fiskmods.heroes.common.treadmill.TreadmillPacket::encode,
+                com.fiskmods.heroes.common.treadmill.TreadmillPacket::decode,
+                com.fiskmods.heroes.common.treadmill.TreadmillPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 
