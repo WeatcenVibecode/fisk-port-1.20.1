@@ -67,6 +67,10 @@ public final class ShotEffects {
         }
         ShotRay ray = new ShotRay(pkt.origin(), pkt.target(), pkt.duration(), pkt.radius(), pkt.trail());
         Entity shooter = mc.level.getEntity(pkt.shooterId());
+        if (pkt.radius() < 0 && shooter != null) {
+            BulletCasings.spawn(muzzle(shooter, ray),
+                    shooter.getYRot(), shooter.getXRot());
+        }
         SHOTS.add(new Shot(ray, pkt.shooterId(), pkt.radius() < 0 ? List.of() : sources(shooter, ray),
                 pkt.radius() < 0 ? muzzle(shooter, ray) : null));
     }
@@ -153,19 +157,21 @@ public final class ShotEffects {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.phase != TickEvent.Phase.END || SHOTS.isEmpty() || mc.isPaused()) {
+        if (event.phase != TickEvent.Phase.END || mc.isPaused()) {
             return;
         }
         if (mc.level == null || level != mc.level) {
+            BulletCasings.clear();
             SHOTS.clear();
             return;
         }
+        BulletCasings.tick(mc.level);
         SHOTS.removeIf(shot -> !shot.ray.tick(mc.level, mc.level.getEntity(shot.shooterId), hit -> { }));
     }
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || SHOTS.isEmpty()) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -194,6 +200,7 @@ public final class ShotEffects {
                         taper, (float) t, shot.shooterId * 31L + ++seed, 1.0f / 16.0f);
             }
         }
+        BulletCasings.render(poseStack, buffers, Minecraft.getInstance().level, camera, partial);
         buffers.endBatch();
     }
 }
