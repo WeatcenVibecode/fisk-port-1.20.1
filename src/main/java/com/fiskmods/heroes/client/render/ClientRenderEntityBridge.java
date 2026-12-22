@@ -55,7 +55,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
         ItemStack held = entity.getMainHandItem();
         boolean isRifle = held.getItem() instanceof CrossbowItem;
 
-        return new RenderEntityProxy(
+        RenderEntityProxy proxy = new RenderEntityProxy(
                 heroProxy,
                 suitName,
                 partialTick,
@@ -72,6 +72,8 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
                 0.0f,
                 0.0f
         );
+        proxy.attachWearer(entity);
+        return proxy;
     }
 
     public static void populateFskContext(

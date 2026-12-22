@@ -238,12 +238,20 @@ public final class ClientAutotestHarness {
                 if (scenarioArmed && FlightAutotestScript.isScripted(scenario.fileName())) {
                     FlightAutotestScript.tick(mc, phaseTicks, scenario.fileName());
                 }
-                if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null) {
+                // A player only walks while it is the camera, so walking shots move to the side camera at the last moment
+                if (scenarioArmed && scenario.sideView() && cameraMarkerId >= 0 && mc.level != null
+                        && (!scenario.fileName().startsWith("walk_") || phaseTicks >= scenario.settleTicks() - 1)) {
                     Entity marker = mc.level.getEntity(cameraMarkerId);
                     if (marker != null && mc.getCameraEntity() != marker) {
                         mc.options.setCameraType(CameraType.FIRST_PERSON);
                         mc.setCameraEntity(marker);
                         mc.gameRenderer.setRenderHand(false);
+                    }
+                    // Walking scenarios: the side camera keeps pace with the player
+                    if (marker != null && mc.player != null && scenario.fileName().startsWith("walk_")) {
+                        marker.xo = marker.getX();
+                        marker.zo = marker.getZ();
+                        marker.setPos(mc.player.getX() + 4.0, marker.getY(), mc.player.getZ());
                     }
                 }
                 if (!scenarioArmed) {
@@ -323,6 +331,12 @@ public final class ClientAutotestHarness {
                 d.getBoolean("fiskheroes:energy_projection"), d.getBoolean("fiskheroes:beam_shooting"),
                 d.getFloat("fiskheroes:beam_charge"), d.getBoolean("fiskheroes:dyn/nanites"),
                 d.getFloat("fiskheroes:dyn/nanite_timer"), d.getBoolean("fiskheroes:shield"), d.getBoolean("fiskheroes:blade")));
+        var cape = com.fiskmods.heroes.client.render.effect.CapeSimulation.peek(mc.player);
+        if (cape != null) {
+            LOGGER.info("[FiskHeroes-Autotest] cape {} angle={} curve={} flare={} bodyPitch={}", scenario.fileName(),
+                    cape.angle(1.0f), cape.curve(1.0f), cape.flare(1.0f),
+                    com.fiskmods.heroes.client.render.BodyTransformHook.bodyPitch(mc.player));
+        }
         HeroDataProvider.get(mc.player).ifPresent(d -> LOGGER.info(
                 "[FiskHeroes-Autotest] tentacles {} on={} timer={} grab_id={} grab_timer={} jab_timer={} strike_charge={} strike_timer={}",
                 scenario.fileName(), d.getBoolean("fiskheroes:tentacles"), d.getFloat("fiskheroes:tentacles_timer"),
@@ -684,6 +698,9 @@ public final class ClientAutotestHarness {
         // Cape / limbs while walking and sprinting
         list.add(new Scenario("walk_mysterio_cape_back.png", "fiskheroes:mysterio", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
         list.add(new Scenario("walk_iron_man_back.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 10.0f, 90, null, false, false));
+
+        // Side view while walking: the cape lift angle is only visible from the side
+        list.add(new Scenario("walk_mysterio_cape_side.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 50, null, true, false));
 
         // Shield: idle must not look "blocking"; blocking pose only while shield_blocking is set (RMB hold)
         for (CameraType cam : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON}) {

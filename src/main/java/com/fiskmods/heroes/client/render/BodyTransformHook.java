@@ -64,6 +64,20 @@ public final class BodyTransformHook {
         return ctx.getOut().ops;
     }
 
+    /** How far the body animation tilts forward, in degrees (the original measures this from the Mocap matrix). */
+    public static float bodyPitch(LivingEntity entity) {
+        List<FskEvalContext.BodyOp> ops = evaluate(entity, 1.0f);
+        float pitch = 0.0f;
+        if (ops != null) {
+            for (FskEvalContext.BodyOp op : ops) {
+                if (!op.firstPerson() && op.kind() == FskEvalContext.BodyOp.Kind.ROTATE && Math.abs(op.x()) > 0.5f) {
+                    pitch -= op.angle() * Math.signum(op.x());
+                }
+            }
+        }
+        return pitch;
+    }
+
     /** Pure application of the ordered directives for the third-person body. */
     static void applyOps(List<FskEvalContext.BodyOp> ops, float scale, PoseStack poseStack) {
         applyOps(ops, scale, poseStack, false, false);

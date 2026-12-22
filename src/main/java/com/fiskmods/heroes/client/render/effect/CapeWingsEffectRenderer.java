@@ -4,6 +4,7 @@ import com.fiskmods.heroes.client.model.MeshDefinition;
 import com.fiskmods.heroes.client.pack.RenderEntityProxy;
 import com.fiskmods.heroes.client.pack.RenderScriptObjects;
 import com.fiskmods.heroes.client.render.AdditiveVertexConsumer;
+import com.fiskmods.heroes.client.render.BodyTransformHook;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -19,7 +20,6 @@ import javax.annotation.Nullable;
  * (corresponding to 1.7.10 HeroEffectCape, HeroEffectWings, HeroEffectWingsuit).
  */
 public final class CapeWingsEffectRenderer {
-    private static float smoothedMotion = 0.0f;
 
     private CapeWingsEffectRenderer() {}
 
@@ -42,22 +42,30 @@ public final class CapeWingsEffectRenderer {
         float vHeight = lenPx / 32.0f;
 
         poseStack.pushPose();
-        // Smooth motion magnitude across frames so idle <-> walk transitions are fluid and never snap
-        float rawMotion = (float) entityProxy.motionInterpolated().length();
-        smoothedMotion += (rawMotion - smoothedMotion) * 0.10f;
-        float smoothMotion = smoothedMotion;
-
-        // Keep the cape flush against the shoulders (no Z push-away), lifting it UP smoothly via tilt angle
-        // when moving so swinging arms and legs never clip through.
-        float walkLift = Math.min(48.0f, smoothMotion * 210.0f);
-        float tiltDeg = 6.0f + Math.max(walkLift, Math.min(72.0f, smoothMotion * 115.0f));
-        poseStack.translate(0.0f, -0.02f, 0.165f);
-        poseStack.mulPose(Axis.XP.rotationDegrees(tiltDeg));
+        // Original CapeRenderHandler: angle and curve come from the cape physics of the wearer
+        float partial = entityProxy.partialTicks();
+        var wearer = entityProxy.wearer();
+        CapeSimulation.State cape = wearer != null ? CapeSimulation.peek(wearer) : null;
+        float angle = 6.0f;
+        float curve = 0.0f;
+        if (cape != null) {
+            float bodyAngle = BodyTransformHook.bodyPitch(wearer);
+            angle = Math.max(0.0f, Math.min(160.0f, cape.angle(partial) - bodyAngle));
+            angle += (float) Math.sin(wearer.walkAnimation.speed(partial) * 10.0f);
+            float flare = cape.flare(partial);
+            angle -= flare * flare * 10.0f - 6.0f;
+            curve = (float) Math.toRadians((Math.cos(cape.curve(partial) * 1.5f) - 1.0) * 40.0);
+        }
+        poseStack.translate(0.0f, -0.02f, 0.1575f);
+        poseStack.mulPose(Axis.XP.rotationDegrees(angle));
         Matrix4f mat = poseStack.last().pose();
 
         MeshDefinition.EvaluatedGrid grid = (call.mesh() != null && call.mesh().definition != null)
                 ? call.mesh().definition.evaluate(entityProxy, call.mesh().lastData, widthPx, lenPx)
                 : null;
+        if (grid != null) {
+            bend(grid, curve / Math.max(1, grid.rows()));
+        }
 
         if (baseTex != null) {
             VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(baseTex));
@@ -68,6 +76,21 @@ public final class CapeWingsEffectRenderer {
             drawCapePass(lvc, mat, grid, widthPx, lenPx, uWidth, vHeight, alpha, 0xF000F0, 0.001f);
         }
         poseStack.popPose();
+    }
+
+    /** Original per-segment bending: row {@code k} is rotated by {@code k * curvePerRow} about the shoulder line. */
+    private static void bend(MeshDefinition.EvaluatedGrid grid, float curvePerRow) {
+        if (curvePerRow == 0.0f) return;
+        MeshDefinition.MeshVertex[][] verts = grid.vertices();
+        for (int r = 1; r <= grid.rows(); r++) {
+            double cos = Math.cos(curvePerRow * r);
+            double sin = Math.sin(curvePerRow * r);
+            for (MeshDefinition.MeshVertex v : verts[r]) {
+                double y = v.vertY * cos + v.vertZ * sin;
+                v.vertZ = v.vertZ * cos - v.vertY * sin;
+                v.vertY = y;
+            }
+        }
     }
 
     private static void drawCapePass(

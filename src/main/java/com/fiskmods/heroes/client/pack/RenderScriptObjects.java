@@ -149,16 +149,18 @@ public final class RenderScriptObjects {
 
     public static final class CapePhysicsResource {
         private final Scriptable scope;
-        public double weight = 1.0;
-        public double maxFlare = 1.0;
+        // Defaults of the original CapePhysicsHolder
+        public double weight = 1.4;
+        public double maxFlare = 0.1;
         public double flareDegree = 1.0;
         public double flareFactor = 1.0;
-        public double flareElasticity = 5.0;
+        public double flareElasticity = 3.0;
         public double headingAngle = 90.0;
         public double restAngle = 0.0;
         public double restFlare = 0.0;
-        public double idleFlutter = 0.1;
-        public double flutterSpeed = 0.0;
+        public double idleFlutter = 0.15;
+        public double flutterSpeed = 0.5;
+        public double flutterFactor = 1.0;
         @Nullable private org.mozilla.javascript.Function tickHandler;
 
         public CapePhysicsResource(Scriptable scope) {
@@ -173,16 +175,15 @@ public final class RenderScriptObjects {
             if (tickHandler != null) {
                 invokeJs(scope, tickHandler, entity);
             }
-            if (entity instanceof RenderEntityProxy p) {
-                return idleFlutter + flutterSpeed * Math.sin(p.loop(40.0) * 0.25);
+            if (entity instanceof RenderEntityProxy p && p.wearer() != null) {
+                return com.fiskmods.heroes.client.render.effect.CapeSimulation.tick(p.wearer(), this).flutter(p.partialTicks());
             }
             return idleFlutter;
         }
 
         public double getFlare(Object entity) {
-            if (entity instanceof RenderEntityProxy p) {
-                double speed = p.motionInterpolated().length();
-                return Math.min(maxFlare, restFlare + speed * flareFactor * 0.5);
+            if (entity instanceof RenderEntityProxy p && p.wearer() != null) {
+                return com.fiskmods.heroes.client.render.effect.CapeSimulation.tick(p.wearer(), this).flare(p.partialTicks());
             }
             return restFlare;
         }

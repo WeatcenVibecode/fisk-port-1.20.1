@@ -8,6 +8,7 @@ import com.fiskmods.heroes.common.data.HeroEntityProxy;
  */
 public class RenderEntityProxy {
     private final HeroEntityProxy heroProxy;
+    private net.minecraft.world.entity.LivingEntity wearer;
     private final String suitName;
     private final float partialTick;
     private final float tickCount;
@@ -63,8 +64,23 @@ public class RenderEntityProxy {
 
     /** Copy of this proxy that additionally describes one suit tentacle (see {@code entity.as("TENTACLE")}). */
     public RenderEntityProxy withTentacle(int index, float grabTimer, float strikeTimer) {
-        return new RenderEntityProxy(heroProxy, suitName, partialTick, tickCount, rotPitch, motionSpeed, punchTimer,
+        RenderEntityProxy copy = new RenderEntityProxy(heroProxy, suitName, partialTick, tickCount, rotPitch, motionSpeed, punchTimer,
                 display, displayType, displayStatic, wearingFullSuit, heldRifle, index, grabTimer, strikeTimer);
+        copy.wearer = wearer;
+        return copy;
+    }
+
+    /** The rendered entity, for client-side physics (cape); {@code null} for displays. */
+    public net.minecraft.world.entity.LivingEntity wearer() {
+        return wearer;
+    }
+
+    public void attachWearer(net.minecraft.world.entity.LivingEntity entity) {
+        this.wearer = entity;
+    }
+
+    public float partialTicks() {
+        return partialTick;
     }
 
     public Object getData(String key) {
