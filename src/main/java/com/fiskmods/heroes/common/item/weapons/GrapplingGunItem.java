@@ -20,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Grappling Gun firing a high-tensile tether up to 48 blocks to pull the user toward blocks or targets.
@@ -77,7 +79,7 @@ public class GrapplingGunItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (isHooked(stack)) {
             clearHook(stack);
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         WeaponRaycastHelper.RaycastTarget hit = WeaponRaycastHelper.raycast(level, player, MAX_RANGE);
@@ -131,5 +133,10 @@ public class GrapplingGunItem extends Item {
             tooltip.add(Component.literal("Status: Tethered").withStyle(ChatFormatting.GREEN));
         }
         tooltip.add(Component.literal("Hold Right-Click: Grapple & Reel In").withStyle(ChatFormatting.GRAY));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }

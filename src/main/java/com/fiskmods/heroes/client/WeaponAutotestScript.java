@@ -25,11 +25,16 @@ import java.util.List;
 /**
  * FiskTag weapon shots for the autotest harness: {@code weapon_<id>} holds the weapon (first person, third person
  * front and side), {@code weapon_scope_<id>} scopes in a match, {@code weapon_shot_<id>} fires, {@code weapon_gui} and
- * {@code weapon_ground} show the item outside the hand.
+ * {@code weapon_ground} show the item outside the hand. The suit weapons: {@code weapon_hero_<item>[_dual]},
+ * {@code weapon_use_<item>} with the use button held, {@code weapon_fire_<item>} just after firing,
+ * {@code weapon_livery_<item>} in the suit the scenario wears, {@code weapon_hero_gui} and {@code weapon_hero_ground}.
  */
 final class WeaponAutotestScript {
     static final List<String> WEAPONS = List.of("rifle", "pistols", "sniper", "shotgun", "scatter_blaster", "automatic",
             "tesla_gun", "railgun", "rocket_launcher", "mortar", "burst_rifle");
+    static final List<String> HERO_WEAPONS = List.of("captain_americas_shield", "katana", "chokuto", "scimitar",
+            "tactical_tonfa", "bo_staff", "ruptures_scythe", "cold_gun", "heat_gun", "rip_hunters_gun", "chronos_rifle",
+            "grappling_gun", "desert_eagle", "beretta_93r", "compound_bow");
 
     private static final Logger LOGGER = LoggerFactory.getLogger("FiskHeroes-Autotest");
     private static ArmorStand camera;
@@ -44,9 +49,9 @@ final class WeaponAutotestScript {
             return;
         }
         String prefix = fileName.substring(0, fileName.length() - 4);
-        if (t <= 20 || !prefix.startsWith("weapon_gui")) {
+        if (t <= 20 || !prefix.endsWith("_gui")) {
             p.setYRot(0.0f);
-            p.setXRot(prefix.startsWith("weapon_ground") ? 40.0f : 0.0f);
+            p.setXRot(prefix.endsWith("_ground") ? 40.0f : 0.0f);
         }
         if (prefix.startsWith("weapon_wheel_")) {
             wheel(mc, p, t, prefix);
@@ -55,9 +60,36 @@ final class WeaponAutotestScript {
         } else if (prefix.startsWith("weapon_shot_")) {
             shotFired(mc, p, t, prefix, prefix.substring("weapon_shot_".length()));
         } else if (prefix.equals("weapon_gui")) {
-            gui(mc, p, t, prefix);
+            gui(mc, p, t, prefix, WEAPONS);
+        } else if (prefix.equals("weapon_hero_gui")) {
+            gui(mc, p, t, prefix, HERO_WEAPONS);
         } else if (prefix.equals("weapon_ground")) {
-            ground(mc, p, t, prefix);
+            ground(mc, p, t, prefix, WEAPONS);
+        } else if (prefix.equals("weapon_hero_ground")) {
+            ground(mc, p, t, prefix, HERO_WEAPONS);
+        } else if (prefix.startsWith("weapon_hero_")) {
+            hold(mc, p, t, prefix, prefix.substring("weapon_hero_".length()));
+        } else if (prefix.startsWith("weapon_livery_")) {
+            // weapon_livery_<item>__<suit>
+            String item = prefix.substring("weapon_livery_".length());
+            hold(mc, p, t, prefix, item.substring(0, item.indexOf("__")));
+        } else if (prefix.startsWith("weapon_use_")) {
+            if (t == 2) {
+                server(mc, sp -> sp.getInventory().setItem(9, new ItemStack(net.minecraft.world.item.Items.ARROW, 16)));
+            }
+            if (t == 12) mc.options.keyUse.setDown(true);
+            hold(mc, p, t, prefix, prefix.substring("weapon_use_".length()));
+            // Once more with the item long raised: the equip dip is over
+            grab(mc, t, 33, prefix + "_held.png");
+            if (t == 33) mc.options.keyUse.setDown(false);
+        } else if (prefix.startsWith("weapon_fire_")) {
+            if (t == 2) {
+                server(mc, sp -> give(sp, prefix.substring("weapon_fire_".length())));
+            }
+            if (t == 12) KeyMapping.click(mc.options.keyUse.getKey());
+            // A grab holds the frame drawn before this tick, so the shot (made in tick 13) shows from 14 on
+            grab(mc, t, 14, prefix + "_flash.png");
+            grab(mc, t, 15, prefix + "_recoil.png");
         } else {
             hold(mc, p, t, prefix, prefix.substring("weapon_".length()));
         }
@@ -143,13 +175,13 @@ final class WeaponAutotestScript {
         }
     }
 
-    private static void gui(Minecraft mc, LocalPlayer p, int t, String prefix) {
+    private static void gui(Minecraft mc, LocalPlayer p, int t, String prefix, List<String> weapons) {
         if (t == 2) {
             server(mc, sp -> {
                 previousMode = sp.gameMode.getGameModeForPlayer();
                 sp.setGameMode(GameType.SURVIVAL);
-                for (int i = 0; i < WEAPONS.size(); i++) {
-                    sp.getInventory().setItem(i, stack(WEAPONS.get(i)));
+                for (int i = 0; i < weapons.size(); i++) {
+                    sp.getInventory().setItem(i, stack(weapons.get(i)));
                 }
             });
         }
@@ -161,12 +193,12 @@ final class WeaponAutotestScript {
         }
     }
 
-    private static void ground(Minecraft mc, LocalPlayer p, int t, String prefix) {
+    private static void ground(Minecraft mc, LocalPlayer p, int t, String prefix, List<String> weapons) {
         if (t == 2) {
             server(mc, sp -> {
-                for (int i = 0; i < WEAPONS.size(); i++) {
+                for (int i = 0; i < weapons.size(); i++) {
                     ItemEntity item = new ItemEntity(sp.level(), 2.9 - (i % 6) * 1.1, -59.9, 2.4 + (i / 6) * 1.3,
-                            stack(WEAPONS.get(i)), 0, 0, 0);
+                            stack(weapons.get(i)), 0, 0, 0);
                     item.setNeverPickUp();
                     sp.level().addFreshEntity(item);
                 }
@@ -181,7 +213,14 @@ final class WeaponAutotestScript {
     }
 
     private static ItemStack stack(String weapon) {
-        return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("fiskheroes", "fisktag_" + weapon)));
+        boolean dual = weapon.endsWith("_dual");
+        String id = dual ? weapon.substring(0, weapon.length() - "_dual".length()) : weapon;
+        ItemStack stack = new ItemStack(ForgeRegistries.ITEMS.getValue(
+                new ResourceLocation("fiskheroes", HERO_WEAPONS.contains(id) ? id : "fisktag_" + id)));
+        if (dual) {
+            stack.getOrCreateTag().putBoolean("Dual", true);
+        }
+        return stack;
     }
 
     private static void give(ServerPlayer sp, String weapon) {

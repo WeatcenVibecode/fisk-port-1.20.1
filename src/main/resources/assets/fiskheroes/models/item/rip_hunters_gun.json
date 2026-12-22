@@ -1,6 +1,3 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/spyglass"
-                 },
-    "parent":  "minecraft:item/handheld"
+  "parent": "builtin/entity"
 }

@@ -1,6 +1,3 @@
 {
-    "textures":  {
-                     "layer0":  "fiskheroes:block/vibranium_block"
-                 },
-    "parent":  "minecraft:item/generated"
+  "parent": "builtin/entity"
 }

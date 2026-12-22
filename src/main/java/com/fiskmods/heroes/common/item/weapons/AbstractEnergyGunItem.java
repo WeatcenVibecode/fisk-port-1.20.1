@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Shared base class for charge-based energy weapons (Cold Gun, Heat Gun, Chronos Rifle, Rip Hunter's Gun).
@@ -129,7 +131,7 @@ public abstract class AbstractEnergyGunItem extends Item {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.UI_BUTTON_CLICK.get(), SoundSource.PLAYERS, 0.5f, 1.4f);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         if (player.getCooldowns().isOnCooldown(this)) {
@@ -156,7 +158,7 @@ public abstract class AbstractEnergyGunItem extends Item {
                 fireBurst(level, player, stack, mode);
             }
             player.getCooldowns().addCooldown(this, getBurstCooldownTicks(mode));
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
     }
 
@@ -213,5 +215,10 @@ public abstract class AbstractEnergyGunItem extends Item {
         if (modes.size() > 1) {
             tooltip.add(Component.literal("Shift + Right-Click: Switch Mode").withStyle(ChatFormatting.DARK_GRAY));
         }
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }

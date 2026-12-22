@@ -82,7 +82,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** {@code ForgeHooksClient.renderEquippedItem} of 1.7.10, mirrored as {@code IDualItemRenderer} does for the left. */
-    static void legacyEquipped(PoseStack pose, boolean mirrored) {
+    public static void legacyEquipped(PoseStack pose, boolean mirrored) {
         float side = mirrored ? -1 : 1;
         pose.translate(0, -0.3, 0);
         pose.scale(1.5f, 1.5f, 1.5f);
@@ -92,7 +92,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** The 1.7.10 first person arm: where the hand holds the item, with the swing and re-equip movement. */
-    static void legacyFirstPersonArm(PoseStack pose, float side, float equip, float swing) {
+    public static void legacyFirstPersonArm(PoseStack pose, float side, float equip, float swing) {
         float root = Mth.sin(Mth.sqrt(swing) * Mth.PI);
         pose.translate(-side * root * 0.4f, Mth.sin(Mth.sqrt(swing) * Mth.PI * 2) * 0.2f, -Mth.sin(swing * Mth.PI) * 0.2f);
         pose.translate(side * 0.56, -0.52 - equip * 0.6, -0.72);
@@ -216,7 +216,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     /** Original {@code FiskMath.curve}. */
-    static float curve(float x) {
+    public static float curve(float x) {
         return (Mth.sin((x * 2 - 1) * Mth.PI / 2) + 1) / 2;
     }
 }

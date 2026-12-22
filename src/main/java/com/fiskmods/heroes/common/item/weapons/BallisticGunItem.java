@@ -19,6 +19,8 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Ballistic firearm supporting single/dual-wield NBT ("Dual"), magazine ammo, burst/single mode, and reload.
@@ -114,7 +116,7 @@ public class BallisticGunItem extends Item {
                             Component.translatable(next ? "tooltip.beretta_93r.mode.burst" : "tooltip.beretta_93r.mode.single")), true);
                 }
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         if (player.getCooldowns().isOnCooldown(this)) {
@@ -131,6 +133,9 @@ public class BallisticGunItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
+        if (level.isClientSide()) {
+            com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.shot(player, isDual(stack));
+        }
         if (!level.isClientSide()) {
             float damage = baseDamage + WeaponRaycastHelper.getHeroAttributeBonus(player, HeroAttribute.WEAPON_DAMAGE);
             if (isDual(stack)) {
@@ -153,7 +158,7 @@ public class BallisticGunItem extends Item {
         }
 
         player.getCooldowns().addCooldown(this, cooldownTicks);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.consume(stack);
     }
 
     @Override
@@ -167,5 +172,10 @@ public class BallisticGunItem extends Item {
                     .withStyle(ChatFormatting.GRAY));
         }
         tooltip.add(Component.literal("Shift + Right-Click: Reload / Mode").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }

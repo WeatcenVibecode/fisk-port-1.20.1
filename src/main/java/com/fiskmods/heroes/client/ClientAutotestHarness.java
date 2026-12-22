@@ -728,6 +728,26 @@ public final class ClientAutotestHarness {
         list.add(weaponScenario("weapon_shot_pistols_fp.png", 20));
         list.add(weaponScenario("weapon_gui.png", 24));
         list.add(weaponScenario("weapon_ground.png", 30));
+
+        // The suit weapons, alone, as pairs, in use, firing and repainted by a suit's livery
+        for (String item : WeaponAutotestScript.HERO_WEAPONS) {
+            list.add(weaponScenario("weapon_hero_" + item + ".png", 34));
+        }
+        for (String item : new String[]{"katana", "tactical_tonfa", "desert_eagle"}) {
+            list.add(weaponScenario("weapon_hero_" + item + "_dual.png", 34));
+        }
+        for (String item : new String[]{"compound_bow", "captain_americas_shield", "cold_gun"}) {
+            list.add(new Scenario("weapon_use_" + item + ".png", "fiskheroes:dark_archer", CameraType.FIRST_PERSON,
+                    0.0f, 0.0f, 34, null, false, false));
+        }
+        list.add(weaponScenario("weapon_fire_desert_eagle.png", 20));
+        for (String[] livery : new String[][]{{"katana", "deathstroke_dceu"},
+                {"katana_dual", "deadpool_xmen"}, {"desert_eagle", "deathstroke_dceu"}, {"compound_bow", "arsenal"}}) {
+            list.add(new Scenario("weapon_livery_" + livery[0] + "__" + livery[1] + ".png", "fiskheroes:" + livery[1],
+                    CameraType.FIRST_PERSON, 0.0f, 0.0f, 34, null, false, false));
+        }
+        list.add(weaponScenario("weapon_hero_gui.png", 24));
+        list.add(weaponScenario("weapon_hero_ground.png", 30));
         for (String hero : new String[]{"batman_dceu", "spider_man"}) {
             list.add(new Scenario("weapon_wheel_" + hero + ".png", "fiskheroes:" + hero, CameraType.FIRST_PERSON, 0.0f, 0.0f,
                     46, null, false, false));

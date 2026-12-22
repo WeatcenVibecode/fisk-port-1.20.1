@@ -33,6 +33,7 @@ public final class FiskHeroesClientInit {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers event) -> EntitiesWorldModule.registerRenderers(event));
         MixinHooks.registerPoseCallback(FiskHeroesClientInit::applyHeroPose);
         com.fiskmods.fisktag.client.weapon.WeaponClientEvents.register(modBus);
+        com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.register(modBus);
         com.fiskmods.heroes.client.animation.ClientAnimations.init();
     }
 

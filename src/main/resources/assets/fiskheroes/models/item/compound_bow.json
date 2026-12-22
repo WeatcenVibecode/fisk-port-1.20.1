@@ -1,6 +1,11 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/bow"
-                 },
-    "parent":  "minecraft:item/handheld"
+  "loader": "forge:separate_transforms",
+  "base": {
+    "parent": "builtin/entity"
+  },
+  "perspectives": {
+    "gui": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } },
+    "ground": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } },
+    "fixed": { "parent": "minecraft:item/generated", "textures": { "layer0": "fiskheroes:item/compound_bow" } }
+  }
 }

@@ -23,6 +23,8 @@ import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Compound Bow with enhanced arrow velocity, Quiver integration, and hero bow-drawback attribute support.
@@ -66,7 +68,7 @@ public class CompoundBowItem extends BowItem {
             if (!level.isClientSide()) {
                 setHorizontal(bow, !isHorizontal(bow));
             }
-            return InteractionResultHolder.sidedSuccess(bow, level.isClientSide());
+            return InteractionResultHolder.consume(bow);
         }
         boolean hasAmmo = !findAmmo(player, bow).isEmpty();
         if (!player.getAbilities().instabuild && !hasAmmo) {
@@ -171,5 +173,10 @@ public class CompoundBowItem extends BowItem {
         if (isHorizontal(stack)) {
             tooltip.add(Component.literal("Stance: Horizontal").withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }

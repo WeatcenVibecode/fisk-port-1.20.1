@@ -22,6 +22,8 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Melee weapon supporting optional Dual-Wield NBT ("Dual") and forward dash-cleave attack on right-click.
@@ -72,7 +74,7 @@ public class DualWieldSwordItem extends SwordItem {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.5f, 1.3f);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         if (player.getCooldowns().isOnCooldown(this)) {
@@ -101,7 +103,7 @@ public class DualWieldSwordItem extends SwordItem {
                     SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8f, 1.15f);
         }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.consume(stack);
     }
 
     @Override
@@ -112,5 +114,10 @@ public class DualWieldSwordItem extends SwordItem {
         } else {
             tooltip.add(Component.literal("Right-Click: Sweeping Dash Slash").withStyle(ChatFormatting.GRAY));
         }
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }

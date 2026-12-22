@@ -1,0 +1,5 @@
+{"modelName":"bo_staff","textureWidth":16,"textureHeight":16,"cubes":[
+{"name":"shape2","dimensions":[1,8,1],"position":[0.0,8.0,0.0],"offset":[-0.5,0.0,-0.5],"rotation":[0.0,0.0,0.0],"scale":[1,1,1],"txOffset":[4,0],"txMirror":false,"mcScale":0.0},
+{"name":"shape3","dimensions":[1,8,1],"position":[0.0,16.0,0.0],"offset":[-0.5,0.0,-0.5],"rotation":[0.0,0.0,0.0],"scale":[1,1,1],"txOffset":[8,0],"txMirror":false,"mcScale":0.0},
+{"name":"shape1","dimensions":[1,8,1],"position":[0.0,0.0,0.0],"offset":[-0.5,0.0,-0.5],"rotation":[0.0,0.0,0.0],"scale":[1,1,1],"txOffset":[0,0],"txMirror":false,"mcScale":0.0}
+]}

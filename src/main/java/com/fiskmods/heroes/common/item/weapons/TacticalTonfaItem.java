@@ -24,6 +24,8 @@ import net.minecraftforge.common.ToolActions;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Tactical Tonfa supporting Dual mode, defensive baton block, and toggleable Electrified stun strikes.
@@ -88,7 +90,7 @@ public class TacticalTonfaItem extends SwordItem {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.5f, next ? 1.6f : 0.8f);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
         player.startUsingItem(hand);
         return InteractionResultHolder.consume(stack);
@@ -114,5 +116,18 @@ public class TacticalTonfaItem extends SwordItem {
         tooltip.add(Component.literal("Shock Mode: " + (isElectrified(stack) ? "Electrified" : "Standard"))
                 .withStyle(isElectrified(stack) ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
         tooltip.add(Component.literal("Right-Click: Guard | Shift+Right-Click: Toggle Shock").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
+    }
+
+    @Override
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+        if (entity.level().isClientSide()) {
+            com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.tonfaSwung(entity, entity.swingingArm);
+        }
+        return false;
     }
 }

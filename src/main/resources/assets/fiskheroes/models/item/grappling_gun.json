@@ -1,6 +1,3 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/fishing_rod"
-                 },
-    "parent":  "minecraft:item/handheld"
+  "parent": "builtin/entity"
 }

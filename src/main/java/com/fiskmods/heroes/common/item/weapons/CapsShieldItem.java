@@ -29,6 +29,8 @@ import net.minecraftforge.common.ToolActions;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 /**
  * Captain America's Vibranium Shield supporting blocking, stealth variant toggle, and boomerang throw strike.
@@ -107,12 +109,12 @@ public class CapsShieldItem extends Item {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35f, next ? 1.4f : 1.0f);
             }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         if (player.isSprinting() && !player.getCooldowns().isOnCooldown(this)) {
             performShieldThrow(level, player, stack);
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.consume(stack);
         }
 
         player.startUsingItem(hand);
@@ -155,5 +157,10 @@ public class CapsShieldItem extends Item {
         }
         tooltip.add(Component.literal("Right-Click: Block | Sprint + Right-Click: Throw").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Shift + Right-Click: Toggle Stealth Paint").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.fiskmods.heroes.client.render.weapon.HeroWeaponClient.INSTANCE);
     }
 }
