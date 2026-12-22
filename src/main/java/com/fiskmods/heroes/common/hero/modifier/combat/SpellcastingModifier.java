@@ -107,16 +107,40 @@ public class SpellcastingModifier extends AbstractCombatModifier {
             return false;
         }
 
+        // A targeted spell with nobody to take it does not go off (original canTrigger)
+        List<LivingEntity> targets = targets(caster, spellId, spellCfg);
+        if (targets != null && targets.isEmpty()) {
+            CombatHelper.playConfiguredSound(caster, cfg, "CAST_FAIL", 0.8f, 1.0f);
+            return false;
+        }
+
         int cooldown = Math.max(1, CombatHelper.getInt(spellCfg, "cooldown", 40));
         data.set(cdKey, cooldown, false);
         data.set(KEY_LAST_SPELL, spellId, true);
         CombatHelper.playConfiguredSound(caster, cfg, "CAST", 0.9f, 1.0f);
 
-        executeSpellEffect(caster, spellId, spellCfg, data);
+        executeSpellEffect(caster, spellId, spellCfg, data, targets);
         return true;
     }
 
-    private void executeSpellEffect(LivingEntity caster, String spellId, JsonObject spellCfg, IHeroData data) {
+    /** Who a targeted spell would take, or null for a spell that needs nobody. */
+    private static List<LivingEntity> targets(LivingEntity caster, String spellId, JsonObject spellCfg) {
+        if ("fiskheroes:blindness".equals(spellId)) {
+            var hit = CombatHelper.raycast(caster, CombatHelper.getDouble(spellCfg, "range", 48.0), 0.5);
+            return hit.entity() != null && !hit.entity().isAlliedTo(caster) ? List.of(hit.entity()) : List.of();
+        }
+        if ("fiskheroes:earth_swallowing".equals(spellId)) {
+            var hit = CombatHelper.raycast(caster, CombatHelper.getDouble(spellCfg, "range", 48.0), 0.5);
+            double radius = CombatHelper.getDouble(spellCfg, "radius", 6.0);
+            return caster.level().getEntitiesOfClass(LivingEntity.class,
+                    new AABB(hit.hitPos(), hit.hitPos()).inflate(radius),
+                    e -> e != caster && e.isAlive() && !e.isAlliedTo(caster));
+        }
+        return null;
+    }
+
+    private void executeSpellEffect(LivingEntity caster, String spellId, JsonObject spellCfg, IHeroData data,
+                                    List<LivingEntity> targets) {
         DamageProfile profile = CombatHelper.getDamageProfile(spellCfg, spellId);
         Vec3 look = caster.getLookAngle().normalize();
 
@@ -125,10 +149,25 @@ public class SpellcastingModifier extends AbstractCombatModifier {
 
         switch (spellId) {
             case "fiskheroes:atmospheric" -> {
-                float pushPower = CombatHelper.getFloat(spellCfg, "pushPower", 1.0f);
-                AABB box = caster.getBoundingBox().expandTowards(look.scale(10.0)).inflate(2.5);
-                for (LivingEntity target : caster.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != caster && e.isAlive())) {
-                    CombatHelper.applyDamageProfile(caster, target, profile, 2.0f, 1.0f, look, pushPower * 1.5f);
+                // Original SpellAtmospheric: a narrow cone of wind, weaker the farther the body
+                float push = CombatHelper.getFloat(spellCfg, "pushPower", 1.0f);
+                AABB box = caster.getBoundingBox().expandTowards(look.scale(34.0)).inflate(1.0);
+                for (net.minecraft.world.entity.Entity target : caster.level().getEntities(caster, box,
+                        net.minecraft.world.entity.Entity::isPickable)) {
+                    Vec3 to = new Vec3(target.getX() - caster.getX(), target.getEyeY() - caster.getEyeY(),
+                            target.getZ() - caster.getZ());
+                    double length = to.length();
+                    double d = Math.pow(target.distanceTo(caster), 0.25) / 2.0;
+                    if (length < 1.0e-4 || look.dot(to.normalize()) <= 1.0 - 0.9 / length
+                            || !caster.hasLineOfSight(target) || d >= 1.2 * push) {
+                        continue;
+                    }
+                    if (target instanceof LivingEntity living) {
+                        living.invulnerableTime = 0;
+                        CombatHelper.applyDamageProfile(caster, living, profile, 2.0f, (float) (1.0 / d), look, 0.0f);
+                    }
+                    target.setDeltaMovement(target.getDeltaMovement().add(look.scale(push / d)));
+                    target.hurtMarked = true;
                 }
             }
             case "fiskheroes:whip" -> {
@@ -140,28 +179,16 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                 data.set(KEY_WHIP_TICKS, 60, false);
             }
             case "fiskheroes:earth_swallowing" -> {
-                double range = CombatHelper.getDouble(spellCfg, "range", 48.0);
-                double radius = CombatHelper.getDouble(spellCfg, "radius", 6.0);
-                CombatHelper.RaycastTarget hit = CombatHelper.raycast(caster, range, 0.5);
-                Vec3 center = hit.hitPos();
-                AABB area = new AABB(center, center).inflate(radius);
-                for (LivingEntity target : caster.level().getEntitiesOfClass(LivingEntity.class, area,
-                        e -> e != caster && e.isAlive() && e.position().distanceToSqr(center) <= radius * radius)) {
+                for (LivingEntity target : targets) {
                     CombatHelper.applyDamageProfile(caster, target, profile, 14.0f, 1.0f, new Vec3(0, -1, 0), 0.2f);
-                }
-                if (caster.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 8, radius * 0.3, 0.5, radius * 0.3, 0.02);
+                    if (caster.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY(), target.getZ(), 3,
+                                0.6, 0.2, 0.6, 0.02);
+                    }
                 }
             }
             case "fiskheroes:blindness" -> {
-                double range = CombatHelper.getDouble(spellCfg, "range", 24.0);
                 int duration = Math.max(20, CombatHelper.getInt(spellCfg, "duration", 400));
-                AABB area = caster.getBoundingBox().inflate(range);
-                List<LivingEntity> targets = caster.level().getEntitiesOfClass(LivingEntity.class, area,
-                        e -> e != caster && e.isAlive() && e.distanceToSqr(caster) <= range * range);
-                if (caster.level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, caster.getX(), caster.getY() + 1.0, caster.getZ(), 18, 1.2, 0.8, 1.2, 0.05);
-                }
                 for (LivingEntity target : targets) {
                     target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, duration, 0));
                     if (caster.level() instanceof ServerLevel sl) {
@@ -175,7 +202,7 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                     int quantity = Math.max(1, CombatHelper.getInt(spellCfg, "quantity", 2));
                     double range = CombatHelper.getDouble(spellCfg, "range", 24.0);
                     AABB area = caster.getBoundingBox().inflate(range);
-                    List<LivingEntity> targets = caster.level().getEntitiesOfClass(LivingEntity.class, area,
+                    List<LivingEntity> near = caster.level().getEntitiesOfClass(LivingEntity.class, area,
                             e -> e != caster && e.isAlive() && e.distanceToSqr(caster) <= range * range);
                     Vec3 right = look.cross(new Vec3(0, 1, 0));
                     if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
@@ -187,8 +214,8 @@ public class SpellcastingModifier extends AbstractCombatModifier {
                         if (caster.level() instanceof ServerLevel sl) {
                             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, droneOrigin.x, droneOrigin.y, droneOrigin.z, 6, 0.15, 0.15, 0.15, 0.01);
                         }
-                        if (!targets.isEmpty()) {
-                            LivingEntity t = targets.get(i % targets.size());
+                        if (!near.isEmpty()) {
+                            LivingEntity t = near.get(i % near.size());
                             CombatHelper.spawnParticleLine(caster.level(), ParticleTypes.HAPPY_VILLAGER, droneOrigin, t.getEyePosition(), 12);
                             CombatHelper.applyDamageProfile(caster, t, profile, 1.5f, 1.0f,
                                     t.position().subtract(caster.position()), 0.0f);
