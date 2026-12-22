@@ -114,6 +114,7 @@ public final class HeroEventHandler {
         Hero hero = HeroHelper.getHero(player);
 
         HeroDataProvider.get(player).ifPresent(data -> {
+            com.fiskmods.heroes.common.hero.modifier.movement.SizeManipulationModifier.updateMaxHealth(player, scaleOf(data));
             if (hero == null) {
                 clearHeroAttributes(player);
                 com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);

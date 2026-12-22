@@ -65,10 +65,12 @@ public class SizeManipulationModifier implements IHeroModifier {
 
         if (Math.abs(nextScale - currentScale) > EPSILON) {
             data.set(DATA_SCALE, nextScale, true);
-            // Original getHealthScale: health grows and shrinks with a body larger than normal
+            // Original getHealthScale: a body larger than normal has more health, the same share of it filled
             if (entity != null && !entity.level().isClientSide()) {
-                entity.setHealth((float) (entity.getHealth() * Math.cbrt(Math.max(nextScale, 1.0f))
-                        / Math.cbrt(Math.max(currentScale, 1.0f))));
+                float health = (float) (entity.getHealth() * Math.cbrt(Math.max(nextScale, 1.0f))
+                        / Math.cbrt(Math.max(currentScale, 1.0f)));
+                updateMaxHealth(entity, nextScale);
+                entity.setHealth(health);
             }
             if (entity != null) {
                 entity.refreshDimensions();
@@ -77,6 +79,34 @@ public class SizeManipulationModifier implements IHeroModifier {
 
         if (finished) {
             data.set(DATA_SIZE_STATE, 0, true);
+        }
+    }
+
+    private static final java.util.UUID SCALE_HEALTH =
+            java.util.UUID.fromString("7a0f3c52-9d1e-4f6b-8a43-5c2f1b9e6d07");
+
+    /**
+     * Original {@code SHAttributes}: max health times the cube root of a scale above one. The modifier is permanent so
+     * the health of a giant survives a relog.
+     */
+    public static void updateMaxHealth(LivingEntity entity, float scale) {
+        var instance = entity.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (instance == null) {
+            return;
+        }
+        double amount = Math.cbrt(Math.max(scale, 1.0f)) - 1.0;
+        var current = instance.getModifier(SCALE_HEALTH);
+        if (current == null ? amount == 0.0 : Math.abs(current.getAmount() - amount) < 1.0e-6) {
+            return;
+        }
+        instance.removeModifier(SCALE_HEALTH);
+        if (amount > 0.0) {
+            instance.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(SCALE_HEALTH,
+                    "fiskheroes:scale_health", amount,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_BASE));
+        }
+        if (entity.getHealth() > entity.getMaxHealth()) {
+            entity.setHealth(entity.getMaxHealth());
         }
     }
 
