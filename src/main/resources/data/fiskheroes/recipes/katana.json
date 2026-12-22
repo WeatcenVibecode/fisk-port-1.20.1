@@ -1,20 +1,22 @@
 {
-    "key":  {
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      }
-            },
-    "pattern":  [
-                    "  T",
-                    " T ",
-                    "H  "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:katana"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "H",
+    "G"
+  ],
+  "key": {
+    "B": {
+      "item": "fiskheroes:sword_blade"
+    },
+    "H": {
+      "item": "fiskheroes:handle"
+    },
+    "G": {
+      "tag": "forge:nuggets/gold"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:katana"
+  }
 }

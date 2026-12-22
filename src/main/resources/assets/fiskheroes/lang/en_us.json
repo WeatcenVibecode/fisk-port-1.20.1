@@ -1,4 +1,9 @@
 {
+  "item.fiskheroes.sword_blade": "Katana Blade",
+  "item.fiskheroes.scimitar_blade": "Scimitar Blade",
+  "item.fiskheroes.tutridium_pickaxe": "Tutridium Pickaxe",
+  "item.fiskheroes.tutridium_shovel": "Tutridium Shovel",
+  "item.fiskheroes.electromagnet_attachment": "Electromagnet Attachment",
   "block.fiskheroes.bullet_press": "Bullet Press",
   "item.fiskheroes.ammo_bag": "Ammo Bag",
   "effect.fiskheroes.tutridium_poison": "Tutridium Poisoning",

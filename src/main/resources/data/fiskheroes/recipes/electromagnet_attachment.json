@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "VDV",
+    "RRR"
+  ],
+  "key": {
+    "B": {
+      "tag": "forge:storage_blocks/iron"
+    },
+    "V": {
+      "item": "fiskheroes:vibranium_ingot"
+    },
+    "D": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:electromagnet_attachment"
+  }
+}

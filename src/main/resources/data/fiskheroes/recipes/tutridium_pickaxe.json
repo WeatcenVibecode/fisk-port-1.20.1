@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TOT",
+    " P ",
+    " S "
+  ],
+  "key": {
+    "T": {
+      "item": "fiskheroes:tutridium_gem"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "P": {
+      "item": "minecraft:diamond_pickaxe"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:tutridium_pickaxe"
+  }
+}

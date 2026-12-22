@@ -306,6 +306,14 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> RIFLE_BASE = registerItem("rifle_base", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_DISC = registerItem("vibranium_disc", () -> new Item(new Item.Properties()));
 
+    public static final RegistryObject<Item> SWORD_BLADE = registerItem("sword_blade", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> SCIMITAR_BLADE = registerItem("scimitar_blade", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ELECTROMAGNET = registerItem("electromagnet_attachment", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TUTRIDIUM_PICKAXE = registerItem("tutridium_pickaxe",
+            () -> new net.minecraft.world.item.PickaxeItem(com.fiskmods.heroes.common.tool.Tutridium.TIER, 1, -2.8f, new Item.Properties()));
+    public static final RegistryObject<Item> TUTRIDIUM_SHOVEL = registerItem("tutridium_shovel",
+            () -> new net.minecraft.world.item.ShovelItem(com.fiskmods.heroes.common.tool.Tutridium.TIER, 1.5f, -3.0f, new Item.Properties()));
+
     // ===== Primary Equipment Weapons =====
     public static final RegistryObject<Item> CAPTAIN_AMERICAS_SHIELD = registerItem("captain_americas_shield",
             () -> new CapsShieldItem(new Item.Properties().rarity(Rarity.RARE)));

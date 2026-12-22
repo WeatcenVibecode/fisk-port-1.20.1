@@ -1,20 +1,18 @@
 {
-    "key":  {
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      }
-            },
-    "pattern":  [
-                    " TT",
-                    " T ",
-                    "H  "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:scimitar"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B",
+    "S"
+  ],
+  "key": {
+    "B": {
+      "item": "fiskheroes:scimitar_blade"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:scimitar"
+  }
 }

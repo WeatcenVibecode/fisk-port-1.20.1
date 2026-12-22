@@ -1,4 +1,13 @@
 {
+  "item.fiskheroes.sword_blade": "Клинок катаны",
+  "item.fiskheroes.scimitar_blade": "Клинок скимитара",
+  "item.fiskheroes.tutridium_pickaxe": "Кирка из тутридия",
+  "item.fiskheroes.tutridium_shovel": "Лопата из тутридия",
+  "item.fiskheroes.electromagnet_attachment": "Электромагнитная насадка",
+  "message.eternium.needTutridium.1": "Этот блок поддаётся только инструменту из тутридия...",
+  "message.eternium.needTutridium.2": "Этот блок поддаётся только инструменту из тутридия...",
+  "message.eternium.needTutridium.3": "Этот блок поддаётся только инструменту из тутридия...",
+  "message.eternium.needTutridium.4": "Этот блок поддаётся только инструменту из тутридия...",
   "block.fiskheroes.bullet_press": "Пресс для пуль",
   "item.fiskheroes.ammo_bag": "Сумка для патронов",
   "effect.fiskheroes.tutridium_poison": "Отравление тутридием",

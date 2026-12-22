@@ -98,6 +98,16 @@
           "type": "minecraft:item",
           "name": "fiskheroes:rifle_base",
           "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:sword_blade",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:scimitar_blade",
+          "weight": 4
         }
       ]
     }
