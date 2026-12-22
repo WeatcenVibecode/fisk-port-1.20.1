@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.client.render.effect;
 
+import net.minecraft.client.Minecraft;
+import com.fiskmods.heroes.common.combat.BlastEffect;
 import com.fiskmods.heroes.client.model.BeamModelDefinition;
 import com.fiskmods.heroes.client.model.RenderAssetsRegistry;
 import com.fiskmods.heroes.client.model.ShapeModelDefinition;
@@ -55,6 +57,7 @@ public final class BeamEffectRenderer {
         boolean showCooldownRing = !charging && chargedBeam <= 0.0f && charge > 0.01f
                 && heroRenderer.findProperty("fiskheroes:charged_beam") != null;
 
+        renderBlast(poseStack, buffers, model, heroRenderer, entity, data, entityProxy, isFirstPersonArm, timeTicks);
         if (energyProj > 0.0f) {
             renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty("fiskheroes:energy_projection"),
                     entityProxy, isFirstPersonArm, timeTicks, 24.0f, energyProj);
@@ -75,6 +78,23 @@ public final class BeamEffectRenderer {
         }
     }
 
+    /** Original {@code RenderBlastEffect}: the bound beam to the point hit, swelling and fading over seven ticks. */
+    private static void renderBlast(PoseStack poseStack, MultiBufferSource buffers, @Nullable HumanoidModel<?> model,
+                                    HeroRenderer heroRenderer, @Nullable LivingEntity entity, IHeroData data,
+                                    RenderEntityProxy entityProxy, boolean isFirstPersonArm, float timeTicks) {
+        String[] blast = data.getAll().get(BlastEffect.KEY) instanceof String text ? text.split(";") : new String[0];
+        if (entity == null || blast.length != 5) {
+            return;
+        }
+        float age = entity.level().getGameTime() - Long.parseLong(blast[4]) + Minecraft.getInstance().getFrameTime();
+        if (age < 0 || age >= BlastEffect.TICKS) {
+            return;
+        }
+        Vec3 target = new Vec3(Double.parseDouble(blast[1]), Double.parseDouble(blast[2]), Double.parseDouble(blast[3]));
+        renderBoundBeamProperty(poseStack, buffers, model, entity, heroRenderer.findProperty(blast[0]), entityProxy,
+                isFirstPersonArm, timeTicks, 48.0f, Mth.sin((float) Math.PI * age / BlastEffect.TICKS), target);
+    }
+
     /**
      * Port of the original {@code EffectBeam.renderBeams}: in first person every constellation entry starts at its
      * ({@code firstPerson}) offset in camera space and runs straight ahead; in third person it starts at the offset in its
@@ -91,6 +111,24 @@ public final class BeamEffectRenderer {
             float timeTicks,
             float beamLength,
             float alpha
+    ) {
+        renderBoundBeamProperty(poseStack, buffers, model, entity, prop, entityProxy, isFirstPersonArm, timeTicks,
+                beamLength, alpha, null);
+    }
+
+    /** As above, towards a fixed point of the world if one is given. */
+    private static void renderBoundBeamProperty(
+            PoseStack poseStack,
+            MultiBufferSource buffers,
+            @Nullable HumanoidModel<?> model,
+            @Nullable LivingEntity entity,
+            @Nullable RenderScriptObjects.RenderProperty prop,
+            RenderEntityProxy entityProxy,
+            boolean isFirstPersonArm,
+            float timeTicks,
+            float beamLength,
+            float alpha,
+            @Nullable Vec3 target
     ) {
         if (prop == null || prop.constellation == null || !prop.isConditionMet(entityProxy)) {
             return;
@@ -112,6 +150,11 @@ public final class BeamEffectRenderer {
                 effectiveLength = (float) Math.max(0.5, Math.min(beamLength, eye.distanceTo(hit.getLocation())));
             }
             worldDir = entity.getLookAngle().normalize();
+            if (target != null) {
+                Vec3 to = target.subtract(eye);
+                effectiveLength = (float) Math.max(0.5, to.length());
+                worldDir = to.normalize();
+            }
         }
 
         // Convert the world look direction (yaw and pitch) into entity model space (-Z forward, -Y up, -X right)

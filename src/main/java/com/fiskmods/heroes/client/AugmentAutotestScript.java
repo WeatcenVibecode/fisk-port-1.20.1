@@ -32,6 +32,16 @@ final class AugmentAutotestScript {
         if (server == null || mc.player == null) {
             return;
         }
+        if (fileName.startsWith("aug_blast")) {
+            if (t == 26) {
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+                    HeroDataProvider.get(sp).ifPresent(data -> com.fiskmods.heroes.common.combat.BlastEffect.cast(sp, data,
+                            "fiskheroes:lightning_cast", sp.getEyePosition().add(sp.getLookAngle().scale(10.0))));
+                });
+            }
+            return;
+        }
         if (fileName.startsWith("aug_spark")) {
             boolean scythe = fileName.contains("scythe");
             if (t >= 4) {

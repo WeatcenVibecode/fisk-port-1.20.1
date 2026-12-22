@@ -72,6 +72,7 @@ public class EnergyManipulationModifier implements IHeroModifier {
         Vec3 eye = player.getEyePosition();
         CombatHelper.spawnParticleLine(player.level(), ParticleTypes.ELECTRIC_SPARK, eye, hit.hitPos(),
                 Math.max(8, (int) (eye.distanceTo(hit.hitPos()) * 2.0)));
+        com.fiskmods.heroes.common.combat.BlastEffect.cast(player, data, "fiskheroes:energy_manipulation", hit.hitPos());
 
         if (hit.hitEntity()) {
             CombatHelper.applyDamageProfile(player, hit.entity(), profile, 12.0f, charge,
