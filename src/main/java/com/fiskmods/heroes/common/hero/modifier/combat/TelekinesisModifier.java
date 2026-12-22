@@ -57,15 +57,60 @@ public class TelekinesisModifier extends AbstractCombatModifier {
 
         float dist = Math.max(2.0f, Math.min((float) range, data.getFloat(KEY_GRAB_DIST)));
         Vec3 focal = entity.getEyePosition().add(entity.getLookAngle().normalize().scale(dist));
-        Vec3 vel = focal.subtract(target.position()).scale(0.35);
-        target.setDeltaMovement(vel);
+        // Original ModifierTelekinesis: a damped pull of the target's middle to the point looked at
+        Vec3 pull = focal.subtract(target.getBoundingBox().getCenter()).scale(0.2);
+        target.setDeltaMovement(target.getDeltaMovement().scale(0.2).add(pull));
         target.fallDistance = 0.0f;
         target.hurtMarked = true;
 
         JsonObject tkCfg = CombatHelper.getObject(entry.getConfig(), "telekinesis");
-        if (tkCfg != null && CombatHelper.getBoolean(tkCfg, "explodeCreepers", false) && target instanceof Creeper creeper) {
-            creeper.ignite();
+        if (tkCfg != null && entity.isShiftKeyDown()) {
+            squeeze(entity, target, tkCfg);
         }
+    }
+
+    /** What sneaking does to the thing held. */
+    private static void squeeze(LivingEntity user, Entity target, JsonObject perms) {
+        var random = user.getRandom();
+        if (target instanceof net.minecraft.world.entity.projectile.ThrowableProjectile) {
+            if (CombatHelper.getBoolean(perms, "crushThrowables", false)) {
+                target.discard();
+            }
+        } else if (target instanceof Creeper creeper && CombatHelper.getBoolean(perms, "explodeCreepers", false)) {
+            shake(target, random, 0.7);
+            if (random.nextFloat() < 0.1f) {
+                creeper.ignite();
+            }
+        } else if (target instanceof net.minecraft.world.entity.animal.Chicken
+                && CombatHelper.getBoolean(perms, "squeezeChickens", false)) {
+            shake(target, random, 0.2);
+            if (user.tickCount % 20 == 0) {
+                target.hurt(user.damageSources().inWall(), 1.0f);
+            }
+        } else if (target instanceof ItemEntity item && item.getItem().is(net.minecraft.world.item.Items.MELON)
+                && CombatHelper.getBoolean(perms, "crushMelons", false)) {
+            for (int left = item.getItem().getCount() * 9; left > 0;) {
+                int count = Math.min(left, random.nextInt(21) + 10);
+                left -= count;
+                item.spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MELON_SLICE, count));
+            }
+            item.discard();
+        } else if (!(target instanceof LivingEntity) && !(target instanceof ItemEntity)
+                && CombatHelper.getBoolean(perms, "destroyInanimates", false)) {
+            target.hurt(user.damageSources().inWall(), 1.0f);
+        }
+    }
+
+    private static void shake(Entity target, net.minecraft.util.RandomSource random, double by) {
+        target.setDeltaMovement(target.getDeltaMovement().add((random.nextDouble() - 0.5) * by,
+                (random.nextDouble() - 0.5) * by, (random.nextDouble() - 0.5) * by));
+    }
+
+    /** Original {@code onScrollWheel}: the wheel moves the held thing nearer or farther. */
+    public void scroll(IHeroData data, ModifierEntry entry, int direction) {
+        float range = (float) CombatHelper.getDouble(entry.getConfig(), "range", 10.0);
+        data.set(KEY_GRAB_DIST, Math.max(2.0f, Math.min(range,
+                data.getFloat(KEY_GRAB_DIST) + direction * (range - 2.0f) * 2.0f / range)), false);
     }
 
     public boolean tryGrab(LivingEntity user, ModifierEntry entry, IHeroData data) {

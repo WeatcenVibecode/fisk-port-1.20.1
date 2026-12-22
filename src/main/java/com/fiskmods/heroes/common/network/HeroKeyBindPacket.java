@@ -48,7 +48,9 @@ public class HeroKeyBindPacket {
         /** Scroll wheel while a tentacle holds something: value is the direction. */
         TENTACLE_SCROLL,
         /** Scroll wheel with the gravity key held: value is the direction. */
-        GRAVITY_SCROLL
+        GRAVITY_SCROLL,
+        /** Scroll wheel while telekinesis holds something: value is the direction. */
+        TELEKINESIS_SCROLL
     }
 
     private final ActionType action;
@@ -152,6 +154,15 @@ public class HeroKeyBindPacket {
                         for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
                             if (ModifierRegistry.get(entry.getBaseId()) == CombatModifiers.GRAVITY_MANIPULATION) {
                                 CombatModifiers.GRAVITY_MANIPULATION.scroll(player, entry, data, pkt.value);
+                                break;
+                            }
+                        }
+                    }
+                    case TELEKINESIS_SCROLL -> {
+                        for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                            if (ModifierRegistry.get(entry.getBaseId())
+                                    instanceof com.fiskmods.heroes.common.hero.modifier.combat.TelekinesisModifier tk) {
+                                tk.scroll(data, entry, pkt.value);
                                 break;
                             }
                         }

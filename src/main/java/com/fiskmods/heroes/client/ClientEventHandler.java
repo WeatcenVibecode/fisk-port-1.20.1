@@ -34,6 +34,13 @@ public final class ClientEventHandler {
         if (hero == null) {
             return;
         }
+        if (com.fiskmods.heroes.common.data.HeroDataProvider.get(mc.player)
+                .map(d -> d.getBoolean("fiskheroes:telekinesis")).orElse(false)) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.TELEKINESIS_SCROLL,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
+            return;
+        }
         if (keyHeld(hero, "GRAVITY_MANIPULATION")) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.GRAVITY_SCROLL,
                     event.getScrollDelta() > 0.0 ? 1 : -1, true));

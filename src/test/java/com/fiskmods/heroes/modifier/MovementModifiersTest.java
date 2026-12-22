@@ -306,16 +306,7 @@ class MovementModifiersTest {
         assertEquals(64.0, TeleportationModifier.getRange(basicTp), 1e-6);
         assertFalse(TeleportationModifier.canReachMoon(basicTp));
 
-        Vec3 openAirDest = TeleportationModifier.computeTeleportTarget(new Vec3(0, 65, 0), new Vec3(0, 0, 1), 128.0, null);
-        assertEquals(0.0, openAirDest.x, 1e-5);
-        assertEquals(65.0, openAirDest.y, 1e-5);
-        assertEquals(128.0, openAirDest.z, 1e-5);
-
-        BlockHitResult hit = new BlockHitResult(new Vec3(10.0, 65.0, 0.0), Direction.UP, new BlockPos(10, 64, 0), false);
-        Vec3 blockDest = TeleportationModifier.computeTeleportTarget(new Vec3(0, 66, 0), new Vec3(1, 0, 0), 64.0, hit);
-        assertEquals(10.5, blockDest.x, 1e-5);
-        assertEquals(65.0, blockDest.y, 1e-5);
-        assertEquals(0.5, blockDest.z, 1e-5);
+        Vec3 blockDest = new Vec3(10.5, 65.0, 0.5);
 
         HeroDataImpl data = new HeroDataImpl();
         TeleportationModifier.recordTeleport(data, blockDest, 10);

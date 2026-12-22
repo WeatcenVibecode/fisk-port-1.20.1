@@ -66,15 +66,10 @@ public class TeleportationModifier implements IHeroModifier {
         if (data.getInt(DATA_COOLDOWN) > 0 || data.getInt(DATA_DELAY) > 0) return;
         if (player == null || player.level() == null) return;
 
-        double range = getRange(entry);
-        BlockHitResult hit = MovementHelper.raycastBlock(player, range, false);
-        Vec3 dest = computeTeleportTarget(player.getEyePosition(1.0f), player.getLookAngle(), range, hit);
-
-        int minY = player.level().getMinBuildHeight() + 1;
-        if (dest.y < minY) {
-            dest = new Vec3(dest.x, minY, dest.z);
+        Vec3 dest = destination(player, MovementHelper.raycastBlock(player, getRange(entry), false));
+        if (dest == null) {
+            return;
         }
-
         recordTeleport(data, dest, COOLDOWN_TICKS);
         data.set(DATA_DELAY, TELEPORT_DELAY_TICKS, true);
     }
@@ -98,15 +93,34 @@ public class TeleportationModifier implements IHeroModifier {
     }
 
     /**
-     * Computes a safe teleport landing position from an eye position, look direction, range,
-     * and optional block raycast hit.
+     * Original {@code KeyPressTeleport}: only onto a block looked at. Where the body would not fit above it, the space
+     * under it (looking up at a ceiling) or the first free space higher up.
      */
-    public static Vec3 computeTeleportTarget(Vec3 eyePos, Vec3 lookDir, double range, @Nullable BlockHitResult hit) {
-        Vec3 dir = lookDir.lengthSqr() > 1e-6 ? lookDir.normalize() : new Vec3(0.0, 0.0, 1.0);
-        if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
-            BlockPos safePos = hit.getBlockPos().relative(hit.getDirection());
-            return new Vec3(safePos.getX() + 0.5, safePos.getY(), safePos.getZ() + 0.5);
+    @Nullable
+    private static Vec3 destination(ServerPlayer player, @Nullable BlockHitResult hit) {
+        if (hit == null || hit.getType() != HitResult.Type.BLOCK) {
+            return null;
         }
-        return eyePos.add(dir.scale(range));
+        var level = player.level();
+        BlockPos block = hit.getBlockPos();
+        Vec3 at = new Vec3(block.getX() + 0.5, block.getY() + 1, block.getZ() + 0.5);
+        if (free(player, at)) {
+            return at;
+        }
+        if (hit.getDirection() == net.minecraft.core.Direction.DOWN) {
+            Vec3 under = new Vec3(at.x, (int) (at.y - (player.getBbHeight() + 1.0f)), at.z);
+            return free(player, under) ? under : null;
+        }
+        while (at.y < level.getMaxBuildHeight()) {
+            at = at.add(0.0, 1.0, 0.0);
+            if (free(player, at)) {
+                return at;
+            }
+        }
+        return null;
+    }
+
+    private static boolean free(ServerPlayer player, Vec3 at) {
+        return player.level().noCollision(player, player.getBoundingBox().move(at.subtract(player.position())));
     }
 }
