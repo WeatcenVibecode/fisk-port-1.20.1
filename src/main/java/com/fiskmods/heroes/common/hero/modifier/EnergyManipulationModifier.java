@@ -61,6 +61,11 @@ public class EnergyManipulationModifier implements IHeroModifier {
         }
 
         data.set(KEY_CHARGING, false, true);
+    }
+
+    /** Original {@code InteractionEnergyDischarge}: a use click with a full charge lets it go. */
+    public void discharge(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data) {
+        JsonObject cfg = entry != null ? entry.getConfig() : null;
         float charge = data.getFloat(KEY_CHARGE);
         if (player == null || charge < 0.99f || !canDischarge(player, hero, data)) {
             return;

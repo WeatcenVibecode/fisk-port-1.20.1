@@ -34,7 +34,11 @@ public final class ClickAbilities {
                 case "cactus_recruitment" -> !sneaking ? "RECRUIT_CACTUS" : null;
                 default -> null;
             };
-            if (bind != null) {
+            if (modifier instanceof com.fiskmods.heroes.common.hero.modifier.EnergyManipulationModifier energy) {
+                if (!onBlock) {
+                    energy.discharge(player, hero, entry, data);
+                }
+            } else if (bind != null) {
                 modifier.onKeyBind(player, hero, entry, data, bind, true);
             } else if (onBlock && data.getBoolean("fiskheroes:key_earthquake")
                     && "earthquake".equals(entry.getBaseId().getPath())) {

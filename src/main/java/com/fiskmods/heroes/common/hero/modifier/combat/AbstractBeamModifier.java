@@ -60,7 +60,8 @@ public abstract class AbstractBeamModifier extends AbstractCombatModifier {
             // Original Griefing.melt flags: the charged beam and heat vision also smelt, energy projection only
             // melts ice
             applyThermalBlockEffect(entity.level(), hit.blockPos(),
-                    "charged_beam".equals(id.getPath()) || "heat_vision".equals(id.getPath()));
+                    "charged_beam".equals(id.getPath()) || "heat_vision".equals(id.getPath())
+                            || "flame_blast".equals(id.getPath()));
         }
 
         return hit;

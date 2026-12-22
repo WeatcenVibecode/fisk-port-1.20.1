@@ -56,6 +56,7 @@ public final class ParticleEmitterEngine {
             HeroDataProvider.get(player).ifPresent(data -> {
                 RenderEntityProxy proxy = ClientRenderEntityBridge.createRenderProxy(player, data, 1.0f);
                 if (!proxy.isWearingFullSuit()) return;
+                flameBlast(level, player, hero, data);
                 boolean firstPerson = player == mc.player && mc.options.getCameraType().isFirstPerson();
                 for (RenderScriptObjects.RenderProperty prop : renderer.getBoundProperties()) {
                     if (prop.particles != null && prop.particles.definition != null) {
@@ -77,6 +78,48 @@ public final class ParticleEmitterEngine {
      * Original {@code IBeamModifier.doParticles}: where a beam ends on a block or a body, the renderer's emitter for
      * that beam goes off, turned to face back along the look.
      */
+    /**
+     * Original {@code ModifierFlameBlast}: while aiming, a stream of short flames from the right hand to the point aimed
+     * at, loosening with the aim timer.
+     */
+    private static void flameBlast(ClientLevel level, AbstractClientPlayer player, Hero hero,
+                                   com.fiskmods.heroes.common.data.IHeroData data) {
+        if (!data.getBoolean("fiskheroes:aiming")) {
+            return;
+        }
+        for (var entry : com.fiskmods.heroes.common.hero.HeroHelper.getActiveModifiers(hero,
+                com.fiskmods.heroes.common.hero.HeroHelper.createProxy(player, data))) {
+            if (!"flame_blast".equals(entry.getBaseId().getPath())) {
+                continue;
+            }
+            double range = com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper
+                    .getDouble(entry.getConfig(), "range", 10.0);
+            double length = com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper.raycast(player, range, 0.4)
+                    .hitPos().distanceTo(player.getEyePosition());
+            float aiming = data.getFloat("fiskheroes:aiming_timer");
+            Vec3 look = player.getLookAngle();
+            Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0)).normalize();
+            Vec3 up = right.cross(look);
+            Vec3 from = player.getEyePosition().add(right.scale(0.375)).add(up.scale(-0.2)).add(look.scale(0.6));
+            Vec3 to = player.getEyePosition().add(look.scale(length));
+            Vec3 path = to.subtract(from);
+            var random = player.getRandom();
+            double spread = 0.4 * aiming;
+            double motion = 0.05 * aiming;
+            var engine = Minecraft.getInstance().particleEngine;
+            for (double point = 0.0; point <= path.length(); point += 0.15) {
+                Vec3 at = from.add(path.normalize().scale(point));
+                var flame = engine.createParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+                        at.x + (random.nextDouble() - 0.5) * spread, at.y + (random.nextDouble() - 0.5) * spread,
+                        at.z + (random.nextDouble() - 0.5) * spread, (random.nextDouble() - 0.5) * motion,
+                        (random.nextDouble() - 0.5) * motion, (random.nextDouble() - 0.5) * motion);
+                if (flame != null) {
+                    flame.setLifetime(3 + random.nextInt(4));
+                }
+            }
+        }
+    }
+
     private static void beamImpact(ClientLevel level, AbstractClientPlayer player, Hero hero,
                                    com.fiskmods.heroes.common.data.IHeroData data, RenderEntityProxy proxy,
                                    RenderScriptObjects.RenderProperty prop) {

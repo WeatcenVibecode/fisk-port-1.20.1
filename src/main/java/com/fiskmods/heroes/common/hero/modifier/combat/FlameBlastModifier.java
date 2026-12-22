@@ -3,7 +3,6 @@ package com.fiskmods.heroes.common.hero.modifier.combat;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -22,7 +21,8 @@ public class FlameBlastModifier extends AbstractBeamModifier {
         boolean aiming = data.getBoolean("fiskheroes:aiming");
         boolean active = data.getBoolean(KEY_ACTIVE) || (aiming && data.getFloat("fiskheroes:aimed_timer") >= 1.0f);
         if (active) {
-            fireBeamTick(entity, entry, data, ParticleTypes.FLAME, true);
+            // The flame stream itself is spawned client-side
+            fireBeamTick(entity, entry, data, null, true);
         }
     }
 
