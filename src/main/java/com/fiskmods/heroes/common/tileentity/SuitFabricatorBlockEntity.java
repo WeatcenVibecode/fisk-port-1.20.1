@@ -108,6 +108,10 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         }
 
         if (!creative) {
+            String deed = com.fiskmods.heroes.common.recipe.FabricatorCriteria.missing(player, nodeId, unlocked);
+            if (deed != null) {
+                return FabricatorUnlockManager.CheckResult.failure(deed);
+            }
             Map<ResourceLocation, Integer> itemCost = new LinkedHashMap<>();
             if (node.getTutridiumCost() > 0) {
                 itemCost.put(FabricatorUnlockManager.ITEM_TUTRIDIUM_GEM, node.getTutridiumCost());
