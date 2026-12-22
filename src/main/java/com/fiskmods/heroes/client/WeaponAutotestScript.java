@@ -216,6 +216,17 @@ final class WeaponAutotestScript {
         if (t == 2) {
             server(mc, sp -> give(sp, id));
         }
+        if (id.equals("automatic")) {
+            if (t == 12) {
+                KeyMapping.click(mc.options.keyUse.getKey());
+            }
+            if (t >= 12 && t <= 32) {
+                mc.options.keyUse.setDown(t < 32);
+            }
+            grab(mc, t, 29, prefix + "_burst.png");
+            grab(mc, t, 37, prefix + "_after.png");
+            return;
+        }
         // The railgun fires when the held button is let go after its charge
         if (id.equals("railgun")) {
             if (t == 12) {

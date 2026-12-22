@@ -43,6 +43,7 @@ public final class WeaponClientEvents {
         MinecraftForge.EVENT_BUS.addListener(WeaponClientEvents::onRenderHand);
         MinecraftForge.EVENT_BUS.addListener(WeaponClientEvents::onCameraAngles);
         MinecraftForge.EVENT_BUS.addListener(WeaponClientEvents::onFov);
+        MinecraftForge.EVENT_BUS.addListener(WeaponClientEvents::onMovementInput);
         MinecraftForge.EVENT_BUS.addListener(WeaponClientEvents::onRenderLevel);
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> WeaponShots.clear());
     }
@@ -51,6 +52,18 @@ public final class WeaponClientEvents {
     @Nullable
     static LivingEntity renderedEntity() {
         return renderedEntity;
+    }
+
+    /** Original {@code ASMHooksClient}: how much firing slows a walk, instead of the usual item-use crawl. */
+    private static void onMovementInput(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
+        var player = event.getEntity();
+        if (player.isUsingItem() && !player.isPassenger()
+                && player.getUseItem().getItem() instanceof com.fiskmods.fisktag.FiskTagWeaponItem weapon) {
+            float slow = weapon.getDefinition().activation().moveSlowdown();
+            float factor = Math.max(0.0f, 1.0f - slow) / 0.2f; // vanilla multiplies by 0.2 afterwards
+            event.getInput().leftImpulse *= factor;
+            event.getInput().forwardImpulse *= factor;
+        }
     }
 
     private static void addLayers(EntityRenderersEvent.AddLayers event) {

@@ -25,8 +25,15 @@ public record FiskTagWeaponDef(
 ) {
     /** {@code activation} of the weapon JSON; {@code NORMAL} when absent (original {@code ActivationAuto} defaults). */
     public record Activation(String type, int windup, boolean spinAnimation, int minTime, int chargeTime,
-                             List<String> startSounds, List<String> chargedSounds) {
-        public static final Activation NORMAL = new Activation("NORMAL", 4, true, 0, 1, List.of(), List.of());
+                             List<String> startSounds, List<String> chargedSounds, List<String> stopSounds,
+                             int rate, int maxDuration, float moveSlowdown) {
+        public static final Activation NORMAL = new Activation("NORMAL", 4, true, 0, 1, List.of(), List.of(), List.of(),
+                3, 200, 0.8f);
+
+        /** Fires on its own for as long as the button is held. */
+        public boolean isAuto() {
+            return "AUTO".equals(type);
+        }
 
         /** Held and released (railgun), or charged first and fired by the next press (tesla gun). */
         public boolean isCharged() {

@@ -154,7 +154,10 @@ public final class FiskTagConfigRegistry {
                     a.has("minTime") ? a.get("minTime").getAsInt() : 0,
                     Math.max(1, a.has("maxTime") ? a.get("maxTime").getAsInt()
                             : a.has("chargeTime") ? a.get("chargeTime").getAsInt() : 1),
-                    sounds(root, "START"), sounds(root, "CHARGED"));
+                    sounds(root, "START"), sounds(root, "CHARGED"), sounds(root, "STOP"),
+                    a.has("rate") ? Math.max(1, a.get("rate").getAsInt()) : 3,
+                    a.has("maxDuration") ? a.get("maxDuration").getAsInt() : 200,
+                    number(a, "moveSlowdown", 0.8f));
         }
         FiskTagWeaponDef.Recoil recoil = FiskTagWeaponDef.Recoil.DEFAULT;
         if (root.has("recoil") && root.get("recoil").isJsonObject()) {

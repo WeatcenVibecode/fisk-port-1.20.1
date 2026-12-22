@@ -119,6 +119,15 @@ public class FiskTagWeaponItem extends Item {
             return InteractionResultHolder.consume(stack);
         }
 
+        // Original ActivationAuto: the weapon is "used" while the button is held and fires from the use ticks
+        if (def.activation().isAuto()) {
+            player.startUsingItem(hand);
+            if (!level.isClientSide) {
+                com.fiskmods.heroes.common.sound.FiskSoundEvents.play(player, def.activation().startSounds());
+            }
+            return InteractionResultHolder.consume(stack);
+        }
+
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
             stack.getOrCreateTag().remove(TAG_CHARGED);
             fireWeapon(serverLevel, player, stack, def, 1.0f);
@@ -138,10 +147,38 @@ public class FiskTagWeaponItem extends Item {
 
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
-        FiskTagWeaponDef.Activation activation = getDefinition().activation();
-        if (!level.isClientSide && getUseDuration(stack) - remaining == activation.chargeTime()) {
+        FiskTagWeaponDef def = getDefinition();
+        FiskTagWeaponDef.Activation activation = def.activation();
+        int held = getUseDuration(stack) - remaining;
+        if (activation.isAuto()) {
+            autoTick(level, entity, stack, def, held);
+        } else if (!level.isClientSide && held == activation.chargeTime()) {
             com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, activation.chargedSounds());
         }
+    }
+
+    /** Original {@code ActivationAuto.onUsingTick}: the rate picks up over the wind-up. */
+    private void autoTick(Level level, LivingEntity entity, ItemStack stack, FiskTagWeaponDef def, int held) {
+        FiskTagWeaponDef.Activation activation = def.activation();
+        int offset = (int) Math.max(activation.rate() + activation.windup() - held / 10.0f, activation.rate());
+        boolean fires = offset == 1 || held % offset == offset - 1;
+        boolean empty = def.ammoCapacity() > 0 && (getAmmo(stack, def) <= 0 || getReloadTicks(stack) > 0);
+        if (fires && !empty) {
+            if (level instanceof ServerLevel serverLevel && entity instanceof Player player) {
+                fireWeapon(serverLevel, player, stack, def, 1.0f);
+            } else if (level.isClientSide && entity instanceof Player player) {
+                com.fiskmods.fisktag.client.weapon.WeaponClientExtensions.used(player);
+            }
+        }
+        if (!level.isClientSide && (fires && empty || held >= activation.maxDuration() - 1)) {
+            entity.releaseUsingItem();
+        }
+    }
+
+    /** The stack changes with every shot; that must not end the burst. */
+    @Override
+    public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
+        return oldStack.getItem() == newStack.getItem();
     }
 
     /** Original {@code ActivationCharged}/{@code ActivationPreCharged.onPlayerStoppedUsing}. */
@@ -149,7 +186,13 @@ public class FiskTagWeaponItem extends Item {
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
         FiskTagWeaponDef def = getDefinition();
         int held = getUseDuration(stack) - remaining;
-        if ("PRECHARGED".equals(def.activation().type())) {
+        if (def.activation().isAuto()) {
+            // Original onPlayerStoppedUsing: the cooldown starts and the weapon winds down
+            stack.getOrCreateTag().putInt(TAG_COOLDOWN, Math.max(1, def.cooldownTicks()));
+            if (!level.isClientSide) {
+                com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, def.activation().stopSounds());
+            }
+        } else if ("PRECHARGED".equals(def.activation().type())) {
             if (held > def.activation().chargeTime()) {
                 stack.getOrCreateTag().putBoolean(TAG_CHARGED, true);
             }
