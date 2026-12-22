@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " # ",
+    " # ",
+    "---"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:glass"
+    },
+    "-": {
+      "item": "minecraft:smooth_stone_slab"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:glass_display_stand"
+  }
+}

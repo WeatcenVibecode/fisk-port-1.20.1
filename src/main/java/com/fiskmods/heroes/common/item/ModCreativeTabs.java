@@ -52,6 +52,13 @@ public final class ModCreativeTabs {
                                 bullet.variants().forEach(output::accept);
                                 continue;
                             }
+                            if (item instanceof com.fiskmods.heroes.common.block.DisplayStandItem standItem
+                                    && standItem.getBlock() instanceof com.fiskmods.heroes.common.block.DisplayStandBlock stand) {
+                                for (int i = 0; i < stand.variants(); i++) {
+                                    output.accept(stand.stack(i));
+                                }
+                                continue;
+                            }
                             output.accept(item);
                         }
                         for (Item item : SideModulesBootstrap.getAllItems()) {

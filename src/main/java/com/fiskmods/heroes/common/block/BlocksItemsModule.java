@@ -227,8 +227,23 @@ public final class BlocksItemsModule {
             () -> new SuitFabricatorBlock(metalBlockProps(MapColor.METAL, 4.0f, 8.0f, 3).noOcclusion()));
     public static final RegistryObject<Block> COSMIC_SUIT_FABRICATOR = registerBlock("cosmic_suit_fabricator",
             () -> new CosmicSuitFabricatorBlock(metalBlockProps(MapColor.COLOR_PURPLE, 5.5f, 12.0f, 8).noOcclusion()));
-    public static final RegistryObject<Block> DISPLAY_STAND = registerBlock("display_stand",
-            () -> new DisplayStandBlock(metalBlockProps(MapColor.METAL, 2.5f, 5.0f, 0).noOcclusion(), false));
+    public static final RegistryObject<Block> DISPLAY_STAND = registerStand("display_stand",
+            MapColor.WOOL, net.minecraft.world.level.block.SoundType.WOOL);
+    public static final RegistryObject<Block> GLASS_DISPLAY_STAND = registerStand("glass_display_stand",
+            MapColor.NONE, net.minecraft.world.level.block.SoundType.GLASS);
+    public static final RegistryObject<Block> CLAY_DISPLAY_STAND = registerStand("clay_display_stand",
+            MapColor.CLAY, net.minecraft.world.level.block.SoundType.STONE);
+    public static final RegistryObject<Block> WOOD_DISPLAY_STAND = registerStand("wood_display_stand",
+            MapColor.WOOD, net.minecraft.world.level.block.SoundType.WOOD);
+
+    private static RegistryObject<Block> registerStand(String name, MapColor color,
+                                                       net.minecraft.world.level.block.SoundType sound) {
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new DisplayStandBlock(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().mapColor(color).strength(0.5f)
+                        .sound(sound).noOcclusion(), false));
+        registerItem(name, () -> new DisplayStandItem(block.get(), new Item.Properties()));
+        return block;
+    }
     public static final RegistryObject<Block> DISPLAY_CASE = registerBlock("display_case",
             () -> new DisplayCaseBlock(metalBlockProps(MapColor.QUARTZ, 2.5f, 5.0f, 2).noOcclusion()));
     public static final RegistryObject<Block> HOLOGRAPHIC_DISPLAY_STAND = registerBlock("holographic_display_stand",
@@ -372,6 +387,9 @@ public final class BlocksItemsModule {
             BLOCK_ENTITIES.register("display_stand", () -> BlockEntityType.Builder.of(
                     DisplayStandBlockEntity::new,
                     DISPLAY_STAND.get(),
+                    GLASS_DISPLAY_STAND.get(),
+                    CLAY_DISPLAY_STAND.get(),
+                    WOOD_DISPLAY_STAND.get(),
                     DISPLAY_CASE.get(),
                     HOLOGRAPHIC_DISPLAY_STAND.get()
             ).build(null));

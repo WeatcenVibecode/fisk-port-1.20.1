@@ -1,19 +1,7 @@
 {
-    "variants":  {
-                     "facing=north":  {
-                                          "model":  "fiskheroes:block/display_stand"
-                                      },
-                     "facing=south":  {
-                                          "model":  "fiskheroes:block/display_stand",
-                                          "y":  180
-                                      },
-                     "facing=east":  {
-                                         "model":  "fiskheroes:block/display_stand",
-                                         "y":  90
-                                     },
-                     "facing=west":  {
-                                         "model":  "fiskheroes:block/display_stand",
-                                         "y":  270
-                                     }
-                 }
+  "variants": {
+    "": {
+      "model": "fiskheroes:block/display_stand_particle"
+    }
+  }
 }

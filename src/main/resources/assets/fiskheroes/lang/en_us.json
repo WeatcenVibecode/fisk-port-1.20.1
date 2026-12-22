@@ -1,4 +1,7 @@
 {
+  "block.fiskheroes.glass_display_stand": "Glass Display Stand",
+  "block.fiskheroes.clay_display_stand": "Clay Display Stand",
+  "block.fiskheroes.wood_display_stand": "Wood Display Stand",
   "gui.fiskheroes.disguise.noSkin": "No skin found for %s: the game could not find a licensed account of that name",
   "block.fiskheroes.suit_database": "Suit Database",
   "gui.suit_database.download": "Download to drive",

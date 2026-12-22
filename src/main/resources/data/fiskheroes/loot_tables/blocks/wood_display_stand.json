@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:wood_display_stand",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "fiskheroes:wood_display_stand",
+              "properties": [
+                "variant"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

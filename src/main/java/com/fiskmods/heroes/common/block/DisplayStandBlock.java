@@ -41,12 +41,83 @@ public class DisplayStandBlock extends BaseEntityBlock {
             Block.box(6, 3, 6, 10, 15, 10)
     );
 
+    /** Original metadata: the wool or clay colour, or the wood; 16 is the plain mannequin. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty VARIANT =
+            net.minecraft.world.level.block.state.properties.IntegerProperty.create("variant", 0, 16);
+    private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+            "silver", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+    private static final String[] WOODS = {"oak", "spruce", "birch", "jungle", "acacia", "big_oak"};
+
     private final boolean holographic;
+
+    /** {@code wool}, {@code clay}, {@code wood} or {@code glass}. */
+    private String material() {
+        String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(this).getPath();
+        return path.startsWith("clay_") ? "clay" : path.startsWith("wood_") ? "wood"
+                : path.startsWith("glass_") ? "glass" : "wool";
+    }
+
+    public int defaultVariant() {
+        return material().equals("wood") || material().equals("glass") ? 0 : 16;
+    }
+
+    public int variants() {
+        return switch (material()) {
+            case "wood" -> WOODS.length;
+            case "glass" -> 1;
+            default -> 17;
+        };
+    }
+
+    public static int variant(ItemStack stack, DisplayStandBlock block) {
+        var tag = stack.getTagElement("BlockStateTag");
+        String value = tag == null ? "" : tag.getString("variant");
+        int variant = value.matches("\\d{1,2}") ? Integer.parseInt(value) : block.defaultVariant();
+        return variant <= 16 ? variant : block.defaultVariant();
+    }
+
+    public BlockState withVariant(BlockState state, int variant) {
+        return state.setValue(VARIANT, variant);
+    }
+
+    public ItemStack stack(int variant) {
+        ItemStack stack = new ItemStack(this);
+        if (variant != defaultVariant()) {
+            stack.getOrCreateTagElement("BlockStateTag").putString("variant", Integer.toString(variant));
+        }
+        return stack;
+    }
+
+    /** The mannequin's texture name under {@code models/tiles/display_stand}. */
+    public String texture(BlockState state) {
+        int variant = state.getValue(VARIANT);
+        return switch (material()) {
+            case "wood" -> "display_mannequin_" + WOODS[Math.min(variant, WOODS.length - 1)];
+            case "glass" -> "glass_display_mannequin";
+            case "clay" -> "clay_display_mannequin" + (variant < 16 ? "_" + COLORS[variant] : "");
+            default -> "display_mannequin" + (variant < 16 ? "_" + COLORS[variant] : "");
+        };
+    }
+
+    public String nameKey(int variant) {
+        String base = switch (material()) {
+            case "wood" -> "tile.wood_display_stand." + WOODS[Math.min(variant, WOODS.length - 1)];
+            case "glass" -> "tile.glass_display_stand";
+            case "clay" -> "tile.clay_display_stand" + (variant < 16 ? "." + COLORS[variant].replace("light_blue", "lightBlue") : "");
+            default -> "tile.display_stand" + (variant < 16 ? "." + COLORS[variant].replace("light_blue", "lightBlue") : "");
+        };
+        return holographic ? getDescriptionId() : base + ".name";
+    }
+
+    @Override
+    public ItemStack getCloneItemStack(BlockGetter level, net.minecraft.core.BlockPos pos, BlockState state) {
+        return stack(state.getValue(VARIANT));
+    }
 
     public DisplayStandBlock(Properties properties, boolean holographic) {
         super(properties);
         this.holographic = holographic;
-        registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(VARIANT, 16));
     }
 
     public boolean isHolographic() {
@@ -55,13 +126,14 @@ public class DisplayStandBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, VARIANT);
     }
 
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(VARIANT, defaultVariant());
     }
 
     @Override
@@ -76,7 +148,7 @@ public class DisplayStandBlock extends BaseEntityBlock {
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+        return holographic ? RenderShape.MODEL : RenderShape.ENTITYBLOCK_ANIMATED; // drawn by StandRenderer
     }
 
     @Override

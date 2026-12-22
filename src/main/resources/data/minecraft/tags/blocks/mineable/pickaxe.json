@@ -27,7 +27,6 @@
     "fiskheroes:suit_augmentor",
     "fiskheroes:suit_fabricator",
     "fiskheroes:cosmic_suit_fabricator",
-    "fiskheroes:display_stand",
     "fiskheroes:display_case",
     "fiskheroes:lunar_rock",
     "fiskheroes:cobbled_lunar_rock",
@@ -61,6 +60,7 @@
     "fiskheroes:weapon_crate",
     "fiskheroes:tachyonic_particle_core",
     "fiskheroes:bullet_press",
-    "fiskheroes:suit_database"
+    "fiskheroes:suit_database",
+    "fiskheroes:clay_display_stand"
   ]
 }

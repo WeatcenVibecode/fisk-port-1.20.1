@@ -1,20 +1,23 @@
 {
-    "pools":  [
-                  {
-                      "conditions":  [
-                                         {
-                                             "condition":  "minecraft:survives_explosion"
-                                         }
-                                     ],
-                      "bonus_rolls":  0,
-                      "rolls":  1,
-                      "entries":  [
-                                      {
-                                          "name":  "fiskheroes:display_stand",
-                                          "type":  "minecraft:item"
-                                      }
-                                  ]
-                  }
-              ],
-    "type":  "minecraft:block"
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:display_stand",
+          "functions": [
+            {
+              "function": "minecraft:copy_state",
+              "block": "fiskheroes:display_stand",
+              "properties": [
+                "variant"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

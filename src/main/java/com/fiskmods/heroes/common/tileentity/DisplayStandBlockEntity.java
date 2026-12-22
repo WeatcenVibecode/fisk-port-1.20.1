@@ -55,6 +55,12 @@ public class DisplayStandBlockEntity extends BlockEntity implements Container, M
         super(BlocksItemsModule.DISPLAY_STAND_BE.get(), pos, state);
     }
 
+    /** The mannequin stands into the block above. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, 1.5, 0).inflate(0.5);
+    }
+
     public boolean isDisplayCase() {
         return getBlockState().getBlock() instanceof DisplayCaseBlock;
     }
