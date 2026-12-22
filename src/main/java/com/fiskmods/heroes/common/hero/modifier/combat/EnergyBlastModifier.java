@@ -25,10 +25,7 @@ public class EnergyBlastModifier extends AbstractProjectileAbilityModifier {
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if ("AIM".equals(keyBindId)) {
             data.set("fiskheroes:aiming", pressed, true);
-            if (!pressed && data.getFloat("fiskheroes:aimed_timer") >= 0.5f) {
-                tryFire(player, hero, entry, data);
-            }
-        } else if (pressed && matchesKeyBind(entry, keyBindId, "ENERGY_BLAST", "SHOOT")) {
+        } else if (pressed && matchesKeyBind(entry, keyBindId, "ENERGY_BLAST", "SHOOT", "AIM_FIRE")) {
             tryFire(player, hero, entry, data);
         }
     }
