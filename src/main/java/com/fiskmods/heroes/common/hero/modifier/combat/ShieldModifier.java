@@ -83,7 +83,8 @@ public class ShieldModifier extends AbstractCombatModifier {
         if (amount <= 0.0f || data.getInt(KEY_COOLDOWN) > 0) {
             return amount;
         }
-        boolean active = data.getBoolean(KEY_SHIELD) || data.getBoolean(KEY_BLOCKING);
+        // Original ShieldHelper.getShieldInfo: a raised shield only stops what it is actively blocking
+        boolean active = data.getBoolean(KEY_BLOCKING);
         if (!active) {
             return amount;
         }

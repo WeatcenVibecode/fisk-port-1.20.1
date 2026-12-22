@@ -19,6 +19,9 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
+import com.fiskmods.heroes.common.hero.modifier.combat.ShieldModifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -54,8 +57,7 @@ public final class HeroHudRenderer implements IGuiOverlay {
         }
 
         int barY = screenHeight - 54;
-        int circleX = screenWidth / 2 + 104;
-        int circleY = screenHeight - 24;
+        renderShieldIndicator(graphics, hero, data, screenWidth, screenHeight);
 
         for (ResourceLocation powerId : hero.getPowers()) {
             Power power = PowerRegistry.get(powerId);
@@ -80,14 +82,100 @@ public final class HeroHudRenderer implements IGuiOverlay {
                         barY -= 8;
                     }
                     case "CIRCLE" -> {
-                        int rgb = resolveHudColor(hud.has("color") ? hud.get("color").getAsString() : "0x00ACFF");
-                        renderRadialGauge(graphics, circleX, circleY, 10f, 14f, value, rgb);
-                        circleX += 34;
+                        int rgb = resolveHudColor(hud.has("color") ? hud.get("color").getAsString() : "0xFF0000");
+                        renderPowerCircle(graphics, screenWidth / 2, screenHeight / 2, value, rgb);
                     }
                     default -> {
                         // Unsupported HUD type ignored safely
                     }
                 }
+            }
+        }
+    }
+
+    /** Original {@code HudElementPowerCircle}: a thick ring round the crosshair filling from the bottom. */
+    private static void renderPowerCircle(GuiGraphics graphics, int x, int y, float value, int rgb) {
+        float alpha = value < 0.2f ? value / 0.2f : value >= 0.9f ? (1.0f - value) / 0.1f : 1.0f;
+        if (value <= 0.0f || alpha <= 0.0f) {
+            return;
+        }
+        float angle = 360.0f * value;
+        ring(graphics, x, y, 15.0f, 30.0f, 90.0f, angle, rgb, alpha * 0.7f);
+        ring(graphics, x, y, 15.0f, 30.0f, 90.0f + angle, 360.0f - angle, 0x000000, alpha * 0.1f);
+    }
+
+    private static void ring(GuiGraphics graphics, int x, int y, float inner, float outer, float start, float sweep,
+                             int rgb, float alpha) {
+        graphics.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        Matrix4f matrix = graphics.pose().last().pose();
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+        int steps = Math.max(1, (int) Math.ceil(sweep));
+        for (int i = 0; i <= steps; i++) {
+            double rad = Math.toRadians(start + sweep * i / steps);
+            float cos = (float) Math.cos(rad);
+            float sin = (float) Math.sin(rad);
+            buffer.vertex(matrix, x + cos * inner, y + sin * inner, 0.0f)
+                    .color((rgb >> 16 & 255) / 255.0f, (rgb >> 8 & 255) / 255.0f, (rgb & 255) / 255.0f, alpha).endVertex();
+            buffer.vertex(matrix, x + cos * outer, y + sin * outer, 0.0f)
+                    .color((rgb >> 16 & 255) / 255.0f, (rgb >> 8 & 255) / 255.0f, (rgb & 255) / 255.0f, alpha).endVertex();
+        }
+        Tesselator.getInstance().end();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
+
+    private static final Dial SHIELD = new Dial();
+    private static final ResourceLocation ICONS = new ResourceLocation("fiskheroes", "textures/gui/icons.png");
+
+    /**
+     * Original {@code HudElementShieldIndicator}: a shield beside the crosshair while blocking, with its remaining
+     * strength; it flickers while a broken shield recovers.
+     */
+    private static void renderShieldIndicator(GuiGraphics graphics, Hero hero, IHeroData data, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        float partial = mc.getFrameTime();
+        int cooldown = data.getInt(ShieldModifier.KEY_COOLDOWN);
+        if (SHIELD.tick != mc.player.tickCount) {
+            SHIELD.tick = mc.player.tickCount;
+            SHIELD.prevFade = SHIELD.fade;
+            if (cooldown > 0 && data.getBoolean(ShieldModifier.KEY_SHIELD)) {
+                SHIELD.fade = 0.25f + Mth.sin((float) ((cooldown - partial) * Math.PI) / 8.0f) / 4.0f;
+            } else {
+                boolean blocking = cooldown == 0 && data.getBoolean(ShieldModifier.KEY_BLOCKING);
+                SHIELD.fade = Mth.clamp(SHIELD.fade + (blocking ? 1.0f : -1.0f) / 3.0f, 0.0f, 1.0f);
+            }
+        }
+        float alpha = Mth.clamp(Mth.lerp(partial, SHIELD.prevFade, SHIELD.fade), 0.0f, 1.0f);
+        if (alpha <= 0.02f) {
+            return;
+        }
+        int x = width / 2 + 12;
+        int y = height / 2 - 9;
+        RenderSystem.enableBlend();
+        graphics.setColor(1.0f, 1.0f, 1.0f, alpha);
+        graphics.blit(ICONS, x, y, 36, 119, 18, 18, 256, 256);
+        graphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        x += 20;
+        int a = (int) (alpha * 255.0f) << 24;
+        graphics.fill(x, y, x + 2, y + 18, a);
+        for (ResourceLocation powerId : hero.getPowers()) {
+            Power power = PowerRegistry.get(powerId);
+            if (power == null) continue;
+            for (ModifierEntry entry : power.getModifiers()) {
+                if (!"fiskheroes:shield".equals(entry.name())) continue;
+                float max = CombatHelper.getFloat(CombatHelper.getObject(entry.getConfig(), "shield"), "health", 100.0f);
+                float health = data.getRaw(ShieldModifier.KEY_HEALTH) != null
+                        ? data.getFloat(ShieldModifier.KEY_HEALTH) : max;
+                int fill = Mth.ceil(Mth.clamp(health / max, 0.0f, 1.0f) * 17.0f);
+                if (fill > 0) {
+                    graphics.fill(x, y + 17 - fill, x + 1, y + 17, a | 0xFFFFFF);
+                }
+                return;
             }
         }
     }

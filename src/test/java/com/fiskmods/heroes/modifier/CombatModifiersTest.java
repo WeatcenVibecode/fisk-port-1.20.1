@@ -182,6 +182,10 @@ class CombatModifiersTest {
         CombatModifiers.SHIELD.tick(null, strange, shieldEntry, data);
         assertEquals(100.0f, data.getFloat(ShieldModifier.KEY_HEALTH), 1e-4f);
 
+        // Raised but not blocking: the hit goes through (original ShieldHelper.getShieldInfo)
+        assertEquals(5.0f, CombatModifiers.SHIELD.absorbAttack(null, shieldEntry, data, null, null, 5.0f), 1e-5f);
+        data.set(ShieldModifier.KEY_BLOCKING, true, false);
+
         // Absorb 40 damage -> 60 remaining, 0 damage leaks through
         float leaked = CombatModifiers.SHIELD.absorbAttack(null, shieldEntry, data, null, null, 40.0f);
         assertEquals(0.0f, leaked, 1e-5f);

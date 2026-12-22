@@ -80,6 +80,15 @@ public final class GlidePose {
         model.head.xRot = model.head.xRot * (1.0f - t) - t * (float) (Math.PI / 4.0);
         model.hat.xRot = model.head.xRot;
 
+        // The running swing dies away as the body spreads into the glide: arms and legs are held still
+        float still = 1.0f - t;
+        if (swing <= 0.0f) {
+            model.rightArm.xRot *= still;
+        }
+        model.leftArm.xRot *= still;
+        model.rightLeg.xRot *= still;
+        model.leftLeg.xRot *= still;
+
         boolean rightBusy = !entity.getMainHandItem().isEmpty();
         boolean leftBusy = !entity.getOffhandItem().isEmpty();
         if (cape) {
