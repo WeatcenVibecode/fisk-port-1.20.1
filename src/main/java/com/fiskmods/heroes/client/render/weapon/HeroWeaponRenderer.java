@@ -1,5 +1,8 @@
 package com.fiskmods.heroes.client.render.weapon;
 
+import net.minecraft.world.phys.Vec3;
+import com.fiskmods.heroes.common.hero.modifier.EnergyManipulationModifier;
+import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.fisktag.client.weapon.WeaponItemRenderer;
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.client.model.TabulaModel;
@@ -152,7 +155,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
             case KATANA, CHOKUTO, SCIMITAR -> sword(d);
             case TONFA -> model(d, "tonfa", "handle");
             case BO_STAFF -> staff(d, 1);
-            case SCYTHE -> model(d, "ruptures_scythe", "handle1");
+            case SCYTHE -> scythe(d);
             case GRAPPLING_GUN -> model(d, "grappling_gun", "shape1");
             case COLD_GUN -> coldGun(d);
             case HEAT_GUN -> heatGun(d);
@@ -241,7 +244,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                 d.rotY(80);
                 d.rotX(-20);
                 d.scale(1.2f, -1.2f, -1.2f);
-                model(d, "ruptures_scythe", "handle1");
+                scythe(d);
             }
             case GRAPPLING_GUN -> {
                 d.translate(0.9f, 0.4f, 0.25f);
@@ -415,7 +418,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                 d.rotY(180);
                 d.translate(0, 0.8f, 0.75f);
                 d.scale(1.6f);
-                model(d, "ruptures_scythe", "handle1");
+                scythe(d);
             }
             case GRAPPLING_GUN -> {
                 d.translate(0.425f, 0.125f, 0);
@@ -619,7 +622,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                 d.rotX(-40);
                 d.rotY(-25);
                 d.scale(0.5f, -0.5f, -0.5f);
-                model(d, "ruptures_scythe", "handle1");
+                scythe(d);
             }
             case GRAPPLING_GUN -> {
                 d.translate(0, -0.2f, -0.2f);
@@ -733,7 +736,7 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
                 d.translate(0, 0, -0.2f);
                 d.rotX(90);
                 d.rotY(90);
-                model(d, "ruptures_scythe", "handle1");
+                scythe(d);
             }
             case GRAPPLING_GUN -> {
                 d.translate(0, 0, -0.1f);
@@ -833,6 +836,51 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
 
     private static void coldGun(Draw d) {
         model(d, "cold_gun", "shape1", HeroLivery.modelWithLights("cold_gun"));
+        float alpha = timer(d, "fiskheroes:aiming_timer");
+        if (alpha <= 0) {
+            return;
+        }
+        // Original RenderItemColdGun: sparks round the muzzle while aiming
+        float u = 0.0625f;
+        Vec3 v1 = new Vec3(0, 1.75f * u, 13.5f * u);
+        Vec3 v2 = new Vec3(1.1f * u, 3.5f * u, 13.5f * u);
+        Vec3 v3 = new Vec3(-1.1f * u, 3.5f * u, 13.5f * u);
+        int color = sparkColor(d, "fiskheroes:cold_gun", 0x4CB5FF);
+        EnergyStatic sparks = new EnergyStatic(d.entity().tickCount, d.partial());
+        Vec3[][] edges = {{v1, v2}, {v2, v3}, {v3, v1}};
+        for (Vec3[] edge : edges) {
+            sparks.draw(d.pose(), d.buffers(), edge[0], edge[1], 1.5f, 0.5f, 0.325f, 3, color, alpha, 1);
+        }
+    }
+
+    /** Original {@code RenderItemRuptureScythe}: energy crawls over the blade and shaft as it charges. */
+    private static void scythe(Draw d) {
+        model(d, "ruptures_scythe", "handle1");
+        float f = timer(d, EnergyManipulationModifier.KEY_CHARGE);
+        if (f <= 0) {
+            return;
+        }
+        Vec3[][] edges = {{new Vec3(0, 1.4, -0.3), new Vec3(0, 1.2, 1.025)}, {new Vec3(0, 1.2, 0), new Vec3(0, -0.1, 0)}};
+        int color = sparkColor(d, "fiskheroes:energy_manipulation", 0xFF0000);
+        EnergyStatic sparks = new EnergyStatic(d.entity().tickCount, d.partial());
+        for (Vec3[] edge : edges) {
+            for (int i = 0; i < 3; i++) {
+                sparks.draw(d.pose(), d.buffers(), edge[0], edge[1], 1 + f * 2, 0.5f, 0.1f + 0.4f * f, 4, color, f,
+                        0.5f + 0.5f * f);
+            }
+        }
+    }
+
+    private static float timer(Draw d, String key) {
+        return d.entity() == null ? 0 : Math.min(1, HeroDataProvider.get(d.entity())
+                .map(data -> data.getFloat(key)).orElse(0.0f));
+    }
+
+    private static int sparkColor(Draw d, String property, int fallback) {
+        Hero hero = HeroHelper.getHero(d.entity());
+        HeroRenderer renderer = hero == null ? null : HeroRendererRegistry.get(hero.getId());
+        var bound = renderer == null ? null : renderer.findProperty(property);
+        return bound == null || bound.color == null ? fallback : bound.color.rgb;
     }
 
     private static void heatGun(Draw d) {

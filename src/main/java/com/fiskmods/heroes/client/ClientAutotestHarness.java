@@ -735,6 +735,9 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("aug_quiver.png", "fiskheroes:dark_archer", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, false, false));
         list.add(new Scenario("aug_quiver_side.png", "fiskheroes:dark_archer", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 30, null, true, false));
 
+        list.add(new Scenario("aug_spark_cold.png", "fiskheroes:captain_cold", CameraType.FIRST_PERSON, 0.0f, 0.0f, 30, null, false, false));
+        list.add(new Scenario("aug_spark_scythe.png", "fiskheroes:rupture", CameraType.FIRST_PERSON, 0.0f, 0.0f, 30, null, false, false));
+
         // Web slinging and ceiling crawling (scripted input, see WebAutotestScript)
         list.add(new Scenario("web_swing_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -40.0f, 64, null, false, false));
         list.add(new Scenario("web_swing_fp.png", "fiskheroes:spider_man", CameraType.FIRST_PERSON, 0.0f, -40.0f, 64, null, false, false));

@@ -32,6 +32,28 @@ final class AugmentAutotestScript {
         if (server == null || mc.player == null) {
             return;
         }
+        if (fileName.startsWith("aug_spark")) {
+            boolean scythe = fileName.contains("scythe");
+            if (t >= 4) {
+                server.execute(() -> {
+                    ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+                    if (t == 4) {
+                        sp.getInventory().selected = 0;
+                        sp.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(scythe
+                                ? BlocksItemsModule.RUPTURES_SCYTHE.get() : BlocksItemsModule.COLD_GUN.get()));
+                    }
+                    HeroDataProvider.get(sp).ifPresent(data -> {
+                        if (scythe) {
+                            data.set("fiskheroes:energy_charge", 1.0f, true);
+                        } else {
+                            data.set("fiskheroes:aiming", true, true);
+                            data.set("fiskheroes:aiming_timer", 1.0f, true);
+                        }
+                    });
+                });
+            }
+            return;
+        }
         if (fileName.startsWith("aug_quiver")) {
             if (t == 4) {
                 server.execute(() -> {
