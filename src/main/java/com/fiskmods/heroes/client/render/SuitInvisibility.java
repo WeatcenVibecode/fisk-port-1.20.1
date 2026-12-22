@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Player;
  * except for the Martian Manhunter, who fades and can just be made out while moving.
  */
 final class SuitInvisibility {
+    private static final String KEY_SEE_MARTIANS = "fiskheroes:penetrate_martian_invis";
+
     private SuitInvisibility() {
     }
 
@@ -21,6 +23,11 @@ final class SuitInvisibility {
         float timer = HeroDataProvider.get(player).map(data -> data.getFloat("fiskheroes:invisibility_timer")).orElse(0.0f);
         if (timer <= 0.0f) {
             return 1.0f;
+        }
+        // /seemartians: the viewer makes out anyone invisible
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (viewer != null && HeroDataProvider.get(viewer).map(data -> data.getBoolean(KEY_SEE_MARTIANS)).orElse(false)) {
+            return Mth.lerp(timer, 1.0f, 0.4f);
         }
         Hero hero = HeroHelper.getHero(player);
         if (hero == null || !hero.getId().getPath().startsWith("martian_manhunter")) {

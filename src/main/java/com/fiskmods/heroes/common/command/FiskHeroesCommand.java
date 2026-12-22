@@ -39,6 +39,16 @@ public final class FiskHeroesCommand {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
+        // Original CommandSeeMartians
+        event.getDispatcher().register(Commands.literal("seemartians")
+                .requires(src -> src.hasPermission(2))
+                .then(Commands.argument("flag", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+                        .executes(ctx -> seeMartians(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                                com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "flag")))
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player())
+                                .executes(ctx -> seeMartians(ctx.getSource(),
+                                        net.minecraft.commands.arguments.EntityArgument.getPlayer(ctx, "player"),
+                                        com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "flag"))))));
         event.getDispatcher().register(
                 Commands.literal("fiskheroes")
                         .then(Commands.literal("list")
@@ -105,6 +115,19 @@ public final class FiskHeroesCommand {
             source.sendSuccess(() -> Component.literal("Powers: " + hero.getPowers()), false);
             source.sendSuccess(() -> Component.literal("Data: " + data.getAll()), false);
         });
+        return 1;
+    }
+
+    private static int seeMartians(CommandSourceStack source, ServerPlayer player, boolean flag) {
+        com.fiskmods.heroes.common.data.HeroDataProvider.get(player).ifPresent(data -> {
+            data.set("fiskheroes:penetrate_martian_invis", flag, true);
+            com.fiskmods.heroes.common.network.ModNetwork.sendToTrackingAndSelf(player,
+                    new com.fiskmods.heroes.common.network.SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
+        });
+        boolean self = source.getEntity() == player;
+        source.sendSuccess(() -> self
+                ? Component.translatable("commands.seemartians.success.self", flag)
+                : Component.translatable("commands.seemartians.success.other", player.getGameProfile().getName(), flag), true);
         return 1;
     }
 }
