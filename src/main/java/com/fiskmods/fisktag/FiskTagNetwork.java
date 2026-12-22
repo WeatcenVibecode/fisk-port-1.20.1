@@ -38,6 +38,9 @@ public final class FiskTagNetwork {
         CHANNEL.registerMessage(packetId++, FiskTagShotPacket.class,
                 FiskTagShotPacket::encode, FiskTagShotPacket::decode, FiskTagShotPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, FiskTagShieldPacket.class,
+                FiskTagShieldPacket::encode, FiskTagShieldPacket::decode, FiskTagShieldPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }
 
     public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {

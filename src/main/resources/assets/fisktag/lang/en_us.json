@@ -9,5 +9,6 @@
   "class.fisktag.scout.desc": "&7Ability:&r\\nDouble-tap jump while\\nsprinting to rocket leap",
   "class.fisktag.tank.name": "Tank",
   "class.fisktag.support.name": "Support",
-  "class.fisktag.support.desc": "&7Ability:&r\\nShield placing"
+  "class.fisktag.support.desc": "&7Ability:&r\\nShield placing",
+  "entity.fisktag.shield": "Shield Barrier"
 }

@@ -20,6 +20,14 @@ public final class SideModulesBootstrap {
     private static boolean modRegistered = false;
     private static boolean forgeListenersRegistered = false;
 
+    private static final net.minecraftforge.registries.DeferredRegister<net.minecraft.world.entity.EntityType<?>> ENTITIES =
+            net.minecraftforge.registries.DeferredRegister.create(
+                    net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES, "fisktag");
+    public static final net.minecraftforge.registries.RegistryObject<net.minecraft.world.entity.EntityType<FiskTagShieldEntity>>
+            SHIELD = ENTITIES.register("shield", () -> net.minecraft.world.entity.EntityType.Builder
+                    .<FiskTagShieldEntity>of(FiskTagShieldEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(1.0f, FiskTagShieldEntity.MAX_HEIGHT).clientTrackingRange(10).build("shield"));
+
     private SideModulesBootstrap() {}
 
     public static synchronized void register(IEventBus modBus) {
@@ -32,11 +40,21 @@ public final class SideModulesBootstrap {
         FiskTagItems.register(modBus);
         GameboiiItems.register(modBus);
 
+        ENTITIES.register(modBus);
         modBus.addListener(SideModulesBootstrap::onCommonSetup);
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.fiskmods.fisktag.client.FiskTagShieldClient.register(modBus));
 
         if (!forgeListenersRegistered) {
             forgeListenersRegistered = true;
             MinecraftForge.EVENT_BUS.addListener(FiskTagGameManager::onServerTick);
+            MinecraftForge.EVENT_BUS.addListener(
+                    (net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) -> {
+                        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                                && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+                            FiskTagShieldEntity.tryPlace(player);
+                        }
+                    });
             MinecraftForge.EVENT_BUS.addListener(SideModulesBootstrap::registerCommands);
         }
 

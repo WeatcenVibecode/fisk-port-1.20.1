@@ -208,6 +208,21 @@ public class FiskTagWeaponItem extends Item {
                         e -> e instanceof LivingEntity && !e.isSpectator() && e != shooter && e.isPickable());
 
                 Vec3 beamEnd = entityHit != null ? entityHit.getLocation() : clippedEnd;
+
+                // The other team's shield walls stop the shot, and take the damage in the target's place
+                FiskTagShieldEntity wall = null;
+                for (FiskTagShieldEntity shield : level.getEntitiesOfClass(FiskTagShieldEntity.class, searchBox,
+                        s -> s.isStanding() && (team == FiskTagTeam.NONE || s.team() != team))) {
+                    Vec3 at = shield.getBoundingBox().clip(eyePos, beamEnd).orElse(null);
+                    if (at != null) {
+                        wall = shield;
+                        beamEnd = at;
+                    }
+                }
+                if (wall != null) {
+                    wall.damage(def.damage() * power);
+                    entityHit = null;
+                }
                 if ("BEAM".equalsIgnoreCase(proj.type())) {
                     beamEnds.add(beamEnd); // drawn by the clients with the weapon renderer's beam
                 } else {
