@@ -19,5 +19,6 @@
     "gui.suit_augmentor": "Улучшитель костюмов",
     "gui.suit_augmentor.max": "МАКС",
     "tooltip.suit.augmented": "(Улучшен)",
-    "tooltip.suit.augmented.max": "(МАКСИМАЛЬНО УЛУЧШЕН)"
+    "tooltip.suit.augmented.max": "(МАКСИМАЛЬНО УЛУЧШЕН)",
+    "message.fiskheroes.time_field.overridden": "Более быстрый перебил ваше замедление"
 }

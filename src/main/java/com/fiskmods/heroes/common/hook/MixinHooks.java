@@ -232,8 +232,14 @@ public final class MixinHooks {
         return data != null && data.getBoolean(KEY_SPEEDING);
     }
 
+    /** Slow motion of one's own, or someone else's field. */
+    private static boolean isSlowed(@Nullable IHeroData data) {
+        return data != null && (isSlowMotion(data)
+                || data.getBoolean(com.fiskmods.heroes.common.hero.modifier.movement.TimeField.KEY_SLOWED));
+    }
+
     public static float getSlowMotionFactor(@Nullable IHeroData data) {
-        if (!isSlowMotion(data)) {
+        if (!isSlowed(data)) {
             return 1.0f;
         }
         return SLOW_MOTION_FACTOR;
@@ -244,7 +250,7 @@ public final class MixinHooks {
     }
 
     public static float getSoundPitchScale(@Nullable IHeroData data) {
-        if (!isSlowMotion(data)) {
+        if (!isSlowed(data)) {
             return 1.0f;
         }
         return SLOW_MOTION_SOUND_PITCH;

@@ -300,6 +300,7 @@ public final class HeroEventHandler {
             }
 
             applyHeroAttributes(player, hero, proxy, data);
+            com.fiskmods.heroes.common.hero.modifier.movement.TimeField.update(player, data);
 
             if (data.isDirty()) {
                 ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));

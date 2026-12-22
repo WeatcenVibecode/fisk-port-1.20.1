@@ -1619,5 +1619,6 @@
     "item.fiskheroes.fisktag_burst_rifle": "FiskTag Burst Rifle",
     "item.fiskheroes.fisktag_shield": "FiskTag Shield Projector",
     "item.fiskheroes.fisktag_grenade": "FiskTag Pulse Grenade",
-    "fisktag.team.none": "Free-For-All"
+    "fisktag.team.none": "Free-For-All",
+    "message.fiskheroes.time_field.overridden": "A faster one broke your slow motion"
 }
