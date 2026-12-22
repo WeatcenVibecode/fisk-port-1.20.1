@@ -1,5 +1,6 @@
 package com.fiskmods.heroes.common.network;
 
+import com.fiskmods.heroes.common.hero.modifier.combat.CombatModifiers;
 import com.fiskmods.heroes.common.hero.modifier.combat.EquipmentModifier;
 import com.fiskmods.heroes.common.data.HeroDataManagerProxy;
 import com.fiskmods.heroes.common.data.HeroDataProvider;
@@ -45,7 +46,9 @@ public class HeroKeyBindPacket {
         /** The local client attached to (value 1) or let go of (0) a ceiling. */
         CEILING_CRAWL,
         /** Scroll wheel while a tentacle holds something: value is the direction. */
-        TENTACLE_SCROLL
+        TENTACLE_SCROLL,
+        /** Scroll wheel with the gravity key held: value is the direction. */
+        GRAVITY_SCROLL
     }
 
     private final ActionType action;
@@ -145,6 +148,14 @@ public class HeroKeyBindPacket {
                             data.set(TentaclesModifier.KEY_LIFT, pkt.value != 0, true);
                         }
                     }
+                    case GRAVITY_SCROLL -> {
+                        for (ModifierEntry entry : HeroHelper.getActiveModifiers(hero, proxy)) {
+                            if (ModifierRegistry.get(entry.getBaseId()) == CombatModifiers.GRAVITY_MANIPULATION) {
+                                CombatModifiers.GRAVITY_MANIPULATION.scroll(player, entry, data, pkt.value);
+                                break;
+                            }
+                        }
+                    }
                     case TENTACLE_SCROLL -> {
                         ModifierEntry tentacles = TentaclesModifier.entry(player, hero);
                         if (tentacles != null) {
@@ -189,6 +200,7 @@ public class HeroKeyBindPacket {
                         // Snapshot active modifiers before processing slot keybinds so dual-keybind slots (e.g. MK85 BLADE + SHIELD) both dispatch cleanly
                         List<ModifierEntry> activeModifiers = HeroHelper.getActiveModifiers(hero, proxy);
                         boolean anyAimDef = false;
+                        KeyBindDef deferredAim = null;
 
                         for (KeyBindDef def : hero.getKeyBinds()) {
                             if (def.slot() != pkt.value) continue;
@@ -203,7 +215,10 @@ public class HeroKeyBindPacket {
                                     if (hero.getSuppliedFunctions().containsKey("canAim")) {
                                         canAim = !Boolean.FALSE.equals(hero.getSuppliedFunctions().get("canAim").invoke(proxy));
                                     }
-                                    if (!canAim) continue;
+                                    if (!canAim) {
+                                        deferredAim = def;
+                                        continue;
+                                    }
                                     data.set("fiskheroes:aiming", true, true);
                                 }
                             }
@@ -217,6 +232,12 @@ public class HeroKeyBindPacket {
                                 IHeroModifier mod = ModifierRegistry.get(entry.getBaseId());
                                 mod.onKeyBind(player, hero, entry, data, def.id(), pkt.pressed);
                             }
+                        }
+
+                        // Another bind of the same key may be what allows aiming (the original checked canAim while held)
+                        if (deferredAim != null && hero.getSuppliedFunctions().containsKey("canAim")
+                                && !Boolean.FALSE.equals(hero.getSuppliedFunctions().get("canAim").invoke(proxy))) {
+                            data.set("fiskheroes:aiming", true, true);
                         }
 
                         if (!pkt.pressed && anyAimDef && data.getBoolean("fiskheroes:aiming")) {

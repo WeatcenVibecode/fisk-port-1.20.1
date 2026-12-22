@@ -107,6 +107,17 @@ public final class EntitiesWorldModule {
                     .build("web_rope")
     );
 
+    public static final RegistryObject<EntityType<GravityWaveEntity>> GRAVITY_WAVE = ENTITY_TYPES.register(
+            "gravity_wave",
+            () -> EntityType.Builder.<GravityWaveEntity>of(GravityWaveEntity::new, MobCategory.MISC)
+                    .sized(0.1f, 0.1f)
+                    .clientTrackingRange(4)
+                    .updateInterval(20)
+                    .noSave()
+                    .noSummon()
+                    .build("gravity_wave")
+    );
+
     private EntitiesWorldModule() {}
 
     /**
@@ -138,5 +149,6 @@ public final class EntitiesWorldModule {
         event.registerEntityRenderer(SHADOW_DOME.get(), ShadowDomeRenderer::new);
         event.registerEntityRenderer(SENTRY.get(), SentryRenderer::new);
         event.registerEntityRenderer(WEB_ROPE.get(), com.fiskmods.heroes.client.render.WebRopeRenderer::new);
+        event.registerEntityRenderer(GRAVITY_WAVE.get(), com.fiskmods.heroes.common.entity.client.GravityWaveRenderer::new);
     }
 }

@@ -10,6 +10,8 @@ import com.fiskmods.heroes.common.hook.MixinHooks;
 import com.fiskmods.heroes.common.network.ControlledFlightPacket;
 import com.fiskmods.heroes.common.network.ModNetwork;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -50,8 +52,10 @@ public final class ControlledFlight {
     }
 
     public static float gravityFactor(LivingEntity entity) {
-        // Original: WorldHelper.getGravityFactor(entity) * SHMapData.getGravity(entity); the port has no gravity zones/attribute yet.
-        return 1.0f;
+        // Original: WorldHelper.getGravityFactor(entity) * SHMapData.getGravity(entity). The port has no moon or quantum
+        // realm; gravity fields reach the client through this attribute.
+        AttributeInstance gravity = entity.getAttribute(ForgeMod.ENTITY_GRAVITY.get());
+        return gravity == null ? 1.0f : (float) (gravity.getValue() / gravity.getAttribute().getDefaultValue());
     }
 
     /**

@@ -30,7 +30,8 @@ final class FlightAutotestScript {
     static boolean isScripted(String fileName) {
         return fileName.startsWith("flight_") || fileName.startsWith("walk_") || fileName.startsWith("web_")
                 || fileName.startsWith("sentry_") || fileName.startsWith("weapon_")
-                || fileName.startsWith("ock_") || fileName.startsWith("shot_") || fileName.startsWith("armor_");
+                || fileName.startsWith("ock_") || fileName.startsWith("shot_") || fileName.startsWith("armor_")
+                || fileName.startsWith("grav_");
     }
 
     static void releaseKeys(Minecraft mc) {
@@ -41,11 +42,18 @@ final class FlightAutotestScript {
         o.keySprint.setDown(false);
         o.keyRight.setDown(false);
         o.keyLeft.setDown(false);
+        for (var key : ClientKeyBindings.ABILITY_KEYS) {
+            key.setDown(false);
+        }
     }
 
     static void tick(Minecraft mc, int t, String fileName) {
         if (fileName.startsWith("shot_")) {
             ShotAutotestScript.tick(mc, t, fileName);
+            return;
+        }
+        if (fileName.startsWith("grav_")) {
+            GravityAutotestScript.tick(mc, t, fileName);
             return;
         }
         if (fileName.startsWith("ock_")) {

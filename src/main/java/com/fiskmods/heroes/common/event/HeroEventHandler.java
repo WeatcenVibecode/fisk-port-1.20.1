@@ -125,6 +125,8 @@ public final class HeroEventHandler {
                 }
                 data.set("fiskheroes:size_state", 0, false);
                 data.set("fiskheroes:intangible", false, false);
+                data.set("fiskheroes:gravity_manip", false, false);
+                data.set("fiskheroes:gravity_amount", 0.0f, false);
                 data.set("fiskheroes:wall_crawling", false, false);
                 com.fiskmods.heroes.common.flight.CeilingCrawl.set(data, false);
                 data.set("fiskheroes:slow_motion", false, false);
@@ -222,6 +224,7 @@ public final class HeroEventHandler {
             boolean hasFrostWalk = false;
             boolean hasTentacles = false;
             boolean hasAnyFlight = false;
+            boolean hasGravity = false;
             for (ModifierEntry entry : activeModifiers) {
                 String modPath = entry.getBaseId().getPath();
                 if ("controlled_flight".equals(modPath) || "flight".equals(modPath) || "hover".equals(modPath)
@@ -236,6 +239,7 @@ public final class HeroEventHandler {
                 else if ("slow_motion".equals(modPath)) hasSlowMo = true;
                 else if ("frost_walking".equals(modPath)) hasFrostWalk = true;
                 else if ("tentacles".equals(modPath)) hasTentacles = true;
+                else if ("gravity_manipulation".equals(modPath)) hasGravity = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
             }
@@ -244,6 +248,9 @@ public final class HeroEventHandler {
                 com.fiskmods.heroes.common.flight.ControlledFlightServer.tickInactive(data);
             }
 
+            if (!hasGravity) {
+                data.set("fiskheroes:gravity_manip", false, false);
+            }
             if (!hasShield) {
                 data.set("fiskheroes:shield", false, false);
                 data.set("fiskheroes:shield_blocking", false, false);

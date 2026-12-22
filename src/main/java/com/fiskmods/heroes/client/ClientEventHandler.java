@@ -34,10 +34,13 @@ public final class ClientEventHandler {
         if (hero == null) {
             return;
         }
-        boolean beltHeld = hero.getKeyBinds().stream().anyMatch(def -> "UTILITY_BELT".equals(def.id())
-                && def.slot() > 0 && def.slot() <= ClientKeyBindings.ABILITY_KEYS.length
-                && ClientKeyBindings.ABILITY_KEYS[def.slot() - 1].isDown());
-        if (beltHeld) {
+        if (keyHeld(hero, "GRAVITY_MANIPULATION")) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.GRAVITY_SCROLL,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
+            return;
+        }
+        if (keyHeld(hero, "UTILITY_BELT")) {
             EquipmentWheelHud.scrolled(event.getScrollDelta() > 0.0 ? -1 : 1);
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIPMENT_SCROLL,
                     event.getScrollDelta() > 0.0 ? -1 : 1, true));
@@ -54,10 +57,19 @@ public final class ClientEventHandler {
         }
     }
 
+    private static boolean keyHeld(Hero hero, String keyBind) {
+        return hero.getKeyBinds().stream().anyMatch(def -> keyBind.equals(def.id())
+                && def.slot() > 0 && def.slot() <= ClientKeyBindings.ABILITY_KEYS.length
+                && ClientKeyBindings.ABILITY_KEYS[def.slot() - 1].isDown());
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && !mc.isPaused()) {
+            com.fiskmods.heroes.common.gravity.GravityFields.tick(mc.level);
+        }
         com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
         com.fiskmods.heroes.client.sound.SoundStateListeners.tick(mc);
         if (mc.player == null || mc.screen != null) {

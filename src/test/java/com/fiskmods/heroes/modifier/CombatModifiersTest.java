@@ -293,16 +293,20 @@ class CombatModifiersTest {
         assertEquals(1.0f, data.getFloat(ShadowDomeModifier.KEY_LIGHTSOUT_TIMER), 1e-4f);
         assertEquals(1200, data.getInt(ShadowDomeModifier.KEY_DURATION_TICKS));
 
-        // Gravity manipulation clamping & cycling
+        // Gravity manipulation: held by default, the wheel sets the strength between the power's limits
         Hero harbinger = HeroRegistry.get(new ResourceLocation("fiskheroes", "harbinger"));
         ModifierEntry gravEntry = findModifier("cosmic_empowerment", "gravity_manipulation");
         CombatModifiers.GRAVITY_MANIPULATION.onKeyBind(null, harbinger, gravEntry, data, "GRAVITY_MANIPULATION", true);
         assertTrue(data.getBoolean(GravityManipulationModifier.KEY_ACTIVE));
-        float g1 = CombatModifiers.GRAVITY_MANIPULATION.cycleGravityAmount(null, gravEntry, data);
-        float g2 = CombatModifiers.GRAVITY_MANIPULATION.cycleGravityAmount(null, gravEntry, data);
-        assertTrue(g2 > g1);
-        assertEquals(0.1f, GravityManipulationModifier.clampGravity(-5.0f, 0.1f, 8.0f), 1e-5f);
-        assertEquals(8.0f, GravityManipulationModifier.clampGravity(25.0f, 0.1f, 8.0f), 1e-5f);
+        for (int i = 0; i < 4; i++) {
+            CombatModifiers.GRAVITY_MANIPULATION.scroll(null, gravEntry, data, -1);
+        }
+        assertEquals(-1.0f, data.getFloat(GravityManipulationModifier.KEY_AMOUNT), 1e-5f);
+        assertEquals(0.1f, GravityManipulationModifier.gravity(-1.0f, 0.1f, 8.0f), 1e-5f);
+        assertEquals(1.0f, GravityManipulationModifier.gravity(0.0f, 0.1f, 8.0f), 1e-5f);
+        assertEquals(8.0f, GravityManipulationModifier.gravity(1.0f, 0.1f, 8.0f), 1e-5f);
+        CombatModifiers.GRAVITY_MANIPULATION.onKeyBind(null, harbinger, gravEntry, data, "GRAVITY_MANIPULATION", false);
+        assertFalse(data.getBoolean(GravityManipulationModifier.KEY_ACTIVE));
     }
 
     @Test
