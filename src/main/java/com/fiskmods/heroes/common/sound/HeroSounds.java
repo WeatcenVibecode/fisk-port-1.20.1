@@ -27,6 +27,11 @@ import java.util.Map;
 public final class HeroSounds {
     private static Map<String, String> profiles;
 
+    /** Forget what was read, after the hero packs changed. */
+    public static void forget() {
+        profiles = null;
+    }
+
     private HeroSounds() {
     }
 

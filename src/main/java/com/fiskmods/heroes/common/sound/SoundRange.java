@@ -14,6 +14,11 @@ public record SoundRange(float distance, boolean self, boolean others, boolean i
 
     private static Map<String, SoundRange> ranges;
 
+    /** Forget what was read, after the hero packs changed. */
+    public static void forget() {
+        ranges = null;
+    }
+
     public static synchronized SoundRange get(ResourceLocation event) {
         if (ranges == null) {
             ranges = load();

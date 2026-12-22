@@ -33,6 +33,11 @@ public final class FiskSoundEvents {
 
     private FiskSoundEvents() {}
 
+    /** Forget what was read, after the hero packs changed. */
+    public static void forget() {
+        CACHE.clear();
+    }
+
     public record ResolvedSound(@Nullable ResourceLocation soundId, float volume, float pitch, boolean fromEventDef) {}
 
     /**

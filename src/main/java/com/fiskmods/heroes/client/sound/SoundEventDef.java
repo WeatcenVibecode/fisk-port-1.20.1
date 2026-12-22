@@ -38,6 +38,6 @@ public record SoundEventDef(ResourceLocation id, ResourceLocation sound, @Nullab
     }
 
     private static float number(@Nullable SoundExpression expression, SoundEntity entity) {
-        return expression != null && expression.apply(entity, null) instanceof Number n ? n.floatValue() : 1.0f;
+        return expression != null && expression.apply(entity, entity) instanceof Number n ? n.floatValue() : 1.0f;
     }
 }

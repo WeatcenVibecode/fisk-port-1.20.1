@@ -69,6 +69,10 @@ public final class FiskHeroesCommand {
                                 .executes(ctx -> {
                                     // Look through the hero pack folder again
                                     com.fiskmods.heroes.pack.ExternalPacks.setGameDir(FMLPaths.GAMEDIR.get());
+                                    com.fiskmods.heroes.common.sound.FiskSoundEvents.forget();
+                                    com.fiskmods.heroes.common.sound.SoundRange.forget();
+                                    com.fiskmods.heroes.common.sound.HeroSounds.forget();
+                                    com.fiskmods.heroes.common.data.AnimationVars.forget();
                                     HeroPackLoader.LoadReport report = HeroPackLoader.loadFromClasspath();
                                     ctx.getSource().sendSuccess(() -> Component.literal(String.format(
                                             "[FiskHeroes] Reloaded %d heroes, %d powers (%d errors).",

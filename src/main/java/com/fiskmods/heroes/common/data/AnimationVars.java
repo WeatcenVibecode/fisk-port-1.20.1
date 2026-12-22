@@ -21,6 +21,11 @@ public final class AnimationVars {
     private static final int DEFAULT_MASK_TICKS = 5;
     private static Map<String, Integer> maskTicks;
 
+    /** Forget what was read, after the hero packs changed. */
+    public static void forget() {
+        maskTicks = null;
+    }
+
     private AnimationVars() {}
 
     public static void tick(Player player, @Nullable Hero hero, IHeroData data) {
