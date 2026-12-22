@@ -45,6 +45,7 @@ public final class HeroPackResources extends AbstractPackResources {
                 }
             });
         }
+        PackIcons.generate((path, bytes) -> files.put(path, () -> new ByteArrayInputStream(bytes)));
     }
 
     /** Client resources of the hero packs, if there are any. */

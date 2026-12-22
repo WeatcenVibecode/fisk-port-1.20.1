@@ -43,6 +43,11 @@ public final class HeroItemProperties {
                 for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
                     parsed.put(entry.getKey(), entry.getValue().getAsInt());
                 }
+                // Hero pack suits follow, as their generated icons do
+                int index = parsed.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+                for (String hero : com.fiskmods.heroes.pack.PackIcons.heroes(parsed.keySet())) {
+                    parsed.put(hero, ++index);
+                }
                 heroIndices = Collections.unmodifiableMap(parsed);
             }
         } catch (Exception e) {
