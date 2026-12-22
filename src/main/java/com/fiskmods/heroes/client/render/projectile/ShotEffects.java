@@ -1,5 +1,7 @@
 package com.fiskmods.heroes.client.render.projectile;
 
+import net.minecraft.client.renderer.RenderType;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.client.model.BeamModelDefinition;
 import com.fiskmods.heroes.client.model.RenderAssetsRegistry;
@@ -45,7 +47,7 @@ public final class ShotEffects {
     private record Source(Vec3 from, BeamModelDefinition beam, int color, float width, float height) {
     }
 
-    private record Shot(ShotRay ray, int shooterId, List<Source> sources) {
+    private record Shot(ShotRay ray, int shooterId, List<Source> sources, @Nullable Vec3 muzzle) {
     }
 
     private static final List<Shot> SHOTS = new ArrayList<>();
@@ -65,7 +67,40 @@ public final class ShotEffects {
         }
         ShotRay ray = new ShotRay(pkt.origin(), pkt.target(), pkt.duration(), pkt.radius(), pkt.trail());
         Entity shooter = mc.level.getEntity(pkt.shooterId());
-        SHOTS.add(new Shot(ray, pkt.shooterId(), sources(shooter, ray)));
+        SHOTS.add(new Shot(ray, pkt.shooterId(), pkt.radius() < 0 ? List.of() : sources(shooter, ray),
+                pkt.radius() < 0 ? muzzle(shooter, ray) : null));
+    }
+
+    /** Roughly where the barrel of a held pistol is: below and right of the eyes. */
+    private static Vec3 muzzle(@Nullable Entity shooter, ShotRay ray) {
+        if (shooter == null) {
+            return ray.origin;
+        }
+        return new Vec3(-0.25, -0.2, 0.6).xRot(-shooter.getXRot() * Mth.DEG_TO_RAD)
+                .yRot(-shooter.getYRot() * Mth.DEG_TO_RAD).add(shooter.getEyePosition());
+    }
+
+    /** Original {@code BulletProjectileRenderer}: a six-sided grey cone from the bullet fading out towards its tail. */
+    private static void bullet(PoseStack poseStack, VertexConsumer out, Vec3 head, Vec3 tail, float fade) {
+        Vec3 line = tail.subtract(head);
+        if (line.lengthSqr() < 1.0e-6) {
+            return;
+        }
+        Vec3 side = line.cross(Math.abs(line.normalize().y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0))
+                .normalize().scale(0.1);
+        Vec3 up = line.cross(side).normalize().scale(0.1);
+        var matrix = poseStack.last().pose();
+        for (int i = 0; i < 6; i++) {
+            Vec3[] ring = new Vec3[2];
+            for (int k = 0; k < 2; k++) {
+                double angle = (i + k) * Math.PI / 3;
+                ring[k] = tail.add(side.scale(Math.sin(angle))).add(up.scale(Math.cos(angle)));
+            }
+            for (Vec3 v : new Vec3[] {head, head, ring[0], ring[1]}) {
+                out.vertex(matrix, (float) v.x, (float) v.y, (float) v.z)
+                        .color(0.8f, 0.8f, 0.8f, v == head ? 0.6f * fade : 0.0f).endVertex();
+            }
+        }
     }
 
     private static List<Source> sources(@Nullable Entity shooter, ShotRay ray) {
@@ -146,6 +181,11 @@ public final class ShotEffects {
             float flare = (float) (0.25 + 2.0 * Math.sin(Math.PI * Math.min(t / 6.0, 1.0)));
             LegacyBeamRenderer.Taper taper = new LegacyBeamRenderer.Taper(
                     Mth.clamp(fade - Math.min(flare / 2.5f, 1.0f), 0.0f, 1.0f), Mth.clamp(fade, 0.0f, 1.0f), 1.0f, flare);
+            if (shot.muzzle != null) {
+                bullet(poseStack, buffers.getBuffer(RenderType.debugQuads()),
+                        ray.position(shot.muzzle, 0.0, partial).subtract(camera),
+                        ray.position(shot.muzzle, -ray.trail, partial).subtract(camera), Math.max(fade, 0.0f));
+            }
             int seed = 0;
             for (Source source : shot.sources) {
                 Vec3 src = ray.position(source.from, -ray.trail, partial).subtract(camera);

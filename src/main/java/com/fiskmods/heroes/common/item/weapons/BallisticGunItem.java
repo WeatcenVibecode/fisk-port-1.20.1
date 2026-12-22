@@ -1,5 +1,9 @@
 package com.fiskmods.heroes.common.item.weapons;
 
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraft.world.phys.Vec3;
+import com.fiskmods.heroes.common.network.ShotRayPacket;
+import com.fiskmods.heroes.common.network.ModNetwork;
 import com.fiskmods.heroes.common.hero.HeroAttribute;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -145,6 +149,11 @@ public class BallisticGunItem extends Item {
                 WeaponRaycastHelper.RaycastTarget hit = WeaponRaycastHelper.raycast(level, player, range);
                 if (level instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.SMOKE, hit.endPos().x, hit.endPos().y, hit.endPos().z, 3, 0.05, 0.05, 0.05, 0.01);
+                    // The tracer: original bullets fly 25 blocks a tick with a two tick trail; radius -1 marks a bullet
+                    Vec3 eye = player.getEyePosition();
+                    ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                            new ShotRayPacket(player.getId(), eye, hit.endPos(),
+                                    (float) (eye.distanceTo(hit.endPos()) / 25.0), -1.0f, 2));
                 }
                 if (hit.entityHit() != null && hit.entityHit().getEntity() instanceof LivingEntity target) {
                     target.hurt(player.damageSources().mobProjectile(player, player), damage);
