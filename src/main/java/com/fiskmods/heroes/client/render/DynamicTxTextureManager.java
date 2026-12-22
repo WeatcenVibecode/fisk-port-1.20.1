@@ -371,7 +371,9 @@ public final class DynamicTxTextureManager {
                     }
                 } else {
                     float f = (float) proxy.getInterpolatedData(getter.keyExpr);
-                    if (getter.discreteInts != null && !getter.discreteInts.isEmpty() && f > 0.0f && f <= 1.0f) {
+                    // Whole-number variables (suit_open_timer) are used as they are; 0..1 timers pick from the list
+                    boolean fraction = !(proxy.getData(getter.keyExpr) instanceof Integer);
+                    if (fraction && getter.discreteInts != null && !getter.discreteInts.isEmpty() && f > 0.0f && f <= 1.0f) {
                         int idx = Math.min(getter.discreteInts.size() - 1,
                                 Math.max(0, (int) Math.ceil(f * getter.discreteInts.size()) - 1));
                         rawVal = getter.discreteInts.get(idx);

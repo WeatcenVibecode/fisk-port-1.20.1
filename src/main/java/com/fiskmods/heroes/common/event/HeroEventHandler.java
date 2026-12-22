@@ -145,6 +145,8 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:mask_open", false, false);
                 data.set("fiskheroes:mask_open_timer", 0.0f, false);
                 data.set("fiskheroes:mask_open_timer2", 0.0f, false);
+                data.set("fiskheroes:suit_open", false, false);
+                data.set("fiskheroes:suit_open_timer", 0, false);
                 if (data.getBoolean("fiskheroes:dyn/nanites")) {
                     com.fiskmods.heroes.FiskHeroesMod.LOGGER.warn("[FiskHeroes] Clearing dyn/nanites because hero==null on tick (chest={})",
                             player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));

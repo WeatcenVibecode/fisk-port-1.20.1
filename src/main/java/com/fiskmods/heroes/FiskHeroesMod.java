@@ -140,27 +140,6 @@ public class FiskHeroesMod {
                     }
                     return true;
                 }
-            } else if ("sentry_mode".equals(path)) {
-                if ("OPEN".equals(action)) {
-                    Hero hero = HeroHelper.getHero(owner);
-                    String heroId = hero != null ? hero.getId().toString() : "fiskheroes:iron_man";
-                    SentryEntity sentry = new SentryEntity(owner.level(), owner, heroId);
-                    sentry.equipHeroArmor(heroId);
-                    com.fiskmods.heroes.common.data.HeroDataProvider.get(sentry).ifPresent(sData -> {
-                        sData.set("fiskheroes:dyn/nanites", true, true);
-                        sData.set("fiskheroes:dyn/nanite_timer", 1.0f, true);
-                    });
-                    owner.level().addFreshEntity(sentry);
-                    return true;
-                }
-                if ("CLOSE".equals(action)) {
-                    for (SentryEntity sentry : owner.level().getEntitiesOfClass(
-                            SentryEntity.class, owner.getBoundingBox().inflate(64.0),
-                            s -> owner.getUUID().equals(s.getOwnerUuid()))) {
-                        sentry.discard();
-                    }
-                    return true;
-                }
             }
             return false;
         });

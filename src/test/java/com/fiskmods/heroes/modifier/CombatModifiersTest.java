@@ -349,12 +349,27 @@ class CombatModifiersTest {
             return false;
         });
 
-        // Verify sentry timer progression
-        data.set(SentryModeModifier.KEY_ACTIVE, true, true);
-        for (int i = 0; i < 10; i++) {
-            CombatModifiers.SENTRY_MODE.tick(null, ironMan, sentryEntry, data);
+        // Sentry key: an open mask is shut first, then the suit opens over five ticks and only closes once fully open
+        data.set("fiskheroes:mask_open", true, true);
+        data.set("fiskheroes:mask_open_timer", 1.0f, true);
+        CombatModifiers.SENTRY_MODE.onKeyBind(null, ironMan, sentryEntry, data, "SENTRY_MODE", true);
+        assertFalse(data.getBoolean("fiskheroes:mask_open"));
+        assertTrue(data.getBoolean(SentryModeModifier.DATA_SUIT_OPEN));
+        SentryModeModifier.tickSuitOpen(null, data);
+        assertEquals(0, data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER), "waits for the mask");
+        data.set("fiskheroes:mask_open_timer", 0.0f, true);
+        SentryModeModifier.tickSuitOpen(null, data);
+        SentryModeModifier.toggle(null, data);
+        assertTrue(data.getBoolean(SentryModeModifier.DATA_SUIT_OPEN), "no closing half-way");
+        for (int i = 0; i < 9; i++) {
+            SentryModeModifier.tickSuitOpen(null, data);
         }
-        assertEquals(1.0f, data.getFloat(SentryModeModifier.KEY_TIMER), 1e-4f);
+        assertEquals(SentryModeModifier.OPEN_TICKS, data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER));
+        SentryModeModifier.toggle(null, data);
+        for (int i = 0; i < 9; i++) {
+            SentryModeModifier.tickSuitOpen(null, data);
+        }
+        assertEquals(0, data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER));
 
         // Tentacles deploy/timer
         Hero ock = HeroRegistry.get(new ResourceLocation("fiskheroes", "doctor_octopus"));

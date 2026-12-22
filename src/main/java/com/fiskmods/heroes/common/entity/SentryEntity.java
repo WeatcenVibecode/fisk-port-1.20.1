@@ -1,15 +1,27 @@
 package com.fiskmods.heroes.common.entity;
 
+import com.fiskmods.heroes.common.data.HeroDataProvider;
+import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.HeroRegistry;
+import com.fiskmods.heroes.common.hero.modifier.combat.SentryModeModifier;
 import com.fiskmods.heroes.common.item.SuperheroArmorItem;
+import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.network.SyncHeroDataPacket;
 import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
+import com.fiskmods.heroes.common.web.WebSwing;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -29,6 +41,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
@@ -68,6 +81,13 @@ public class SentryEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DATA_ACCENT_COLOR =
             SynchedEntityData.defineId(SentryEntity.class, EntityDataSerializers.INT);
 
+    /** The wearer's own suit, standing where they stepped out of it (original {@code EntityIronMan}). */
+    private static final EntityDataAccessor<Boolean> DATA_WORN_SUIT =
+            SynchedEntityData.defineId(SentryEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks until a freshly left suit closes behind its wearer. */
+    private int exitTimer;
+    private boolean flying;
+
     public SentryEntity(EntityType<? extends SentryEntity> type, Level level) {
         super(type, level);
     }
@@ -99,6 +119,7 @@ public class SentryEntity extends PathfinderMob {
         this.entityData.define(DATA_BEHAVIOR_MODE, SentryBehaviorMode.GUARD_OWNER.ordinal());
         this.entityData.define(DATA_PRIMARY_COLOR, 0xB91C1C);
         this.entityData.define(DATA_ACCENT_COLOR, 0xFACC15);
+        this.entityData.define(DATA_WORN_SUIT, false);
     }
 
     private int maxLifetimeTicks = -1;
@@ -113,20 +134,212 @@ public class SentryEntity extends PathfinderMob {
         if (!this.level().isClientSide() && maxLifetimeTicks > 0 && this.tickCount >= maxLifetimeTicks) {
             this.discard();
         }
+        if (!this.level().isClientSide() && isWornSuit() && this.isAlive()) {
+            tickWornSuit();
+        }
+    }
+
+    /** The player steps out: the worn armor moves to a sentry that stands in their place, fully open. */
+    public static SentryEntity leaveSuit(ServerPlayer player) {
+        SentryEntity sentry = new SentryEntity(EntitiesWorldModule.SENTRY.get(), player.level());
+        sentry.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        sentry.setYBodyRot(player.yBodyRot);
+        sentry.setYHeadRot(player.yHeadRot);
+        sentry.setDeltaMovement(player.getDeltaMovement());
+        sentry.setOwnerUuid(player.getUUID());
+
+        Hero hero = HeroHelper.getHero(player);
+        boolean airborne = !player.onGround() || HeroDataProvider.get(player)
+                .map(d -> d.getBoolean("fiskheroes:flying") || d.getBoolean("fiskheroes:hovering")).orElse(false);
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            sentry.setItemSlot(slot, player.getItemBySlot(slot));
+            sentry.setDropChance(slot, 0.0f);
+            player.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        if (hero != null) {
+            sentry.entityData.set(DATA_HERO_ID, hero.getId().toString());
+        }
+        sentry.becomeWornSuit(airborne);
+        player.level().addFreshEntity(sentry);
+
+        // Pushed a quarter block backwards, out of the open shell
+        double yaw = Math.toRadians(player.yBodyRot);
+        player.setDeltaMovement(Math.sin(yaw) * 0.25, 0.0, -Math.cos(yaw) * 0.25);
+        player.hurtMarked = true;
+        return sentry;
+    }
+
+    private void becomeWornSuit(boolean airborne) {
+        this.entityData.set(DATA_WORN_SUIT, true);
+        this.exitTimer = 4;
+        this.flying = airborne;
+        this.setNoGravity(airborne);
+        this.setPersistenceRequired();
+        this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
+        this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.275);
+        this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1.0);
+        this.getAttribute(Attributes.ARMOR).setBaseValue(0.0);
+        this.setHealth(20.0f);
+        HeroDataProvider.get(this).ifPresent(data -> {
+            data.set(SentryModeModifier.DATA_SUIT_OPEN, true, true);
+            data.set(SentryModeModifier.DATA_SUIT_OPEN_TIMER, SentryModeModifier.OPEN_TICKS, true);
+        });
+    }
+
+    public boolean isWornSuit() {
+        return this.entityData.get(DATA_WORN_SUIT);
+    }
+
+    public boolean isSuitOpen() {
+        return isWornSuit() && HeroDataProvider.get(this).map(d -> d.getBoolean(SentryModeModifier.DATA_SUIT_OPEN)).orElse(false);
+    }
+
+    private void tickWornSuit() {
+        IHeroData data = HeroDataProvider.get(this).orElse(null);
+        if (data == null) {
+            return;
+        }
+        SentryModeModifier.tickSuitOpen(this, data);
+        if (this.exitTimer > 0 && --this.exitTimer == 0) {
+            data.set(SentryModeModifier.DATA_SUIT_OPEN, false, true);
+        }
+
+        Player owner = getOwnerPlayer();
+        boolean open = data.getBoolean(SentryModeModifier.DATA_SUIT_OPEN);
+        if (open) {
+            this.getNavigation().stop();
+            this.setTarget(null);
+            if (owner != null) {
+                // Turned the same way as the owner, so that they can walk in from behind
+                this.setYRot(owner.yBodyRot);
+                this.setYBodyRot(owner.yBodyRot);
+                this.setYHeadRot(owner.yBodyRot);
+                if (this.exitTimer == 0 && owner.isAlive() && surrounds(owner)) {
+                    suitUp(owner);
+                    return;
+                }
+                if (this.flying) {
+                    double near = Mth.clamp(2.0 - this.distanceTo(owner) * 0.75, 0.0, 1.0);
+                    Vec3 motion = this.getDeltaMovement();
+                    this.setDeltaMovement(motion.x, motion.y * (1.0 - near), motion.z);
+                }
+            }
+        }
+        if (this.flying && this.onGround()) {
+            this.flying = false;
+        }
+        this.setNoGravity(this.flying);
+        data.set("fiskheroes:hovering", this.flying, true);
+        if (data.isDirty()) {
+            ModNetwork.sendToTrackingAndSelf(this, new SyncHeroDataPacket(getId(), data.popDirtyTag()));
+        }
+    }
+
+    /** Original {@code FiskMath.containsAABB}: the owner stands completely inside the slightly enlarged shell. */
+    private boolean surrounds(Player owner) {
+        AABB shell = this.getBoundingBox().inflate(0.25);
+        AABB box = owner.getBoundingBox();
+        return box.minX > shell.minX && box.minY > shell.minY && box.minZ > shell.minZ
+                && box.maxX < shell.maxX && box.maxY < shell.maxY && box.maxZ < shell.maxZ;
+    }
+
+    private void suitUp(Player owner) {
+        WebSwing.playModifierSound(this, "sentry_mode", "ENTER");
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            ItemStack piece = this.getItemBySlot(slot);
+            if (piece.isEmpty()) {
+                continue;
+            }
+            ItemStack worn = owner.getItemBySlot(slot);
+            if (!worn.isEmpty() && !owner.getInventory().add(worn)) {
+                owner.drop(worn, false);
+            }
+            owner.setItemSlot(slot, piece);
+            this.setItemSlot(slot, ItemStack.EMPTY);
+        }
+        HeroDataProvider.get(owner).ifPresent(data -> {
+            // Above the opening time: the suit is seen closing around the wearer
+            data.set(SentryModeModifier.DATA_SUIT_OPEN, false, true);
+            data.set(SentryModeModifier.DATA_SUIT_OPEN_TIMER, 7, true);
+            data.set("fiskheroes:mask_open", false, true);
+            data.set("fiskheroes:mask_open_timer", 0.0f, true);
+            data.set("fiskheroes:mask_open_timer2", 0.0f, true);
+        });
+        this.discard();
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return super.isImmobile() || isSuitOpen();
+    }
+
+    /** An open suit does not shove its own wearer away. */
+    @Override
+    public void push(Entity entity) {
+        if (isSuitOpen() && entity.getUUID().equals(getOwnerUuid())) {
+            return;
+        }
+        super.push(entity);
+    }
+
+    @Override
+    protected void doPush(Entity entity) {
+        if (isSuitOpen() && entity.getUUID().equals(getOwnerUuid())) {
+            return;
+        }
+        super.doPush(entity);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!isWornSuit()) {
+            return super.hurt(source, amount);
+        }
+        if (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.STARVE) || source.is(DamageTypes.CACTUS)
+                || source.is(DamageTypes.DROWN) || source.is(DamageTypeTags.IS_FALL)) {
+            return false;
+        }
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !this.level().isClientSide()) {
+            // The armor wears down like a player's; a broken piece is the end of the sentry
+            int wear = (int) Math.max(amount / 4.0f, 1.0f);
+            for (EquipmentSlot slot : ARMOR_SLOTS) {
+                ItemStack stack = this.getItemBySlot(slot);
+                if (!stack.isEmpty() && stack.isDamageableItem()) {
+                    stack.hurtAndBreak(wear, this, e -> e.broadcastBreakEvent(slot));
+                    if (stack.isEmpty()) {
+                        this.setHealth(0.0f);
+                        this.die(source);
+                        break;
+                    }
+                }
+            }
+        }
+        return hurt;
     }
 
     @Override
     protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
-        if (!this.level().isClientSide() && maxLifetimeTicks < 0 && player.getUUID().equals(getOwnerUuid())) {
-            // Re-enter the sentry armor on right-click
-            for (EquipmentSlot slot : ARMOR_SLOTS) {
-                ItemStack sentryPiece = this.getItemBySlot(slot);
-                if (!sentryPiece.isEmpty() && player.getItemBySlot(slot).isEmpty()) {
-                    player.setItemSlot(slot, sentryPiece.copy());
+        if (isWornSuit() && player.getUUID().equals(getOwnerUuid())) {
+            if (!this.level().isClientSide()) {
+                if (player.isShiftKeyDown()) {
+                    // Sneak: take off or land
+                    if (!this.flying && this.onGround()) {
+                        this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.7, 0.0));
+                        this.setOnGround(false);
+                    }
+                    this.flying = !this.flying;
+                    this.setNoGravity(this.flying);
+                } else {
+                    HeroDataProvider.get(this).ifPresent(data -> {
+                        int timer = data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER);
+                        if (timer == 0 || timer == SentryModeModifier.OPEN_TICKS) {
+                            data.set(SentryModeModifier.DATA_SUIT_OPEN, !data.getBoolean(SentryModeModifier.DATA_SUIT_OPEN), true);
+                        }
+                    });
                 }
             }
-            this.discard();
-            return net.minecraft.world.InteractionResult.CONSUME;
+            return net.minecraft.world.InteractionResult.sidedSuccess(this.level().isClientSide());
         }
         return super.mobInteract(player, hand);
     }
@@ -291,6 +504,8 @@ public class SentryEntity extends PathfinderMob {
         tag.putString("BehaviorMode", getBehaviorMode().name());
         tag.putInt("PrimaryColor", getPrimaryColor());
         tag.putInt("AccentColor", getAccentColor());
+        tag.putBoolean("WornSuit", isWornSuit());
+        tag.putBoolean("SuitFlying", this.flying);
     }
 
     @Override
@@ -299,7 +514,12 @@ public class SentryEntity extends PathfinderMob {
         if (tag.hasUUID("OwnerUUID")) {
             setOwnerUuid(tag.getUUID("OwnerUUID"));
         }
-        if (tag.contains("HeroId")) {
+        this.entityData.set(DATA_WORN_SUIT, tag.getBoolean("WornSuit"));
+        this.flying = tag.getBoolean("SuitFlying");
+        if (isWornSuit()) {
+            // The wearer's own armor was loaded with the mob: never replace it with a fresh suit
+            this.entityData.set(DATA_HERO_ID, tag.getString("HeroId"));
+        } else if (tag.contains("HeroId")) {
             setHeroId(tag.getString("HeroId"));
         } else {
             equipHeroArmor(getHeroId());

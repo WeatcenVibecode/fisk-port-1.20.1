@@ -50,6 +50,7 @@ public final class AnimationVars {
         int ticks = maskToggleTicks(hero);
         data.incrementData("fiskheroes:mask_open_timer", ticks, maskOpen);
         data.incrementData("fiskheroes:mask_open_timer2", ticks, maskOpen);
+        com.fiskmods.heroes.common.hero.modifier.combat.SentryModeModifier.tickSuitOpen(player, data);
 
         tickAim(data);
     }
