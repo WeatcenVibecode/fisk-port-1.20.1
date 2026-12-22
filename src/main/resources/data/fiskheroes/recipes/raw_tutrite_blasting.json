@@ -1,9 +1,0 @@
-{
-    "ingredient":  {
-                       "item":  "fiskheroes:raw_tutrite"
-                   },
-    "result":  "fiskheroes:tutridium_gem",
-    "cookingtime":  100,
-    "experience":  1,
-    "type":  "minecraft:blasting"
-}

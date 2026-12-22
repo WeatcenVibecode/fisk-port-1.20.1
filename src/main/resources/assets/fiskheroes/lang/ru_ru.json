@@ -1,4 +1,7 @@
 {
+  "block.fiskheroes.alloy_smeltery": "Сплавная печь",
+  "block.fiskheroes.tutrite_ore": "Тутритовая руда",
+  "item.fiskheroes.crystalline_tutrite": "Кристаллический тутрит",
   "block.fiskheroes.quantum_matter": "Квантовая материя",
   "block.fiskheroes.unstable_quantum_matter": "Нестабильная квантовая материя",
   "block.fiskheroes.density_anomaly": "Аномалия плотности",

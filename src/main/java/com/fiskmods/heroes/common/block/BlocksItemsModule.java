@@ -123,6 +123,14 @@ public final class BlocksItemsModule {
             () -> new com.fiskmods.heroes.common.world.moon.DensityAnomalyBlock(BlockBehaviour.Properties.of()
                     .noCollission().noOcclusion().strength(-1.0f, 6000000.0f).sound(SoundType.GLASS).lightLevel(s -> 15)));
 
+    public static final RegistryObject<Block> ALLOY_SMELTERY = registerBlock("alloy_smeltery",
+            () -> new com.fiskmods.heroes.common.block.alloy.AlloySmelteryBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).sound(SoundType.METAL).strength(5.0f, 10.0f).requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(com.fiskmods.heroes.common.block.alloy.AlloySmelteryBlock.LIT) ? 7 : 0)));
+    public static final RegistryObject<Block> TUTRITE_ORE = registerBlock("tutrite_ore",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(3.0f, 5.0f)
+                    .requiresCorrectToolForDrops()));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 
@@ -169,6 +177,7 @@ public final class BlocksItemsModule {
                     () -> new SuitUpgradeItem(tier, new Item.Properties())))
             .toList();
     public static final RegistryObject<Item> RAW_TUTRIDIUM = registerItem("raw_tutrite", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> CRYSTALLINE_TUTRITE = registerItem("crystalline_tutrite", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));
@@ -246,7 +255,17 @@ public final class BlocksItemsModule {
                     HOLOGRAPHIC_DISPLAY_STAND.get()
             ).build(null));
 
+    @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.block.alloy.AlloySmelteryBlockEntity>> ALLOY_SMELTERY_BE =
+            BLOCK_ENTITIES.register("alloy_smeltery", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.block.alloy.AlloySmelteryBlockEntity::new,
+                    ALLOY_SMELTERY.get()
+            ).build(null));
+
     // ===== Menus =====
+    public static final RegistryObject<MenuType<com.fiskmods.heroes.common.block.alloy.AlloySmelteryMenu>> ALLOY_SMELTERY_MENU =
+            MENUS.register("alloy_smeltery", () -> new MenuType<>(com.fiskmods.heroes.common.block.alloy.AlloySmelteryMenu::new,
+                    FeatureFlags.DEFAULT_FLAGS));
     public static final RegistryObject<MenuType<SuitFabricatorMenu>> SUIT_FABRICATOR_MENU =
             MENUS.register("suit_fabricator", () -> IForgeMenuType.create(SuitFabricatorMenu::new));
 

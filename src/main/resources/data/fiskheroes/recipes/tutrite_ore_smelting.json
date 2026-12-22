@@ -1,0 +1,9 @@
+{
+  "ingredient": {
+    "item": "fiskheroes:tutrite_ore"
+  },
+  "result": "fiskheroes:raw_tutrite",
+  "cookingtime": 200,
+  "experience": 1,
+  "type": "minecraft:smelting"
+}

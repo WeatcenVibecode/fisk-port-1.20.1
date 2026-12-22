@@ -1,9 +1,9 @@
 {
-    "ingredient":  {
-                       "item":  "fiskheroes:deepslate_vibranium_ore"
-                   },
-    "result":  "fiskheroes:vibranium_ingot",
-    "cookingtime":  100,
-    "experience":  1.5,
-    "type":  "minecraft:blasting"
+  "ingredient": {
+    "item": "fiskheroes:deepslate_vibranium_ore"
+  },
+  "result": "fiskheroes:raw_vibranium",
+  "cookingtime": 100,
+  "experience": 1.5,
+  "type": "minecraft:blasting"
 }

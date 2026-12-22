@@ -78,7 +78,11 @@ public class QuantumChunkGenerator extends ChunkGenerator {
         // Original: 24 long veins and 32 small blobs of the glowing kind in every chunk
         for (int i = 0; i < 56; i++) {
             vein(chunk, random, pos, random.nextInt(16), i < 24 ? 16 + random.nextInt(240) : random.nextInt(256),
-                    random.nextInt(16), i < 24 ? 16 : 8);
+                    random.nextInt(16), i < 24 ? 16 : 8, BlocksItemsModule.UNSTABLE_QUANTUM_MATTER.get());
+        }
+        for (int i = 0; i < 10; i++) {
+            vein(chunk, random, pos, random.nextInt(16), random.nextInt(256), random.nextInt(16), 3,
+                    BlocksItemsModule.TUTRITE_ORE.get());
         }
         // Original: a chunk in sixteen holds an anomaly
         if (random.nextInt(16) == 0) {
@@ -92,11 +96,11 @@ public class QuantumChunkGenerator extends ChunkGenerator {
 
     /** A wandering thread of unstable matter through the stable one, kept inside the chunk. */
     private static void vein(ChunkAccess chunk, RandomSource random, BlockPos.MutableBlockPos pos, int x, int y, int z,
-                             int size) {
+                             int size, net.minecraft.world.level.block.Block block) {
         for (int i = 0; i < size; i++) {
             if (x >= 0 && x < 16 && z >= 0 && z < 16 && y > 1 && y < HEIGHT - 1
                     && chunk.getBlockState(pos.set(x, y, z)).is(BlocksItemsModule.QUANTUM_MATTER.get())) {
-                chunk.setBlockState(pos, BlocksItemsModule.UNSTABLE_QUANTUM_MATTER.get().defaultBlockState(), false);
+                chunk.setBlockState(pos, block.defaultBlockState(), false);
             }
             x += random.nextInt(3) - 1;
             y += random.nextInt(3) - 1;
