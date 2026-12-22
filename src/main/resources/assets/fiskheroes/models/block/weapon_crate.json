@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "fiskheroes:block/weapon_crate_0",
+    "down": "fiskheroes:block/weapon_crate_1",
+    "up": "fiskheroes:block/weapon_crate_0",
+    "north": "fiskheroes:block/weapon_crate_1",
+    "south": "fiskheroes:block/weapon_crate_1",
+    "west": "fiskheroes:block/weapon_crate_0",
+    "east": "fiskheroes:block/weapon_crate_0"
+  }
+}

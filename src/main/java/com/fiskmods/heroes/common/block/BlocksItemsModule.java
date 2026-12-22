@@ -188,6 +188,10 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> MOONSHROOM_BRICK_SLAB = registerBlock("moonshroom_brick_slab",
             () -> new net.minecraft.world.level.block.SlabBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.4f, 2.0f).lightLevel(s -> 0)));
 
+    public static final RegistryObject<Block> WEAPON_CRATE = registerBlock("weapon_crate",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).sound(SoundType.METAL)
+                    .strength(4.0f, 200.0f).requiresCorrectToolForDrops()));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 
