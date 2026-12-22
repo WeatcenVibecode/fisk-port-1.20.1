@@ -1,10 +1,13 @@
 package com.fiskmods.heroes.client;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.Agent;
+import com.mojang.authlib.ProfileLookupCallback;
+import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.entity.SkullBlockEntity;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -41,8 +44,22 @@ public final class DisguiseSkins {
         }
         GameProfile plain = new GameProfile(null, name);
         PROFILES.put(name, plain);
-        SkullBlockEntity.updateGameprofile(plain,
-                full -> Minecraft.getInstance().execute(() -> PROFILES.put(name, full)));
+        // Looked up here: vanilla's skull lookup works only in a world this client hosts
+        var proxy = Minecraft.getInstance().getProxy();
+        var sessions = Minecraft.getInstance().getMinecraftSessionService();
+        Util.backgroundExecutor().execute(() -> new YggdrasilAuthenticationService(proxy).createProfileRepository()
+                .findProfilesByNames(new String[]{name}, Agent.MINECRAFT, new ProfileLookupCallback() {
+                    @Override
+                    public void onProfileLookupSucceeded(GameProfile found) {
+                        GameProfile full = sessions.fillProfileProperties(found, true);
+                        Minecraft.getInstance().execute(() -> PROFILES.put(name, full));
+                    }
+
+                    @Override
+                    public void onProfileLookupFailed(GameProfile missing, Exception error) {
+                        // No such account, or no way to ask: the default skin stays
+                    }
+                }));
         return plain;
     }
 }

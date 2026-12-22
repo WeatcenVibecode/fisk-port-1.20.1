@@ -19,7 +19,14 @@ final class SuitInvisibility {
     private SuitInvisibility() {
     }
 
+    /** How much of the suit shows: invisibility, and the fade through which a shape shifter changes. */
     static float alpha(Player player) {
+        // Original ModelMartianManhunter: gone at the middle of the change, where the other face takes over
+        float shifting = HeroDataProvider.get(player).map(data -> data.getFloat("fiskheroes:shape_shift_timer")).orElse(0.0f);
+        return invisibility(player) * (shifting > 0.0f ? 1.0f - Mth.sin(shifting * Mth.PI) : 1.0f);
+    }
+
+    private static float invisibility(Player player) {
         float timer = HeroDataProvider.get(player).map(data -> data.getFloat("fiskheroes:invisibility_timer")).orElse(0.0f);
         if (timer <= 0.0f) {
             return 1.0f;
