@@ -18,6 +18,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -245,32 +246,7 @@ public final class BeamEffectRenderer {
         long seed = 7919L;
 
         if (call.shape().definition != null) {
-            boolean isLines = "LINES".equalsIgnoreCase(call.shape().definition.getDataFormat());
-            for (ShapeModelDefinition.ShapeEntry entry : call.shape().definition.getShapes()) {
-                poseStack.pushPose();
-                if (entry.rotX() != 0f) poseStack.mulPose(Axis.XP.rotationDegrees(entry.rotX()));
-                if (entry.rotY() != 0f) poseStack.mulPose(Axis.YP.rotationDegrees(entry.rotY()));
-                if (entry.rotZ() != 0f) poseStack.mulPose(Axis.ZP.rotationDegrees(entry.rotZ()));
-
-                float[] pts = entry.points();
-                if ((isLines || (pts != null && pts.length >= 6)) && pts != null && pts.length >= 6) {
-                    for (int i = 0; i <= pts.length - 6; i += 3) {
-                        line(poseStack, buffers, def, rgb, new Vec3(pts[i], pts[i + 1], pts[i + 2]),
-                                new Vec3(pts[i + 3], pts[i + 4], pts[i + 5]), 1.0f, 1.0f, prog, alpha, time, ++seed);
-                    }
-                } else if (entry.sides() >= 3 && entry.radius() > 0f) {
-                    int sides = entry.sides();
-                    double rad = entry.radius();
-                    double maxRad = Math.toRadians(call.shape().definition.getMaxAngle());
-                    for (int i = 0; i < sides; i++) {
-                        double a0 = maxRad * i / sides;
-                        double a1 = maxRad * (i + 1) / sides;
-                        line(poseStack, buffers, def, rgb, new Vec3(Math.sin(a0) * rad, 0.0, Math.cos(a0) * rad),
-                                new Vec3(Math.sin(a1) * rad, 0.0, Math.cos(a1) * rad), 1.0f, 1.0f, prog, alpha, time, ++seed);
-                    }
-                }
-                poseStack.popPose();
-            }
+            shapeLines(poseStack, buffers, call.shape().definition, def, rgb, prog, alpha, time, seed);
         }
 
         for (Map<String, Object> bound : call.shape().boundLines) {
@@ -279,6 +255,53 @@ public final class BeamEffectRenderer {
             double[] size = EffectRenderUtil.toDoubleTriple(bound.get("size"), 1.0);
             line(poseStack, buffers, def, rgb, new Vec3(start[0], start[1], start[2]), new Vec3(end[0], end[1], end[2]),
                     (float) size[0], (float) size[1], prog, alpha, time, ++seed);
+        }
+    }
+
+    /**
+     * Original {@code ShapeFormatLines} and {@code ShapeFormatCircles}: coordinates in pixels. {@code progress} morphs the
+     * shape out of a ring rather than shortening its lines; rings spin and bob with time.
+     */
+    private static void shapeLines(PoseStack poseStack, MultiBufferSource buffers, ShapeModelDefinition shape,
+                                   BeamModelDefinition def, int rgb, float progress, float alpha, float time, long seed) {
+        boolean isLines = "LINES".equalsIgnoreCase(shape.getDataFormat());
+        int index = 0;
+        for (ShapeModelDefinition.ShapeEntry entry : shape.getShapes()) {
+            if (isLines) {
+                float[] pts = entry.points();
+                float spread = progress / 2.0f;
+                float f = (float) (pts.length * 360 / Math.PI);
+                Vec3 prev = null;
+                for (int j = 0; j < pts.length - 2; j += 3, index++) {
+                    float sx = Mth.sin(index * f) * spread;
+                    float sy = Mth.cos(index * f) * spread;
+                    Vec3 curr = new Vec3(sx + (pts[j] - sx) * progress, sy + (pts[j + 1] - sy) * progress, pts[j + 2] * progress);
+                    if (prev != null) {
+                        line(poseStack, buffers, def, rgb, prev, curr, entry.sizeX(), entry.sizeY(), 1.0f, alpha, time,
+                                seed += 35160L);
+                    }
+                    prev = curr;
+                }
+                continue;
+            }
+            int sides = entry.sides();
+            if (sides > 0) {
+                float spin = entry.spin() != null ? entry.spin() : Mth.sin(1 + index);
+                float step = (float) Math.toRadians(shape.getMaxAngle() / sides) * progress;
+                Vec3 point = new Vec3(0.0, Mth.sin((time + index) / 5.0f) / 30.0f, entry.radius())
+                        .xRot((float) Math.toRadians(entry.rotX()))
+                        .yRot((float) Math.toRadians(entry.rotY()) * progress + Mth.sin(1 + index) * 3.14f * (1.0f - progress)
+                                - spin * time / 20.0f)
+                        // The original rotates by the third angle around X again
+                        .xRot((float) Math.toRadians(entry.rotZ()));
+                for (int j = 0; j < sides; j++) {
+                    Vec3 next = point.yRot(step);
+                    line(poseStack, buffers, def, rgb, point, next, entry.sizeX(), entry.sizeY(), 1.0f, alpha, time,
+                            seed += 35160L);
+                    point = next;
+                }
+            }
+            index++;
         }
     }
 

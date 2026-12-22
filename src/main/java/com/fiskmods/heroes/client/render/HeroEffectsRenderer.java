@@ -72,7 +72,13 @@ public final class HeroEffectsRenderer {
             if (!call.ignoreAnchor() || isThirdPersonOnlyEffect(call)) {
                 continue;
             }
+            // 1.7.10 {@code RenderPlayerHand.renderFromQueue}: half a block ahead of the camera, in model space
+            poseStack.pushPose();
+            poseStack.translate(0.0f, 0.0f, -0.5f);
+            poseStack.mulPose(Axis.XP.rotationDegrees(180.0f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0f));
             renderSingleEffect(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, renderLayer, call, timeTicks, false, true);
+            poseStack.popPose();
         }
     }
 

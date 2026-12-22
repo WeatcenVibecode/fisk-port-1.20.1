@@ -7,9 +7,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -95,7 +97,9 @@ public final class LegacyBeamRenderer {
             float h = heightPx * a.scale();
             float opacity0 = alpha * a.opacity() * taper.startAlpha();
             float opacity1 = alpha * x.opacityEnd() * taper.endAlpha();
-            if ("LIGHTNING".equalsIgnoreCase(a.type())) {
+            if ("LINE".equalsIgnoreCase(a.type())) {
+                line(poseStack, buffers, a, x, rgb, w, h, dist, opacity0, opacity1, scale, 6 + (fancy ? 10 : 0));
+            } else if ("LIGHTNING".equalsIgnoreCase(a.type())) {
                 lightning(poseStack, buffers, a, x, rgb, w, h, a.scale(), dist, opacity0, opacity1, time, seed, scale,
                         3 + (fancy ? 4 : 0));
             } else {
@@ -104,6 +108,40 @@ public final class LegacyBeamRenderer {
             }
         }
         poseStack.popPose();
+    }
+
+    /**
+     * Original {@code BeamRendererLine}: GL lines {@code (width + height + 2 * bloom) * scale * 400} pixels wide, twice that in
+     * first person. The pose's Z axis runs along the beam and {@code scale} is blocks per pixel of the original.
+     */
+    private static void line(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition.Aspect a,
+                             BeamModelDefinition.Extra x, int rgb, float w, float h, double dist, float opacity0, float opacity1,
+                             float scale, int baseLayers) {
+        float view = Minecraft.getInstance().options.getCameraType().isFirstPerson() ? 800.0f : 400.0f;
+        if (!x.hasBloom()) {
+            segment(poseStack, buffers, rgb, (w + h) * scale * view, (float) dist, opacity0, opacity1);
+            return;
+        }
+        for (Layer layer : layers(baseLayers, true, a.bloomStrength(), a.bloomSpread(), a.bloomDropoff(), a.bloomQuality(), true)) {
+            float alpha = layer.core() ? 1.0f : layer.alpha();
+            float width = (float) (w + h + layer.size() * 2.0) * scale * view;
+            segment(poseStack, buffers, rgb, width, (float) dist, alpha * opacity0, alpha * opacity1);
+        }
+    }
+
+    private static void segment(PoseStack poseStack, MultiBufferSource buffers, int rgb, float width, float length,
+                                float alpha0, float alpha1) {
+        // Quarter-pixel steps keep the number of line render types small
+        VertexConsumer vc = buffers.getBuffer(FiskRenderTypes.beamLine(Math.max(1, Math.round(width * 4.0f)) / 4.0f));
+        Matrix4f mat = poseStack.last().pose();
+        Matrix3f normal = poseStack.last().normal();
+        int r = rgb >> 16 & 255;
+        int g = rgb >> 8 & 255;
+        int b = rgb & 255;
+        vc.vertex(mat, 0.0f, 0.0f, 0.0f).color(r, g, b, (int) (Mth.clamp(alpha0, 0.0f, 1.0f) * 255))
+                .normal(normal, 0.0f, 0.0f, 1.0f).endVertex();
+        vc.vertex(mat, 0.0f, 0.0f, length).color(r, g, b, (int) (Mth.clamp(alpha1, 0.0f, 1.0f) * 255))
+                .normal(normal, 0.0f, 0.0f, 1.0f).endVertex();
     }
 
     private static void laser(PoseStack poseStack, MultiBufferSource buffers, BeamModelDefinition.Aspect a,

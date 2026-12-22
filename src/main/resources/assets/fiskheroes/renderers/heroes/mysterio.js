@@ -122,5 +122,7 @@ function renderGlyph(entity, isFirstPersonArm) {
         glyph_big.ignoreAnchor(false);
     }
 
+    // Port deviation: at the original size the glyph covered most of the first-person view
+    glyph_big.setScale(isFirstPersonArm ? 8 : 16);
     glyph_big.render(charge);
 }

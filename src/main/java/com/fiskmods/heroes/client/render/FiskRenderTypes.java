@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -61,5 +62,19 @@ public final class FiskRenderTypes extends RenderType {
             return create("fiskheroes_beam_additive", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536,
                     false, false, state);
         });
+    }
+
+    private static final Map<Float, RenderType> LINE_CACHE = new ConcurrentHashMap<>();
+
+    /** Glowing GL lines of the original {@code LINE} beam, {@code width} in screen pixels. */
+    public static RenderType beamLine(float width) {
+        return LINE_CACHE.computeIfAbsent(width, w -> create("fiskheroes_beam_line", DefaultVertexFormat.POSITION_COLOR_NORMAL,
+                VertexFormat.Mode.LINES, 1536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LINES_SHADER)
+                        .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(w)))
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false)));
     }
 }

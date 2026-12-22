@@ -321,16 +321,19 @@ public final class ClientRenderModule {
                     mc.player.tickCount + event.getPartialTick()
             );
         }
-        HeroEffectsRenderer.renderCameraCenteredFirstPersonEffects(
-                event.getPoseStack(),
-                event.getMultiBufferSource(),
-                event.getPackedLight(),
-                model,
-                renderer,
-                proxy,
-                "CHESTPLATE",
-                mc.player.tickCount + event.getPartialTick()
-        );
+        // The original drew these with the bare arm, so not while an item is in the hand
+        if (event.getItemStack().isEmpty() && !mc.player.isInvisible()) {
+            HeroEffectsRenderer.renderCameraCenteredFirstPersonEffects(
+                    event.getPoseStack(),
+                    event.getMultiBufferSource(),
+                    event.getPackedLight(),
+                    model,
+                    renderer,
+                    proxy,
+                    "CHESTPLATE",
+                    mc.player.tickCount + event.getPartialTick()
+            );
+        }
         // When dual-aiming/firing energy projection (e.g. Mysterio) with an empty offhand,
         // vanilla never calls onRenderArm for the left hand — render the mirrored left arm + glyph
         // so both green beams emerge directly from visible raised hands.

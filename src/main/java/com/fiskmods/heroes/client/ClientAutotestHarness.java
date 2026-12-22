@@ -799,6 +799,18 @@ public final class ClientAutotestHarness {
                     }));
         }
 
+        // Doctor Strange's mandala shields (shape rings)
+        for (CameraType cam : new CameraType[]{CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON}) {
+            String tag = cam == CameraType.FIRST_PERSON ? "fp" : "front";
+            list.add(new Scenario("vis_strange_shield_block_" + tag + ".png", "fiskheroes:doctor_strange", cam, 0.0f, 0.0f, 30,
+                    (sp, data) -> {
+                        data.set("fiskheroes:shield", true, true);
+                        data.set("fiskheroes:shield_timer", 1.0f, true);
+                        data.set("fiskheroes:shield_blocking", true, true);
+                        data.set("fiskheroes:shield_blocking_timer", 1.0f, true);
+                    }));
+        }
+
         // Crab cannon from several sides + first person
         java.util.function.BiConsumer<ServerPlayer, IHeroData> cannon = (sp, data) -> {
             nanites.accept(sp, data);

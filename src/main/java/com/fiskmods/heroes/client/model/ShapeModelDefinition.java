@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -15,11 +16,17 @@ import java.util.List;
  */
 public final class ShapeModelDefinition {
 
-    public record ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ, float[] points) {
-        public ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ) {
-            this(sides, radius, rotX, rotY, rotZ, new float[0]);
-        }
+    /**
+     * One entry of a shape file.
+     *
+     * @param sizeX line size handed to the beam renderer (original default 0.5)
+     * @param spin  ring spin speed, or null for the original {@code sin(1 + index)}
+     */
+    public record ShapeEntry(int sides, float radius, float rotX, float rotY, float rotZ, float[] points,
+                             float sizeX, float sizeY, @Nullable Float spin) {
     }
+
+    private static final float DEFAULT_SIZE = 0.5f;
 
     private final ResourceLocation id;
     private final String dataFormat;
@@ -46,35 +53,44 @@ public final class ShapeModelDefinition {
         boolean isLines = "LINES".equalsIgnoreCase(dataFormat);
         if (root.has("shapes") && root.get("shapes").isJsonArray()) {
             for (JsonElement el : root.getAsJsonArray("shapes")) {
+                JsonArray data = null;
+                float[] rot = new float[3];
+                float sizeX = DEFAULT_SIZE;
+                float sizeY = DEFAULT_SIZE;
+                Float spin = null;
                 if (el.isJsonArray()) {
-                    JsonArray arr = el.getAsJsonArray();
-                    if (isLines) {
-                        float[] pts = new float[arr.size()];
-                        for (int i = 0; i < arr.size(); i++) {
-                            pts[i] = arr.get(i).getAsFloat();
-                        }
-                        entries.add(new ShapeEntry(0, 0f, 0f, 0f, 0f, pts));
-                    } else if (arr.size() >= 2) {
-                        entries.add(new ShapeEntry(arr.get(0).getAsInt(), arr.get(1).getAsFloat(), 0f, 0f, 0f));
-                    }
+                    data = el.getAsJsonArray();
                 } else if (el.isJsonObject()) {
                     JsonObject obj = el.getAsJsonObject();
-                    JsonArray data = obj.getAsJsonArray("data");
-                    JsonArray rot = obj.getAsJsonArray("rotation");
-                    float rx = rot != null && rot.size() > 0 ? rot.get(0).getAsFloat() : 0f;
-                    float ry = rot != null && rot.size() > 1 ? rot.get(1).getAsFloat() : 0f;
-                    float rz = rot != null && rot.size() > 2 ? rot.get(2).getAsFloat() : 0f;
-                    if (isLines && data != null) {
-                        float[] pts = new float[data.size()];
-                        for (int i = 0; i < data.size(); i++) {
-                            pts[i] = data.get(i).getAsFloat();
-                        }
-                        entries.add(new ShapeEntry(0, 0f, rx, ry, rz, pts));
-                    } else {
-                        int sides = data != null && data.size() > 0 ? data.get(0).getAsInt() : 4;
-                        float radius = data != null && data.size() > 1 ? data.get(1).getAsFloat() : 1.0f;
-                        entries.add(new ShapeEntry(sides, radius, rx, ry, rz));
+                    data = obj.getAsJsonArray("data");
+                    JsonArray r = obj.getAsJsonArray("rotation");
+                    for (int i = 0; r != null && i < Math.min(r.size(), 3); i++) {
+                        rot[i] = r.get(i).getAsFloat();
                     }
+                    JsonArray size = obj.getAsJsonArray("size");
+                    if (size != null && size.size() >= 2) {
+                        sizeX = size.get(0).getAsFloat();
+                        sizeY = size.get(1).getAsFloat();
+                    }
+                    if (obj.has("rotIndex")) {
+                        spin = (float) Math.sin(1 + obj.get("rotIndex").getAsInt());
+                    }
+                    if (obj.has("spin")) {
+                        spin = obj.get("spin").getAsFloat();
+                    }
+                }
+                if (data == null) {
+                    continue;
+                }
+                if (isLines) {
+                    float[] pts = new float[data.size()];
+                    for (int i = 0; i < data.size(); i++) {
+                        pts[i] = data.get(i).getAsFloat();
+                    }
+                    entries.add(new ShapeEntry(0, 0f, rot[0], rot[1], rot[2], pts, sizeX, sizeY, spin));
+                } else if (data.size() >= 2) {
+                    entries.add(new ShapeEntry(data.get(0).getAsInt(), data.get(1).getAsFloat(), rot[0], rot[1], rot[2],
+                            new float[0], sizeX, sizeY, spin));
                 }
             }
         }
