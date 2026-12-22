@@ -39,6 +39,8 @@ public class ShadowFormModifier extends AbstractCombatModifier {
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if (!pressed || !matchesKeyBind(entry, keyBindId, "SHADOWFORM")) return;
+        float timer = data.getFloat(KEY_TIMER);
+        if (timer > 0.0f && timer < 1.0f) return; // original: only once the transition has finished
         boolean next = !data.getBoolean(KEY_ACTIVE);
         data.set(KEY_ACTIVE, next, true);
         CombatHelper.playConfiguredSound(player, entry.getConfig(), next ? "ENABLE" : "DISABLE", 0.9f, 1.0f);

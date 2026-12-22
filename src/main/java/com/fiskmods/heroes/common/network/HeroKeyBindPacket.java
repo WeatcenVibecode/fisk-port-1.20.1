@@ -79,7 +79,10 @@ public class HeroKeyBindPacket {
                     case MASK_TOGGLE -> {
                         if (pkt.pressed) {
                             boolean allowed = hero.getHasProperty() != null && hero.getHasProperty().test(proxy, "MASK_TOGGLE");
-                            if (allowed) {
+                            // Original KeyPressMaskOpen: not while the suit is open, and only once the mask came to rest
+                            float maskTimer = data.getFloat("fiskheroes:mask_open_timer");
+                            boolean atRest = data.getBoolean("fiskheroes:mask_open") ? maskTimer >= 1.0f : maskTimer <= 0.0f;
+                            if (allowed && atRest && data.getFloat("fiskheroes:suit_open_timer") <= 0.0f) {
                                 boolean open = !data.getBoolean("fiskheroes:mask_open");
                                 data.set("fiskheroes:mask_open", open, true);
                                 CombatHelper.playSound(player,

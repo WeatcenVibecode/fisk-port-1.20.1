@@ -44,7 +44,7 @@ public class ShapeShiftingModifier extends AbstractCombatModifier {
         if (!pressed) return;
         if ("SHAPE_SHIFT".equals(keyBindId)) {
             shiftToLookTarget(player, data);
-        } else if ("SHAPE_SHIFT_RESET".equals(keyBindId)) {
+        } else if ("SHAPE_SHIFT_RESET".equals(keyBindId) && data.getBoolean(KEY_SHIFTED)) {
             resetShape(data);
         }
     }

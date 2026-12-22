@@ -78,6 +78,7 @@ public class WebZipModifier implements IHeroModifier {
         if (!pressed || data == null) return;
         if (!MovementHelper.matchesKey(entry, keyBindId, "WEB_ZIP")) return;
         if (data.getInt(DATA_COOLDOWN) > 0) return;
+        if (player != null && !player.getMainHandItem().isEmpty()) return; // original: needs an empty hand
 
         double range = entry != null ? MovementHelper.getDouble(entry.getConfig(), "range", DEFAULT_RANGE) : DEFAULT_RANGE;
         int cooldownTime = entry != null ? Math.max(0, MovementHelper.getInt(entry.getConfig(), "cooldownTime", DEFAULT_COOLDOWN)) : DEFAULT_COOLDOWN;

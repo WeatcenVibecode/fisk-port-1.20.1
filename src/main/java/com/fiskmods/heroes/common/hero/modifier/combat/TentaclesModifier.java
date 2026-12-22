@@ -230,6 +230,8 @@ public class TentaclesModifier extends AbstractCombatModifier {
         switch (keyBindId) {
             case "TENTACLES" -> {
                 if (!pressed) return;
+                // Original KeyPressTentacles: not while the tentacles are still moving out or in
+                if (data.getFloat(KEY_EXTEND_TIMER) != (data.getBoolean(KEY_TENTACLES) ? 1.0f : 0.0f)) return;
                 boolean next = !data.getBoolean(KEY_TENTACLES);
                 data.set(KEY_TENTACLES, next, true);
                 if (!next) {
