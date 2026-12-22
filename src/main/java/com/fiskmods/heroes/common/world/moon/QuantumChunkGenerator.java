@@ -78,7 +78,8 @@ public class QuantumChunkGenerator extends ChunkGenerator {
         // Original: 24 long veins and 32 small blobs of the glowing kind in every chunk
         for (int i = 0; i < 56; i++) {
             vein(chunk, random, pos, random.nextInt(16), i < 24 ? 16 + random.nextInt(240) : random.nextInt(256),
-                    random.nextInt(16), i < 24 ? 16 : 8, BlocksItemsModule.UNSTABLE_QUANTUM_MATTER.get());
+                    random.nextInt(16), i < 24 ? 16 : 8,
+                    (i < 24 ? BlocksItemsModule.UNSTABLE_QUANTUM_MATTER : BlocksItemsModule.TACHYONIC_PARTICLE_CORE).get());
         }
         for (int i = 0; i < 10; i++) {
             vein(chunk, random, pos, random.nextInt(16), random.nextInt(256), random.nextInt(16), 3,

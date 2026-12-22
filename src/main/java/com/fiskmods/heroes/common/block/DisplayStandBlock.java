@@ -84,6 +84,14 @@ public class DisplayStandBlock extends BaseEntityBlock {
         return STAND_SHAPE;
     }
 
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            net.minecraft.world.level.Level level, BlockState state,
+            net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide() ? null : createTickerHelper(type, BlocksItemsModule.DISPLAY_STAND_BE.get(),
+                com.fiskmods.heroes.common.tileentity.DisplayStandBlockEntity::serverTick);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

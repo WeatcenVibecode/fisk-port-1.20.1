@@ -14,7 +14,7 @@ import java.util.List;
 /** Original {@code SpeedsterHelper.getSpeedSettingList}: the speeds that can be chosen, lowest first. */
 public final class SpeedBars {
     public enum Bar {
-        SUIT(-1), VELOCITY9(3355520);
+        SUIT(-1), TACHYON(11678515), VELOCITY9(3355520);
 
         /** Original colour; -1 takes the colour of the suit's own trail. */
         public final int color;
@@ -36,9 +36,9 @@ public final class SpeedBars {
         List<Bar> bars = new ArrayList<>();
         if (isSpeedster(hero)) {
             int levels = 5;
-            var data = HeroDataProvider.get(entity).orElse(null);
-            if (data != null) {
-                for (AttributeEntry attribute : hero.resolveAttributes(HeroHelper.createProxy(entity, data))) {
+            var heroData = HeroDataProvider.get(entity).orElse(null);
+            if (heroData != null) {
+                for (AttributeEntry attribute : hero.resolveAttributes(HeroHelper.createProxy(entity, heroData))) {
                     if (attribute.attribute() == HeroAttribute.BASE_SPEED_LEVELS) {
                         levels = Math.max(1, (int) Math.floor(attribute.amount() + 1.0e-6));
                     }
@@ -59,6 +59,21 @@ public final class SpeedBars {
         if (sick != null) {
             for (int i = 0; i <= sick.getAmplifier() && !bars.isEmpty(); i++) {
                 bars.remove(0);
+            }
+        }
+        // Tachyons come on top, and sickness does not take them
+        var data = HeroDataProvider.get(entity).orElse(null);
+        if (isSpeedster(hero) && data != null) {
+            if (data.getBoolean(Tachyon.KEY_DEVICE)) {
+                for (int i = 0; i < (int) Math.floor(4.0f * data.getFloat(Tachyon.KEY_CHARGE) + 1.0e-4f); i++) {
+                    bars.add(Bar.TACHYON);
+                }
+            }
+            float suit = Tachyon.suitCharge(entity, hero);
+            if (suit > 0.0f) {
+                for (int i = 0; i < (int) Math.floor(Math.min(suit * 2.0f, 1.0f) * 3.0f + 1.0f); i++) {
+                    bars.add(Bar.TACHYON);
+                }
             }
         }
         return bars;

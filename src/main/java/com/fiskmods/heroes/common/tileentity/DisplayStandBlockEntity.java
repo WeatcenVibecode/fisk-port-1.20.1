@@ -214,6 +214,35 @@ public class DisplayStandBlockEntity extends BlockEntity implements Container, M
         return new DisplayStandMenu(containerId, playerInventory, this);
     }
 
+    /** Original: a tachyon prototype on the stand moves its charge into the speedster suit, one a second. */
+    public static void serverTick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos,
+                                  net.minecraft.world.level.block.state.BlockState state, DisplayStandBlockEntity stand) {
+        if (level.getGameTime() % 20 != 0) {
+            return;
+        }
+        ItemStack prototype = stand.items.get(SLOT_OFFHAND);
+        if (!prototype.is(com.fiskmods.heroes.common.block.BlocksItemsModule.TACHYON_PROTOTYPE.get())) {
+            prototype = stand.items.get(SLOT_MAINHAND);
+        }
+        int charge = com.fiskmods.heroes.common.speed.Tachyon.charge(prototype);
+        com.fiskmods.heroes.common.hero.Hero hero =
+                com.fiskmods.heroes.common.item.SuperheroArmorItem.getHero(stand.items.get(SLOT_CHEST));
+        if (charge <= 0 || !prototype.is(com.fiskmods.heroes.common.block.BlocksItemsModule.TACHYON_PROTOTYPE.get())
+                || !com.fiskmods.heroes.common.speed.SpeedBars.isSpeedster(hero)) {
+            return;
+        }
+        boolean fed = false;
+        for (int i = SLOT_HEAD; i <= SLOT_FEET; i++) {
+            ItemStack piece = stand.items.get(i);
+            fed |= com.fiskmods.heroes.common.speed.Tachyon.setCharge(piece,
+                    com.fiskmods.heroes.common.speed.Tachyon.charge(piece) + 1);
+        }
+        if (fed) {
+            com.fiskmods.heroes.common.speed.Tachyon.setCharge(prototype, charge - 1);
+            stand.setChanged();
+        }
+    }
+
     @Override
     public int getContainerSize() {
         return TOTAL_SLOTS;

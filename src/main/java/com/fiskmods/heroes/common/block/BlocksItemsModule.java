@@ -118,6 +118,9 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> UNSTABLE_QUANTUM_MATTER = registerBlock("unstable_quantum_matter",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.METAL)
                     .strength(3.0f, 5.0f).lightLevel(s -> 5)));
+    public static final RegistryObject<Block> TACHYONIC_PARTICLE_CORE = registerBlock("tachyonic_particle_core",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).sound(SoundType.METAL)
+                    .strength(3.0f, 5.0f).lightLevel(s -> 5)));
     /** The way out of the quantum realm: walked into, not mined. */
     public static final RegistryObject<Block> DENSITY_ANOMALY = registerBlock("density_anomaly",
             () -> new com.fiskmods.heroes.common.world.moon.DensityAnomalyBlock(BlockBehaviour.Properties.of()
@@ -247,6 +250,13 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> MOONSHROOM_ROD = registerItem("moonshroom_rod", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VELOCITY_NINE = registerItem("velocity_nine",
             () -> new com.fiskmods.heroes.common.speed.Velocity9.Drink(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> TACHYON_DEVICE = registerItem("tachyon_device", () -> tachyonDevice());
+    public static final RegistryObject<Item> TACHYON_PROTOTYPE = registerItem("tachyon_prototype", () -> tachyonDevice());
+
+    private static Item tachyonDevice() {
+        return new com.fiskmods.heroes.common.speed.Tachyon.Device(new Item.Properties().stacksTo(1));
+    }
+
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));

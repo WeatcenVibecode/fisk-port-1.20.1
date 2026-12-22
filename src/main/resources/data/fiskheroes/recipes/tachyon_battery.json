@@ -1,23 +1,22 @@
 {
-    "key":  {
-                "E":  {
-                          "item":  "fiskheroes:eternium_shard"
-                      },
-                "R":  {
-                          "item":  "fiskheroes:radiant_olivine_dust"
-                      },
-                "S":  {
-                          "item":  "fiskheroes:subatomic_battery"
-                      }
-            },
-    "pattern":  [
-                    "ERE",
-                    "RSR",
-                    "ERE"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:tachyon_battery"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "DID",
+    "ICI",
+    "DID"
+  ],
+  "key": {
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "C": {
+      "item": "fiskheroes:tachyonic_particle_core"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:tachyon_battery"
+  }
 }

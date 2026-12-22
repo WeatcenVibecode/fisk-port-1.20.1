@@ -1,4 +1,9 @@
 {
+  "block.fiskheroes.tachyonic_particle_core": "Ядро тахионной частицы",
+  "item.fiskheroes.tachyon_battery": "Тахионная батарея",
+  "item.fiskheroes.tachyon_device": "Тахионное устройство",
+  "item.fiskheroes.tachyon_prototype": "Тахионный прототип",
+  "tooltip.tachyonCharge": "Заряд: %s/%s",
   "item.fiskheroes.velocity_nine": "Велосити-9",
   "effect.fiskheroes.velocity_nine": "Велосити-9",
   "effect.fiskheroes.speed_sickness": "Скоростная болезнь",

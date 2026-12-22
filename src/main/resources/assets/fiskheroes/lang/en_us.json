@@ -1,4 +1,7 @@
 {
+  "block.fiskheroes.tachyonic_particle_core": "Tachyonic Particle Core",
+  "item.fiskheroes.tachyon_device": "Tachyon Device",
+  "item.fiskheroes.tachyon_prototype": "Tachyon Prototype",
   "item.fiskheroes.velocity_nine": "Velocity-9",
   "effect.fiskheroes.velocity_nine": "Velocity-9",
   "effect.fiskheroes.speed_sickness": "Speed Sickness",
