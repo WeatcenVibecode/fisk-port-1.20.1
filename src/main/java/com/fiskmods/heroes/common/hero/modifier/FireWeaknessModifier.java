@@ -52,9 +52,9 @@ public class FireWeaknessModifier implements IHeroModifier {
             boolean wasWeak = data.getBoolean(KEY_WEAK);
             data.set(KEY_WEAK, true, !wasWeak);
             data.set(KEY_TIMER, duration, false);
-            entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 1, true, true));
-            entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, true, true));
-            entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, Math.min(duration, 80), 0, true, false));
+            entity.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, duration, 2, true, true));
+            entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 3, true, true));
+            entity.addEffect(new MobEffectInstance(MobEffects.CONFUSION, duration, 0, true, false));
             if (!wasWeak) {
                 CombatHelper.playConfiguredSound(entity, cfg, "INFLICT", 0.9f, 1.0f);
             }

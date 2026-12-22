@@ -28,12 +28,39 @@ public class ShadowFormModifier extends AbstractCombatModifier {
         data.incrementData(KEY_TIMER, 5, 5, active);
 
         if (active && entity != null && !entity.level().isClientSide()) {
-            entity.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 220, 0, false, false, false));
+            entity.clearFire();
             if (entity.tickCount % 4 == 0 && entity.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.SMOKE, entity.getX(), entity.getY() + 0.9, entity.getZ(),
                         3, 0.3, 0.4, 0.3, 0.01);
             }
         }
+    }
+
+    /** Original {@code ModifierShadowForm}: blows, shots and fire go through; blasts hit twice as hard. */
+    @Override
+    public float modifyIncomingDamage(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data,
+                                      net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (!data.getBoolean(KEY_ACTIVE)) {
+            return amount;
+        }
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+            return amount * 2.0f;
+        }
+        boolean melee = source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.MOB_ATTACK_NO_AGGRO);
+        boolean phased = melee || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)
+                || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE);
+        return phased ? 0.0f : amount;
+    }
+
+    /** A shadow's blows do not land. */
+    @Override
+    public float modifyOutgoingDamage(LivingEntity attacker, LivingEntity target, Hero hero, ModifierEntry entry,
+            IHeroData data, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean melee = source.getDirectEntity() == attacker;
+        return data.getBoolean(KEY_ACTIVE) && melee ? 0.0f : amount;
     }
 
     @Override

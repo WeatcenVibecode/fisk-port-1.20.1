@@ -28,40 +28,25 @@ public class ArrowCatchingModifier extends AbstractCombatModifier {
         super("arrow_catching");
     }
 
-    @Override
-    public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
-        tickCooldown(data);
-        if (entity.level().isClientSide() || getCooldown(data) > 0) return;
-
-        AABB box = entity.getBoundingBox().inflate(2.5);
-        List<AbstractArrow> arrows = entity.level().getEntitiesOfClass(AbstractArrow.class, box,
-                arrow -> arrow.isAlive() && arrow.getOwner() != entity && arrow.getDeltaMovement().lengthSqr() > 0.04);
-
-        Vec3 look = entity.getLookAngle().normalize();
-        for (AbstractArrow arrow : arrows) {
-            Vec3 toArrow = arrow.getEyePosition().subtract(entity.getEyePosition());
-            if (toArrow.lengthSqr() < 1e-6 || toArrow.normalize().dot(look) > -0.25) {
-                arrow.discard();
-                if (entity instanceof Player player && !player.getAbilities().instabuild) {
-                    player.getInventory().add(new ItemStack(Items.ARROW));
-                }
-                entity.swing(InteractionHand.MAIN_HAND, true);
-                data.set(KEY_CAUGHT_COUNT, data.getInt(KEY_CAUGHT_COUNT) + 1, false);
-                setCooldown(data, CATCH_COOLDOWN_TICKS);
-                CombatHelper.playSound(entity, "minecraft:item.armor.equip_leather", 0.8f, 1.3f);
-                break;
-            }
-        }
-    }
-
+    /** Original {@code ModifierArrowCatching}: an arrow looked at is caught in the empty hand instead of hitting. */
     @Override
     public float modifyIncomingDamage(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data,
                                       DamageSource source, float amount) {
-        if (getCooldown(data) == 0 && (source.getDirectEntity() instanceof AbstractArrow || source.is(DamageTypeTags.IS_PROJECTILE))) {
-            setCooldown(data, CATCH_COOLDOWN_TICKS);
-            data.set(KEY_CAUGHT_COUNT, data.getInt(KEY_CAUGHT_COUNT) + 1, false);
-            return 0.0f;
+        if (!(source.getDirectEntity() instanceof AbstractArrow arrow) || !entity.getMainHandItem().isEmpty()) {
+            return amount;
         }
-        return amount;
+        Vec3 flight = arrow.getDeltaMovement();
+        Vec3 from = flight.lengthSqr() > 1.0e-4 ? flight.normalize().scale(-1.0)
+                : arrow.position().subtract(entity.getEyePosition()).normalize();
+        if (entity.getLookAngle().normalize().dot(from) < 0.5) {
+            return amount;
+        }
+        if (!entity.level().isClientSide()) {
+            entity.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ARROW));
+            arrow.discard();
+            data.set(KEY_CAUGHT_COUNT, data.getInt(KEY_CAUGHT_COUNT) + 1, false);
+            CombatHelper.playConfiguredSound(entity, entry.getConfig(), "CATCH", 1.0f, 1.0f);
+        }
+        return 0.0f;
     }
 }
