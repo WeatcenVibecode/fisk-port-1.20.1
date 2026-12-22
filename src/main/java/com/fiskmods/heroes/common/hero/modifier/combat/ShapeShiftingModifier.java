@@ -1,51 +1,77 @@
 package com.fiskmods.heroes.common.hero.modifier.combat;
 
+import com.fiskmods.heroes.common.data.HeroDataProvider;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
+import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import com.fiskmods.heroes.common.network.DisguisePacket;
+import com.fiskmods.heroes.common.network.ModNetwork;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
-/**
- * {@code fiskheroes:shape_shifting} — Captures the looked-at entity's identity for disguise
- * and resets back to normal form on {@code SHAPE_SHIFT_RESET}.
- */
+import javax.annotation.Nullable;
+
+/** Original {@code ModifierShapeShifting}: taking the appearance of a player picked by name. */
 public class ShapeShiftingModifier extends AbstractCombatModifier {
-    public static final String KEY_SHIFTED = "fiskheroes:shape_shifted";
-    public static final String KEY_TARGET = "fiskheroes:shape_shift_target";
+    public static final String KEY_DISGUISE = "fiskheroes:disguise";
+    public static final String KEY_TO = "fiskheroes:shape_shifting_to";
+    public static final String KEY_TIMER = "fiskheroes:shape_shift_timer";
+    private static final float SHIFT_TICKS = 50.0f;
 
     public ShapeShiftingModifier() {
         super("shape_shifting");
     }
 
-    public boolean shiftToLookTarget(LivingEntity shifter, IHeroData data) {
-        CombatHelper.RaycastTarget hit = CombatHelper.raycast(shifter, 24.0, 0.5);
-        if (hit.entity() == null) {
+    @Override
+    public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
+        float timer = data.getFloat(KEY_TIMER);
+        if (timer <= 0.0f) {
+            return;
+        }
+        float next = Math.max(timer - 1.0f / SHIFT_TICKS, 0.0f);
+        data.set(KEY_TIMER, next, true);
+        if (timer > 0.5f && next <= 0.5f) {
+            data.set(KEY_DISGUISE, text(data, KEY_TO), true);
+        }
+    }
+
+    /** Starts turning into {@code name}; an empty name returns the own appearance. */
+    public static boolean shift(IHeroData data, String name) {
+        if (data.getFloat(KEY_TIMER) > 0.0f || !name.matches("[A-Za-z0-9_]{0,16}")
+                || name.equals(text(data, KEY_DISGUISE))) {
             return false;
         }
-        ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(hit.entity().getType());
-        String identity = hit.entity() instanceof ServerPlayer sp
-                ? sp.getGameProfile().getName()
-                : (typeId != null ? typeId.toString() : hit.entity().getName().getString());
-        data.set(KEY_TARGET, identity, true);
-        data.set(KEY_SHIFTED, true, true);
+        data.set(KEY_TO, name, true);
+        data.set(KEY_TIMER, 1.0f, true);
         return true;
     }
 
-    public void resetShape(IHeroData data) {
-        data.set(KEY_TARGET, "", true);
-        data.set(KEY_SHIFTED, false, true);
+    /** The name a shape shifter is wearing the face of, or null. */
+    @Nullable
+    public static String disguiseOf(Player player) {
+        Hero hero = HeroHelper.getHero(player);
+        if (hero == null || hero.getKeyBinds().stream().noneMatch(def -> "SHAPE_SHIFT".equals(def.id()))) {
+            return null;
+        }
+        String name = HeroDataProvider.get(player).map(data -> text(data, KEY_DISGUISE)).orElse("");
+        return name.isEmpty() ? null : name;
+    }
+
+    private static String text(IHeroData data, String key) {
+        return data.getRaw(key) instanceof String name ? name : "";
     }
 
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if (!pressed) return;
         if ("SHAPE_SHIFT".equals(keyBindId)) {
-            shiftToLookTarget(player, data);
-        } else if ("SHAPE_SHIFT_RESET".equals(keyBindId) && data.getBoolean(KEY_SHIFTED)) {
-            resetShape(data);
+            if (data.getFloat(KEY_TIMER) <= 0.0f) {
+                ModNetwork.sendToPlayer(player, new DisguisePacket(""));
+            }
+        } else if ("SHAPE_SHIFT_RESET".equals(keyBindId)) {
+            shift(data, "");
         }
     }
 }

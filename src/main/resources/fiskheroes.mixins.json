@@ -17,6 +17,7 @@
     "PlayerFireMixin"
   ],
   "client": [
+    "client.AbstractClientPlayerMixin",
     "client.LivingEntityRendererScaleMixin",
     "client.CameraScaleMixin",
     "client.HumanoidModelMixin",

@@ -58,6 +58,9 @@ public final class ModNetwork {
                 ShotRayPacket::encode, ShotRayPacket::decode, ShotRayPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        CHANNEL.registerMessage(packetId++, DisguisePacket.class,
+                DisguisePacket::encode, DisguisePacket::decode, DisguisePacket::handle);
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

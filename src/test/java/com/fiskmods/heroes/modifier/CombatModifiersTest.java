@@ -376,11 +376,12 @@ class CombatModifiersTest {
         assertEquals(0, data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER));
 
         // Shape-shifting reset
-        data.set(ShapeShiftingModifier.KEY_SHIFTED, true, true);
-        data.set(ShapeShiftingModifier.KEY_TARGET, "minecraft:zombie", true);
-        CombatModifiers.SHAPE_SHIFTING.resetShape(data);
-        assertFalse(data.getBoolean(ShapeShiftingModifier.KEY_SHIFTED));
-        assertEquals("", data.getRaw(ShapeShiftingModifier.KEY_TARGET));
+        assertTrue(ShapeShiftingModifier.shift(data, "Steve"));
+        assertFalse(ShapeShiftingModifier.shift(data, "Alex"));
+        for (int t = 0; t < 26; t++) {
+            CombatModifiers.SHAPE_SHIFTING.tick(null, null, null, data);
+        }
+        assertEquals("Steve", data.getRaw(ShapeShiftingModifier.KEY_DISGUISE));
         assertFalse(sentryHookCalled.get());
     }
 

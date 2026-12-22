@@ -1,4 +1,5 @@
 {
+  "gui.fiskheroes.disguise": "Disguise as",
     "achievement.fiskheroes.allArrows": "A Fine Addition",
     "achievement.fiskheroes.allArrows.desc": "Construct 32 of each trick arrow type",
     "achievement.fiskheroes.allArrows.progress": "%1$s%% completed (%2$s/%3$s)",

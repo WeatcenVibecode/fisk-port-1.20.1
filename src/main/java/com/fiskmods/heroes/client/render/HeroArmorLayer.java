@@ -72,6 +72,10 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         if (!hasAnySuitPiece) {
             return;
         }
+        if (entity instanceof Player wearer
+                && com.fiskmods.heroes.common.hero.modifier.combat.ShapeShiftingModifier.disguiseOf(wearer) != null) {
+            return;
+        }
         float shown = entity instanceof Player player ? SuitInvisibility.alpha(player) : 1.0f;
         if (shown <= 0.0f) {
             return;

@@ -73,6 +73,7 @@ public final class ClientRenderModule {
         forgeBus.addListener(ClientRenderModule::onClientTick);
         forgeBus.addListener(ClientRenderModule::onRenderPlayerPre);
         forgeBus.addListener(ClientRenderModule::onRenderArm);
+        forgeBus.addListener(ClientRenderModule::onRenderNameTag);
         forgeBus.addListener(ClientRenderModule::onRenderHand);
         forgeBus.addListener(ClientRenderModule::onRenderLevelStage);
         forgeBus.addListener(com.fiskmods.heroes.client.HeroCamera::onClientTick);
@@ -83,6 +84,8 @@ public final class ClientRenderModule {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         Hero hero = HeroHelper.getHero(player);
         if (hero == null) return;
+        // A shape shifter in disguise shows the other player's skin, clothes layers and all
+        if (com.fiskmods.heroes.common.hero.modifier.combat.ShapeShiftingModifier.disguiseOf(player) != null) return;
         PlayerModel<AbstractClientPlayer> model = event.getRenderer().getModel();
         // 1.7.10 skins had no jacket, sleeve or pant layers
         model.jacket.visible = false;
@@ -98,6 +101,15 @@ public final class ClientRenderModule {
             model.setAllVisible(false);
         } else if (HeroArmorLayer.hasFixedHatLayer(player)) {
             model.hat.visible = false; // drawn flat by the armor layer instead
+        }
+    }
+
+    private static void onRenderNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player player) {
+            String name = com.fiskmods.heroes.common.hero.modifier.combat.ShapeShiftingModifier.disguiseOf(player);
+            if (name != null) {
+                event.setContent(net.minecraft.network.chat.Component.literal(name));
+            }
         }
     }
 
@@ -173,7 +185,8 @@ public final class ClientRenderModule {
         AbstractClientPlayer player = event.getPlayer();
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
         Hero chestHero = SuperheroArmorItem.getHero(chest);
-        if (chestHero == null) {
+        if (chestHero == null
+                || com.fiskmods.heroes.common.hero.modifier.combat.ShapeShiftingModifier.disguiseOf(player) != null) {
             return;
         }
         HeroRenderer renderer = HeroRendererRegistry.get(chestHero.getId());
