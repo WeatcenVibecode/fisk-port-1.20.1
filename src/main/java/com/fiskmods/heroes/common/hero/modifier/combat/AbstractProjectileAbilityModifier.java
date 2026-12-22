@@ -65,9 +65,6 @@ public abstract class AbstractProjectileAbilityModifier extends AbstractCombatMo
 
         CombatHelper.RaycastTarget hit = raycastDirection(shooter, origin, dir, range, radius);
         CombatHelper.spawnParticleLine(shooter.level(), shotParticle(), origin.add(dir.scale(0.5)), hit.hitPos(), 10);
-        if (this instanceof LightningCastModifier) {
-            com.fiskmods.heroes.common.combat.BlastEffect.cast(shooter, data, "fiskheroes:lightning_cast", hit.hitPos());
-        }
 
         if (hit.entity() != null) {
             CombatHelper.applyDamageProfile(shooter, hit.entity(), profile, defaultDamage(), 1.0f, dir, defaultKnockback());

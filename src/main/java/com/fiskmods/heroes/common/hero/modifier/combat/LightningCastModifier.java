@@ -1,28 +1,30 @@
 package com.fiskmods.heroes.common.hero.modifier.combat;
 
+import com.fiskmods.heroes.common.combat.BlastEffect;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.DamageProfile;
 import com.fiskmods.heroes.common.hero.Hero;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
+import com.fiskmods.heroes.common.projectile.BlastArcEntity;
 import com.google.gson.JsonObject;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * {@code fiskheroes:lightning_cast} — Ranged electrical arc that chains across nearby targets
- * within {@code chainRadius} and may trigger a lightning bolt strike.
+ * {@code fiskheroes:lightning_cast} — A bolt to the point aimed at and arcs to everyone within
+ * {@code chainRadius} of it.
  */
 public class LightningCastModifier extends AbstractProjectileAbilityModifier {
-    private static final int MAX_CHAIN_HOPS = 4;
-
     public LightningCastModifier() {
         super("lightning_cast");
     }
@@ -32,41 +34,61 @@ public class LightningCastModifier extends AbstractProjectileAbilityModifier {
         tickCooldown(data);
     }
 
+    /** Original {@code InteractionLightning}: the bolt, then arcs to everyone round the point it reaches. */
     @Override
-    protected void onHitEntity(LivingEntity shooter, LivingEntity primary, JsonObject cfg, DamageProfile profile) {
-        double chainRadius = CombatHelper.getDouble(cfg, "chainRadius", 2.5);
-        if (chainRadius <= 0.0 || shooter.level().isClientSide()) return;
+    protected boolean executeShot(LivingEntity shooter, Hero hero, ModifierEntry entry, IHeroData data) {
+        if (shooter.level().isClientSide()) {
+            return true;
+        }
+        JsonObject cfg = entry.getConfig();
+        DamageProfile profile = CombatHelper.getDamageProfile(cfg, id.getPath());
+        double range = CombatHelper.getDouble(cfg, "range", 48.0);
+        double reach = CombatHelper.getDouble(cfg, "chainRadius", 2.5);
 
-        Set<Integer> visited = new HashSet<>();
-        visited.add(shooter.getId());
-        visited.add(primary.getId());
+        CombatHelper.RaycastTarget hit = CombatHelper.raycast(shooter, range, 0.3);
+        Vec3 point = hit.hitPos();
+        LivingEntity struck = hit.entity();
+        List<LivingEntity> near = shooter.level().getEntitiesOfClass(LivingEntity.class,
+                new AABB(point, point).inflate(reach), e -> e != shooter && e.isAlive() && !e.isSpectator());
 
-        LivingEntity current = primary;
-        float scale = 0.8f;
-        for (int hop = 0; hop < MAX_CHAIN_HOPS; hop++) {
-            AABB box = current.getBoundingBox().inflate(chainRadius);
-            List<LivingEntity> nearby = shooter.level().getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e.isAlive() && !e.isSpectator() && !visited.contains(e.getId()));
-            if (nearby.isEmpty()) break;
+        net.minecraft.world.entity.Entity previous = shooter;
+        if (struck != null) {
+            CombatHelper.applyDamageProfile(shooter, struck, profile, defaultDamage(), 1.0f, shooter.getLookAngle(), 0.0f);
+            previous = struck;
+        }
+        // With nobody hit directly the arcs run from the caster through those near the point; no main bolt
+        if (struck != null || near.isEmpty()) {
+            boolean impact = struck != null || point.distanceToSqr(shooter.getEyePosition()) < (range - 0.5) * (range - 0.5);
+            BlastEffect.cast(shooter, data, "fiskheroes:lightning_cast", point);
+            boom(shooter.level(), point, impact);
+        }
 
-            LivingEntity next = null;
-            double bestDistSq = chainRadius * chainRadius;
-            for (LivingEntity candidate : nearby) {
-                double dSq = current.distanceToSqr(candidate);
-                if (dSq <= bestDistSq) {
-                    bestDistSq = dSq;
-                    next = candidate;
-                }
+        float damage = profile != null ? (float) profile.getDamage() : defaultDamage();
+        for (LivingEntity target : near) {
+            if (target == struck) {
+                continue;
             }
-            if (next == null) break;
+            float scale = Math.max(damage / near.size(), 1.0f) / damage;
+            Vec3 centre = target.getBoundingBox().getCenter();
+            if (previous == shooter) {
+                BlastEffect.cast(shooter, data, "fiskheroes:lightning_cast", centre);
+            } else {
+                BlastArcEntity.spawn(shooter, previous, centre);
+            }
+            boom(shooter.level(), centre, true);
+            target.invulnerableTime = 0;
+            CombatHelper.applyDamageProfile(shooter, target, profile, defaultDamage(), scale,
+                    centre.subtract(previous.position()).normalize(), 0.0f);
+            previous = target;
+        }
+        return true;
+    }
 
-            visited.add(next.getId());
-            Vec3 linkDir = next.getEyePosition().subtract(current.getEyePosition());
-            CombatHelper.spawnParticleLine(shooter.level(), ParticleTypes.ELECTRIC_SPARK,
-                    current.getEyePosition(), next.getEyePosition(), 6);
-            CombatHelper.applyDamageProfile(shooter, next, profile, defaultDamage(), scale, linkDir, 0.1f);
-            current = next;
-            scale *= 0.8f;
+    private static void boom(Level level, Vec3 at, boolean burst) {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 6.0f,
+                0.6f + level.getRandom().nextFloat() * 0.2f);
+        if (burst && level instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 
