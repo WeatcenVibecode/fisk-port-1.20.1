@@ -307,6 +307,27 @@ public final class HeroEventHandler {
         });
     }
 
+    /** Original {@code CommonEventHandler.onPlayerBreakSpeed}: flight, super speed and a grown body dig faster. */
+    @SubscribeEvent
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        Player player = event.getEntity();
+        HeroDataProvider.get(player).ifPresent(data -> {
+            float speed = event.getNewSpeed();
+            // Vanilla divides by five off the ground; hovering on a suit's flight counts as standing
+            if (!player.onGround() && (data.getBoolean("fiskheroes:flying") || data.getBoolean("fiskheroes:hovering"))) {
+                speed *= 5.0f;
+            }
+            if (data.getBoolean("fiskheroes:speeding")) {
+                speed *= 2.0f;
+            }
+            float scale = com.fiskmods.heroes.common.hook.MixinHooks.getScale(player);
+            if (scale > 1.0f) {
+                speed *= (float) Math.cbrt(scale);
+            }
+            event.setNewSpeed(speed);
+        });
+    }
+
     @SubscribeEvent
     public static void onLivingFall(LivingFallEvent event) {
         LivingEntity entity = event.getEntity();
