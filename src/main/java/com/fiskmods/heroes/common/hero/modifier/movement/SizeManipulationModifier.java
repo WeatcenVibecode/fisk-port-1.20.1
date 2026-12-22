@@ -56,8 +56,19 @@ public class SizeManipulationModifier implements IHeroModifier {
         boolean finished = (sizeState < 0 && nextScale <= minSize + EPSILON)
                 || (sizeState > 0 && nextScale >= maxSize - EPSILON);
 
+        // Original: no growing into a wall or ceiling
+        if (entity != null && nextScale > currentScale && currentScale > 0.0f && !fits(entity, nextScale / currentScale)) {
+            data.set(DATA_SIZE_STATE, 0, true);
+            return;
+        }
+
         if (Math.abs(nextScale - currentScale) > EPSILON) {
             data.set(DATA_SCALE, nextScale, true);
+            // Original getHealthScale: health grows and shrinks with a body larger than normal
+            if (entity != null && !entity.level().isClientSide()) {
+                entity.setHealth((float) (entity.getHealth() * Math.cbrt(Math.max(nextScale, 1.0f))
+                        / Math.cbrt(Math.max(currentScale, 1.0f))));
+            }
             if (entity != null) {
                 entity.refreshDimensions();
             }
@@ -66,6 +77,26 @@ public class SizeManipulationModifier implements IHeroModifier {
         if (finished) {
             data.set(DATA_SIZE_STATE, 0, true);
         }
+    }
+
+    private static boolean fits(LivingEntity entity, float factor) {
+        var box = entity.getBoundingBox();
+        double w = box.getXsize() * (factor - 1.0f) / 2.0;
+        double h = box.getYsize() * (factor - 1.0f);
+        var grown = box.inflate(w, 0.0, w).expandTowards(0.0, h, 0.0).deflate(1.0e-3);
+        return entity.level().noCollision(entity, grown)
+                || entity.level().noCollision(entity, grown.move(0.0, -h / 2.0, 0.0));
+    }
+
+    /** Original {@code canTakeDamage}: a creature's blow mostly misses a wearer smaller than a quarter. */
+    @Override
+    public float modifyIncomingDamage(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data,
+            net.minecraft.world.damagesource.DamageSource source, float amount) {
+        float scale = data.getRaw(DATA_SCALE) == null ? 1.0f : data.getFloat(DATA_SCALE);
+        boolean mob = source.getEntity() instanceof LivingEntity attacker && attacker == source.getDirectEntity()
+                && !(attacker instanceof net.minecraft.world.entity.player.Player);
+        return entity instanceof net.minecraft.world.entity.player.Player && scale > 0.0f && scale < 0.25f && mob
+                && entity.getRandom().nextInt(3) != 0 ? 0.0f : amount;
     }
 
     @Override

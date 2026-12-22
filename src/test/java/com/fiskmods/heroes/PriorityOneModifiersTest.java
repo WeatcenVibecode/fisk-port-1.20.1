@@ -161,7 +161,7 @@ class PriorityOneModifiersTest {
         assertEquals(1.0f, data.getFloat(EnergyManipulationModifier.KEY_CHARGE), 1e-5f);
 
         float dealt = energyMod.modifyOutgoingDamage(null, null, rupture, entry, data, null, 4.5f);
-        assertEquals(10.5f, dealt, 1e-5f);
+        assertEquals(8.5f, dealt, 1e-5f); // 4.5 + Rule.DMG_ENERGYCHARGEBONUS
         assertEquals(0.0f, data.getFloat(EnergyManipulationModifier.KEY_CHARGE), 1e-5f);
         assertFalse(data.getBoolean(EnergyManipulationModifier.KEY_CHARGING));
     }

@@ -112,8 +112,7 @@ public class EnergyManipulationModifier implements IHeroModifier {
         }
 
         JsonObject cfg = entry != null ? entry.getConfig() : null;
-        DamageProfile profile = CombatHelper.getDamageProfile(cfg, "energy_manipulation");
-        float maxBonus = profile != null ? (float) profile.getDamage() * 0.5f : 6.0f;
+        float maxBonus = 4.0f; // original Rule.DMG_ENERGYCHARGEBONUS
 
         data.set(KEY_CHARGE, 0.0f, true);
         data.set(KEY_CHARGING, false, true);
