@@ -59,6 +59,7 @@ public final class BulletClient {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(BlocksItemsModule.BULLET_PRESS_BE.get(), context -> new PressRenderer());
         com.fiskmods.heroes.client.stand.StandRenderer.register(event);
+        com.fiskmods.heroes.client.pizza.PizzaClient.register(event);
     }
 
     private static void renderPress(float stamp, float angle, PoseStack pose, MultiBufferSource buffers, int light,

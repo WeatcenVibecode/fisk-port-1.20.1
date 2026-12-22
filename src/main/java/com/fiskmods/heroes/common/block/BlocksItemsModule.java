@@ -249,6 +249,55 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> HOLOGRAPHIC_DISPLAY_STAND = registerBlock("holographic_display_stand",
             () -> new DisplayStandBlock(metalBlockProps(MapColor.COLOR_CYAN, 2.5f, 5.0f, 6).noOcclusion(), true));
 
+    // ===== Pizza =====
+    public static final RegistryObject<Block> TOMATO_PLANT = BLOCKS.register("tomato_plant",
+            () -> new com.fiskmods.heroes.common.pizza.TomatoPlantBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak()
+                    .sound(net.minecraft.world.level.block.SoundType.CROP)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final RegistryObject<Item> TOMATO_SEEDS = registerItem("tomato_seeds",
+            () -> new net.minecraft.world.item.ItemNameBlockItem(TOMATO_PLANT.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TOMATO = registerItem("tomato", () -> new Item(new Item.Properties()
+            .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(4).saturationMod(0.3f).build())));
+    public static final RegistryObject<Item> ROTTEN_TOMATO = registerItem("rotten_tomato",
+            () -> new com.fiskmods.heroes.common.pizza.RottenTomatoItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> TOMATO_SAUCE = registerItem("tomato_sauce",
+            () -> new net.minecraft.world.item.BowlFoodItem(new Item.Properties().stacksTo(1)
+                    .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(5).saturationMod(0.6f).build())) {
+                @Override
+                public net.minecraft.world.item.UseAnim getUseAnimation(net.minecraft.world.item.ItemStack stack) {
+                    return net.minecraft.world.item.UseAnim.DRINK;
+                }
+            });
+    public static final RegistryObject<Item> PIZZA_DOUGH = registerItem("pizza_dough", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> PIZZA_BOTTOM = registerItem("pizza_bottom", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Block> MASONRY_OVEN = registerBlock("masonry_oven",
+            () -> new com.fiskmods.heroes.common.pizza.MasonryOvenBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().mapColor(MapColor.COLOR_RED).strength(3.5f, 10.0f).requiresCorrectToolForDrops()
+                    .noOcclusion().lightLevel(state -> state.getValue(
+                            com.fiskmods.heroes.common.pizza.MasonryOvenBlock.LIT) ? 13 : 0)));
+    public static final RegistryObject<Block> PIZZA = BLOCKS.register("pizza",
+            () -> new com.fiskmods.heroes.common.pizza.PizzaBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5f).noOcclusion()
+                    .sound(com.fiskmods.heroes.common.pizza.PizzaSounds.PIZZA)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final RegistryObject<Item> PIZZA_ITEM = registerItem("pizza",
+            () -> new com.fiskmods.heroes.common.pizza.PizzaItem(PIZZA.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Block> BOXED_PIZZA = BLOCKS.register("boxed_pizza",
+            () -> new com.fiskmods.heroes.common.pizza.PizzaBoxBlock(net.minecraft.world.level.block.state.BlockBehaviour
+                    .Properties.of().mapColor(MapColor.WOOD).strength(0.1f).noOcclusion()
+                    .sound(net.minecraft.world.level.block.SoundType.WOOD)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final RegistryObject<Item> BOXED_PIZZA_ITEM = registerItem("boxed_pizza",
+            () -> new com.fiskmods.heroes.common.pizza.PizzaItem(BOXED_PIZZA.get(), new Item.Properties().stacksTo(4)));
+
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.pizza.PizzaBlockEntity>> PIZZA_BE =
+            BLOCK_ENTITIES.register("pizza", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.pizza.PizzaBlockEntity::new, PIZZA.get(), BOXED_PIZZA.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.fiskmods.heroes.common.pizza.MasonryOvenBlockEntity>> MASONRY_OVEN_BE =
+            BLOCK_ENTITIES.register("masonry_oven", () -> BlockEntityType.Builder.of(
+                    com.fiskmods.heroes.common.pizza.MasonryOvenBlockEntity::new, MASONRY_OVEN.get()).build(null));
+
     // ===== Materials & Crafting Components =====
     public static final RegistryObject<Item> TUTRIDIUM_GEM = registerItem("tutridium_gem", () -> new Item(new Item.Properties()));
     public static final List<RegistryObject<Item>> SUIT_UPGRADES = IntStream.range(0, 5)

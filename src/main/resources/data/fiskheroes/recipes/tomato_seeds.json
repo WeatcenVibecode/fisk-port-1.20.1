@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:tomato"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:tomato_seeds",
+    "count": 1
+  }
+}

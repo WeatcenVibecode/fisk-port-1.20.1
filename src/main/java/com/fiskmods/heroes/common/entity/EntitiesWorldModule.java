@@ -29,6 +29,12 @@ public final class EntitiesWorldModule {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, FiskHeroesMod.MOD_ID);
 
+    public static final RegistryObject<EntityType<com.fiskmods.heroes.common.pizza.RottenTomatoEntity>> ROTTEN_TOMATO =
+            ENTITY_TYPES.register("rotten_tomato", () -> EntityType.Builder
+                    .<com.fiskmods.heroes.common.pizza.RottenTomatoEntity>of(
+                            com.fiskmods.heroes.common.pizza.RottenTomatoEntity::new, net.minecraft.world.entity.MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10).build("rotten_tomato"));
+
     public static final RegistryObject<EntityType<TrickArrowEntity>> TRICK_ARROW = ENTITY_TYPES.register(
             "trick_arrow",
             () -> EntityType.Builder.<TrickArrowEntity>of(TrickArrowEntity::new, MobCategory.MISC)

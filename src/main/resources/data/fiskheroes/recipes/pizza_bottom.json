@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " T ",
+    "DDD"
+  ],
+  "key": {
+    "T": {
+      "item": "fiskheroes:tomato_sauce"
+    },
+    "D": {
+      "item": "fiskheroes:pizza_dough"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:pizza_bottom",
+    "count": 1
+  }
+}

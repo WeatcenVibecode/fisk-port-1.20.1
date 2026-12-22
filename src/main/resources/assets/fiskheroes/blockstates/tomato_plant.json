@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "age=0,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_0"
+    },
+    "age=0,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_0"
+    },
+    "age=1,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_1"
+    },
+    "age=1,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_1"
+    },
+    "age=2,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_2"
+    },
+    "age=2,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_2"
+    },
+    "age=3,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_3_bottom"
+    },
+    "age=3,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_3_top"
+    },
+    "age=4,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_4_bottom"
+    },
+    "age=4,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_4_top"
+    },
+    "age=5,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_5_bottom"
+    },
+    "age=5,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_5_top"
+    },
+    "age=6,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_6_bottom"
+    },
+    "age=6,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_6_top"
+    },
+    "age=7,upper=false": {
+      "model": "fiskheroes:block/tomato_plant_stage_7_bottom"
+    },
+    "age=7,upper=true": {
+      "model": "fiskheroes:block/tomato_plant_stage_7_top"
+    }
+  }
+}
