@@ -29,6 +29,46 @@ public class EquipmentModifier extends AbstractCombatModifier {
     public static final String KEY_PREV_TYPE = "fiskheroes:prev_utility_belt_type";
     public static final String KEY_SCROLLED = "fiskheroes:utility_belt_scrolled";
 
+    /** Original {@code EquipmentType}: its icon index in {@code gui/icons.png}, default uses and recharge ticks. */
+    public enum Gadget {
+        BATARANG(3, 40), FREEZE_GRENADE(1, 400), SMOKE_PELLET(2, 400), THROWING_STAR(2, 60), GRENADE(1, 400),
+        STICKY_WEB(6, 100), IMPACT_WEB(6, 100), RAPID_WEBS(6, 100), RICOCHET_WEB(6, 100);
+
+        public final int uses;
+        public final int cooldown;
+
+        Gadget(int uses, int cooldown) {
+            this.uses = uses;
+            this.cooldown = cooldown;
+        }
+
+        /** 0 is the bare fists. */
+        public int icon() {
+            return ordinal() + 1;
+        }
+
+        @Nullable
+        public static Gadget of(String equipId) {
+            String path = equipId.substring(equipId.indexOf(':') + 1);
+            for (Gadget gadget : values()) {
+                if (gadget.name().equalsIgnoreCase(path)) {
+                    return gadget;
+                }
+            }
+            return null;
+        }
+    }
+
+    public static int maxUses(String equipId, @Nullable JsonObject config) {
+        Gadget gadget = Gadget.of(equipId);
+        return Math.max(1, CombatHelper.getInt(config, "uses", gadget == null ? 1 : gadget.uses));
+    }
+
+    public static int maxCooldown(String equipId, @Nullable JsonObject config) {
+        Gadget gadget = Gadget.of(equipId);
+        return Math.max(1, CombatHelper.getInt(config, "cooldown", gadget == null ? 100 : gadget.cooldown));
+    }
+
     public EquipmentModifier() {
         super("equipment");
     }
@@ -41,8 +81,8 @@ public class EquipmentModifier extends AbstractCombatModifier {
         JsonObject equipMap = CombatHelper.getObject(entry.getConfig(), "equipment");
         for (String equipId : keys) {
             JsonObject gadgetCfg = CombatHelper.getObject(equipMap, equipId);
-            int maxUses = Math.max(1, CombatHelper.getInt(gadgetCfg, "uses", 1));
-            int rechargeTicks = Math.max(1, CombatHelper.getInt(gadgetCfg, "cooldown", 100));
+            int maxUses = maxUses(equipId, gadgetCfg);
+            int rechargeTicks = maxCooldown(equipId, gadgetCfg);
 
             String usesKey = usesKey(equipId);
             String cdKey = gadgetCooldownKey(equipId);
@@ -114,8 +154,8 @@ public class EquipmentModifier extends AbstractCombatModifier {
         JsonObject gadgetCfg = CombatHelper.getObject(equipMap, selected);
         if (gadgetCfg == null) return false;
 
-        int maxUses = Math.max(1, CombatHelper.getInt(gadgetCfg, "uses", 1));
-        int cooldown = Math.max(1, CombatHelper.getInt(gadgetCfg, "cooldown", 100));
+        int maxUses = maxUses(selected, gadgetCfg);
+        int cooldown = maxCooldown(selected, gadgetCfg);
         String usesKey = usesKey(selected);
         int uses = data.getRaw(usesKey) != null ? data.getInt(usesKey) : maxUses;
         if (uses <= 0) {

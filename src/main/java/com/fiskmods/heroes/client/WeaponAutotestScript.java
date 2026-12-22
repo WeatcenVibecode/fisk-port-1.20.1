@@ -48,7 +48,9 @@ final class WeaponAutotestScript {
             p.setYRot(0.0f);
             p.setXRot(prefix.startsWith("weapon_ground") ? 40.0f : 0.0f);
         }
-        if (prefix.startsWith("weapon_scope_")) {
+        if (prefix.startsWith("weapon_wheel_")) {
+            wheel(mc, p, t, prefix);
+        } else if (prefix.startsWith("weapon_scope_")) {
             scope(mc, t, prefix, prefix.substring("weapon_scope_".length()));
         } else if (prefix.startsWith("weapon_shot_")) {
             shotFired(mc, p, t, prefix, prefix.substring("weapon_shot_".length()));
@@ -72,6 +74,28 @@ final class WeaponAutotestScript {
         grab(mc, t, 22, prefix + "_front.png");
         camera(mc, p, t, 26, 32, -2.2, 0.1, 0.3, -90.0f);
         grab(mc, t, 30, prefix + "_side.png");
+    }
+
+    /** The utility belt key held, the wheel turned once, the key released. */
+    private static void wheel(Minecraft mc, LocalPlayer p, int t, String prefix) {
+        var hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(p);
+        if (hero == null) {
+            return;
+        }
+        KeyMapping key = hero.getKeyBinds().stream().filter(def -> "UTILITY_BELT".equals(def.id()) && def.slot() > 0)
+                .map(def -> ClientKeyBindings.ABILITY_KEYS[def.slot() - 1]).findFirst().orElse(null);
+        if (key == null) {
+            return;
+        }
+        if (t == 6) key.setDown(true);
+        if (t == 14) {
+            com.fiskmods.heroes.common.network.ModNetwork.sendToServer(new com.fiskmods.heroes.common.network.HeroKeyBindPacket(
+                    com.fiskmods.heroes.common.network.HeroKeyBindPacket.ActionType.EQUIPMENT_SCROLL, 1, true));
+            EquipmentWheelHud.scrolled(1);
+        }
+        grab(mc, t, 28, prefix + "_open.png");
+        if (t == 30) key.setDown(false);
+        grab(mc, t, 42, prefix + "_current.png");
     }
 
     private static void scope(Minecraft mc, int t, String prefix, String weapon) {

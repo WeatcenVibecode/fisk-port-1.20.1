@@ -38,6 +38,7 @@ public final class ClientEventHandler {
                 && def.slot() > 0 && def.slot() <= ClientKeyBindings.ABILITY_KEYS.length
                 && ClientKeyBindings.ABILITY_KEYS[def.slot() - 1].isDown());
         if (beltHeld) {
+            EquipmentWheelHud.scrolled(event.getScrollDelta() > 0.0 ? -1 : 1);
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIPMENT_SCROLL,
                     event.getScrollDelta() > 0.0 ? -1 : 1, true));
             event.setCanceled(true);

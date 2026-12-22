@@ -728,6 +728,10 @@ public final class ClientAutotestHarness {
         list.add(weaponScenario("weapon_shot_pistols_fp.png", 20));
         list.add(weaponScenario("weapon_gui.png", 24));
         list.add(weaponScenario("weapon_ground.png", 30));
+        for (String hero : new String[]{"batman_dceu", "spider_man"}) {
+            list.add(new Scenario("weapon_wheel_" + hero + ".png", "fiskheroes:" + hero, CameraType.FIRST_PERSON, 0.0f, 0.0f,
+                    46, null, false, false));
+        }
 
         // Flight (scripted input, several shots per scenario, see FlightAutotestScript)
         list.add(new Scenario("flight_iron_man_3p.png", "fiskheroes:iron_man", CameraType.THIRD_PERSON_BACK, 0.0f, 0.0f, 345, null, false, false));
