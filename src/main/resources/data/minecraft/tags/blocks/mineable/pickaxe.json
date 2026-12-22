@@ -28,6 +28,13 @@
     "fiskheroes:suit_fabricator",
     "fiskheroes:cosmic_suit_fabricator",
     "fiskheroes:display_stand",
-    "fiskheroes:display_case"
+    "fiskheroes:display_case",
+    "fiskheroes:lunar_rock",
+    "fiskheroes:cobbled_lunar_rock",
+    "fiskheroes:compacted_lunar_soil",
+    "fiskheroes:lunar_iron_ore",
+    "fiskheroes:lunar_titanium_ore",
+    "fiskheroes:lunar_redstone_ore",
+    "fiskheroes:lunar_olivine_ore"
   ]
 }

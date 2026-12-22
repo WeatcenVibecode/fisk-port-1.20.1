@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "fiskheroes:nexus_soil"
+    "fiskheroes:nexus_soil",
+    "fiskheroes:lunar_soil"
   ]
 }

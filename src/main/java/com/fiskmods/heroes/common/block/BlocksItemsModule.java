@@ -96,6 +96,23 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Block> DEEPSLATE_TITANIUM_ORE = registerBlock("deepslate_titanium_ore",
             () -> new Block(oreProps(MapColor.DEEPSLATE, SoundType.DEEPSLATE, 5.0f, 5.0f, 0)));
 
+    public static final RegistryObject<Block> LUNAR_ROCK = registerBlock("lunar_rock",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(1.5f, 10f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> COBBLED_LUNAR_ROCK = registerBlock("cobbled_lunar_rock",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(2f, 10f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> LUNAR_SOIL = registerBlock("lunar_soil",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.GRAVEL).strength(0.6f, 0.6f)));
+    public static final RegistryObject<Block> COMPACTED_LUNAR_SOIL = registerBlock("compacted_lunar_soil",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(1f, 5f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> LUNAR_IRON_ORE = registerBlock("lunar_iron_ore",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> LUNAR_TITANIUM_ORE = registerBlock("lunar_titanium_ore",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> LUNAR_REDSTONE_ORE = registerBlock("lunar_redstone_ore",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> LUNAR_OLIVINE_ORE = registerBlock("lunar_olivine_ore",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(3f, 5f).requiresCorrectToolForDrops()));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 

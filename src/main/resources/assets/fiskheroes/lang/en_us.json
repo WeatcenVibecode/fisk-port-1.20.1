@@ -1,4 +1,13 @@
 {
+  "block.fiskheroes.lunar_rock": "Lunar Rock",
+  "block.fiskheroes.cobbled_lunar_rock": "Cobbled Lunar Rock",
+  "block.fiskheroes.lunar_soil": "Lunar Soil",
+  "block.fiskheroes.compacted_lunar_soil": "Compacted Lunar Soil",
+  "block.fiskheroes.lunar_iron_ore": "Lunar Iron Ore",
+  "block.fiskheroes.lunar_titanium_ore": "Lunar Titanium Ore",
+  "block.fiskheroes.lunar_redstone_ore": "Lunar Redstone Ore",
+  "block.fiskheroes.lunar_olivine_ore": "Lunar Olivine Ore",
+  "biome.fiskheroes.moon": "Moon",
   "gui.fiskheroes.disguise": "Disguise as",
     "achievement.fiskheroes.allArrows": "A Fine Addition",
     "achievement.fiskheroes.allArrows.desc": "Construct 32 of each trick arrow type",

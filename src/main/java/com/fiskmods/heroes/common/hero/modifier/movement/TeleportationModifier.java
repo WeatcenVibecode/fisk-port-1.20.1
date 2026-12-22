@@ -27,6 +27,7 @@ public class TeleportationModifier implements IHeroModifier {
     public static final String DATA_LAST_Y = "fiskheroes:teleport_last_y";
     public static final String DATA_LAST_Z = "fiskheroes:teleport_last_z";
     public static final String DATA_COUNT = "fiskheroes:teleport_count";
+    private static final String DATA_ACROSS = "fiskheroes:teleport_across";
     public static final String DATA_DELAY = "fiskheroes:teleport_delay";
     private static final int TELEPORT_DELAY_TICKS = 6;
 
@@ -53,7 +54,12 @@ public class TeleportationModifier implements IHeroModifier {
             data.set(DATA_DELAY, delay - 1, true);
             if (delay == 1 && entity instanceof ServerPlayer player) {
                 player.fallDistance = 0.0f;
-                player.teleportTo(data.getDouble(DATA_LAST_X), data.getDouble(DATA_LAST_Y), data.getDouble(DATA_LAST_Z));
+                if (data.getBoolean(DATA_ACROSS)) {
+                    data.set(DATA_ACROSS, false, false);
+                    com.fiskmods.heroes.common.world.moon.Moon.travel(player);
+                } else {
+                    player.teleportTo(data.getDouble(DATA_LAST_X), data.getDouble(DATA_LAST_Y), data.getDouble(DATA_LAST_Z));
+                }
                 MovementHelper.playSoundEvent(player, hero, entry, "TELEPORT");
             }
         }
@@ -67,6 +73,11 @@ public class TeleportationModifier implements IHeroModifier {
         if (player == null || player.level() == null) return;
 
         Vec3 dest = destination(player, MovementHelper.raycastBlock(player, getRange(entry), false));
+        if (dest == null && canReachMoon(entry) && com.fiskmods.heroes.common.world.moon.Moon.aimsAcross(player)) {
+            // The same wind-up, then across to the moon or back
+            dest = player.position();
+            data.set(DATA_ACROSS, true, false);
+        }
         if (dest == null) {
             return;
         }

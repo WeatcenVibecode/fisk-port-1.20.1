@@ -1,0 +1,10 @@
+{
+  "type": "fiskheroes:moon",
+  "generator": {
+    "type": "fiskheroes:moon",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "fiskheroes:moon"
+    }
+  }
+}

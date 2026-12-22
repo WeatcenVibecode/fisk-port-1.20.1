@@ -1,4 +1,13 @@
 {
+  "block.fiskheroes.lunar_rock": "Лунный камень",
+  "block.fiskheroes.cobbled_lunar_rock": "Лунный булыжник",
+  "block.fiskheroes.lunar_soil": "Лунный грунт",
+  "block.fiskheroes.compacted_lunar_soil": "Уплотнённый лунный грунт",
+  "block.fiskheroes.lunar_iron_ore": "Лунная железная руда",
+  "block.fiskheroes.lunar_titanium_ore": "Лунная титановая руда",
+  "block.fiskheroes.lunar_redstone_ore": "Лунная красная руда",
+  "block.fiskheroes.lunar_olivine_ore": "Лунная оливиновая руда",
+  "biome.fiskheroes.moon": "Луна",
   "gui.fiskheroes.disguise": "Принять облик",
   "key.categories.fiskheroes": "Fisk's Superheroes",
   "key.openMask": "Открыть/закрыть маску",
