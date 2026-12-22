@@ -1,6 +1,6 @@
 {
   "type": "forge:add_features",
-  "biomes": "#minecraft:is_overworld",
+  "biomes": "#fiskheroes:hot",
   "features": "fiskheroes:dwarf_star_ore",
   "step": "underground_ores"
 }

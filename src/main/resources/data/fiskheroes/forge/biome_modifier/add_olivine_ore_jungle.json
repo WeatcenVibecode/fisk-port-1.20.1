@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_jungle",
+  "features": "fiskheroes:olivine_ore_jungle",
+  "step": "underground_ores"
+}
