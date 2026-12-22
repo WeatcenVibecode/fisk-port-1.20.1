@@ -1,4 +1,5 @@
 {
+  "gui.fiskheroes.disguise.noSkin": "No skin found for %s: the game could not find a licensed account of that name",
   "block.fiskheroes.suit_database": "Suit Database",
   "gui.suit_database.download": "Download to drive",
   "gui.suit_database.none": "No suits unlocked yet",

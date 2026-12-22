@@ -1,4 +1,5 @@
 {
+  "gui.fiskheroes.disguise.noSkin": "Скин для %s не найден: лицензионный аккаунт с таким ником найти не удалось",
   "block.fiskheroes.suit_database": "База костюмов",
   "gui.suit_database.download": "Записать на диск",
   "gui.suit_database.none": "Открытых костюмов пока нет",

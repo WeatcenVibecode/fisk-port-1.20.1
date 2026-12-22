@@ -6,6 +6,7 @@ import com.mojang.authlib.ProfileLookupCallback;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.ResourceLocation;
 
@@ -34,7 +35,9 @@ public final class DisguiseSkins {
     @Nullable
     private static PlayerInfo online(String name) {
         var connection = Minecraft.getInstance().getConnection();
-        return connection != null ? connection.getPlayerInfo(name) : null;
+        // Whatever the case it was typed in
+        return connection == null ? null : connection.getOnlinePlayers().stream()
+                .filter(player -> player.getProfile().getName().equalsIgnoreCase(name)).findFirst().orElse(null);
     }
 
     private static GameProfile profile(String name) {
@@ -57,7 +60,13 @@ public final class DisguiseSkins {
 
                     @Override
                     public void onProfileLookupFailed(GameProfile missing, Exception error) {
-                        // No such account, or no way to ask: the default skin stays
+                        // No such account, or no way to ask: the default skin stays, and the player is told why
+                        Minecraft.getInstance().execute(() -> {
+                            var player = Minecraft.getInstance().player;
+                            if (player != null) {
+                                player.displayClientMessage(Component.translatable("gui.fiskheroes.disguise.noSkin", name), false);
+                            }
+                        });
                     }
                 }));
         return plain;
