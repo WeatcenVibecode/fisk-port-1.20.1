@@ -31,9 +31,6 @@ public class IntangibilityModifier implements IHeroModifier {
         if (!data.getBoolean(DATA_INTANGIBLE)) return;
 
         entity.fallDistance = 0.0f;
-        if (entity.isOnFire()) {
-            entity.clearFire();
-        }
     }
 
     @Override
@@ -54,23 +51,28 @@ public class IntangibilityModifier implements IHeroModifier {
         return shouldNegateDamage(isAbsolute, source) ? 0.0f : amount;
     }
 
+    /**
+     * Original {@code canTakeDamage}: phasing only keeps the walls from crushing; the absolute kind (vibration) also
+     * lets blows and projectiles pass through.
+     */
     public static boolean shouldNegateDamage(boolean isAbsolute, DamageSource source) {
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            return false;
-        }
-        if (isAbsolute) {
+        if (source.is(DamageTypes.IN_WALL)) {
             return true;
         }
-        // Standard intangibility phases through walls, projectiles, explosions, falling, and physical strikes,
-        // while remaining vulnerable to elemental/magic/energy hazards (e.g. Martian fire weakness).
-        if (source.is(DamageTypes.IN_WALL)
-                || source.is(DamageTypeTags.IS_PROJECTILE)
-                || source.is(DamageTypeTags.IS_EXPLOSION)
-                || source.is(DamageTypeTags.IS_FALL)) {
-            return true;
-        }
-        return !source.is(DamageTypeTags.IS_FIRE)
-                && !source.is(DamageTypeTags.IS_LIGHTNING)
-                && !source.is(DamageTypeTags.WITCH_RESISTANT_TO);
+        return isAbsolute && (source.is(DamageTypeTags.IS_PROJECTILE) || isMelee(source));
+    }
+
+    private static boolean isMelee(DamageSource source) {
+        return source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO);
+    }
+
+    /** An absolutely intangible body cannot strike either. */
+    @Override
+    public float modifyOutgoingDamage(LivingEntity attacker, LivingEntity target, Hero hero, ModifierEntry entry,
+            IHeroData data, DamageSource source, float amount) {
+        boolean absolute = entry != null && MovementHelper.getBoolean(entry.getConfig(), "isAbsolute", false);
+        return absolute && data != null && data.getBoolean(DATA_INTANGIBLE) && source != null && isMelee(source)
+                ? 0.0f : amount;
     }
 }
