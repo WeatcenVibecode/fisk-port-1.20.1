@@ -1,4 +1,11 @@
 {
+  "block.fiskheroes.moonshroom": "Лунный гриб",
+  "block.fiskheroes.moonshroom_cap": "Шляпка лунного гриба",
+  "block.fiskheroes.moonshroom_stem": "Ножка лунного гриба",
+  "block.fiskheroes.moonshroom_bricks": "Грибные кирпичи",
+  "block.fiskheroes.moonshroom_brick_stairs": "Ступени из грибных кирпичей",
+  "block.fiskheroes.moonshroom_brick_slab": "Плита из грибных кирпичей",
+  "item.fiskheroes.moonshroom_rod": "Грибная палка",
   "block.fiskheroes.heart_shaped_herb_plant": "Трава в форме сердца",
   "item.fiskheroes.heart_shaped_herb_root": "Корень травы в форме сердца",
   "item.fiskheroes.heart_shaped_herb": "Трава в форме сердца",

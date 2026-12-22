@@ -173,6 +173,21 @@ public final class BlocksItemsModule {
                     .instabreak().sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    public static final RegistryObject<Block> MOONSHROOM = registerBlock("moonshroom",
+            () -> new com.fiskmods.heroes.common.world.moon.MoonshroomBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PLANT).noCollission().instabreak().sound(SoundType.GRASS).lightLevel(s -> 7)));
+    public static final RegistryObject<Block> MOONSHROOM_CAP = registerBlock("moonshroom_cap",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.2f, 0.2f).lightLevel(s -> 11)));
+    public static final RegistryObject<Block> MOONSHROOM_STEM = registerBlock("moonshroom_stem",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.2f, 0.2f).lightLevel(s -> 0)));
+    public static final RegistryObject<Block> MOONSHROOM_BRICKS = registerBlock("moonshroom_bricks",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.4f, 2.0f).lightLevel(s -> 0)));
+    public static final RegistryObject<Block> MOONSHROOM_BRICK_STAIRS = registerBlock("moonshroom_brick_stairs",
+            () -> new net.minecraft.world.level.block.StairBlock(() -> MOONSHROOM_BRICKS.get().defaultBlockState(),
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.4f, 2.0f).lightLevel(s -> 0)));
+    public static final RegistryObject<Block> MOONSHROOM_BRICK_SLAB = registerBlock("moonshroom_brick_slab",
+            () -> new net.minecraft.world.level.block.SlabBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).sound(SoundType.WOOD).strength(0.4f, 2.0f).lightLevel(s -> 0)));
+
     public static final RegistryObject<Block> NEXUS_SOIL = registerBlock("nexus_soil",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).sound(SoundType.GRAVEL).strength(2.5f, 6.0f).lightLevel(s -> 4)));
 
@@ -225,6 +240,7 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> CREETLE_SPAWN_EGG = registerItem("creetle_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(
                     com.fiskmods.heroes.common.entity.EntitiesWorldModule.CREETLE, 5915790, 5159568, new Item.Properties()));
+    public static final RegistryObject<Item> MOONSHROOM_ROD = registerItem("moonshroom_rod", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_INGOT = registerItem("vibranium_ingot", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_NUGGET = registerItem("vibranium_nugget", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RAW_VIBRANIUM = registerItem("raw_vibranium", () -> new Item(new Item.Properties()));

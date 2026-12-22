@@ -1,4 +1,11 @@
 {
+  "block.fiskheroes.moonshroom": "Moonshroom",
+  "block.fiskheroes.moonshroom_cap": "Moonshroom Cap",
+  "block.fiskheroes.moonshroom_stem": "Moonshroom Stem",
+  "block.fiskheroes.moonshroom_bricks": "Moonshroom Bricks",
+  "block.fiskheroes.moonshroom_brick_stairs": "Moonshroom Brick Stairs",
+  "block.fiskheroes.moonshroom_brick_slab": "Moonshroom Brick Slab",
+  "item.fiskheroes.moonshroom_rod": "Moonshroom Rod",
   "block.fiskheroes.heart_shaped_herb_plant": "Heart-Shaped Herb",
   "item.fiskheroes.heart_shaped_herb_root": "Heart-Shaped Herb Root",
   "entity.fiskheroes.creetle": "Creetle",

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:moonshroom_stem"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:moonshroom_bricks",
+    "count": 4
+  }
+}

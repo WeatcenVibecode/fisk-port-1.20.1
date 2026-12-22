@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "shape=0": {
+      "model": "fiskheroes:block/moonshroom_0"
+    },
+    "shape=1": {
+      "model": "fiskheroes:block/moonshroom_1"
+    },
+    "shape=2": {
+      "model": "fiskheroes:block/moonshroom_2"
+    },
+    "shape=3": {
+      "model": "fiskheroes:block/moonshroom_3"
+    },
+    "shape=4": {
+      "model": "fiskheroes:block/moonshroom_4"
+    }
+  }
+}
