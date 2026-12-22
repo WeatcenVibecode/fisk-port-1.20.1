@@ -45,6 +45,13 @@ public final class FiskTagGameManager {
                     double[] clamped = ARENA.getBounds().clamp(sp.getX(), sp.getY(), sp.getZ());
                     sp.teleportTo(clamped[0], clamped[1], clamped[2]);
                 }
+                // The class suit worn gives its health and armour; without one the defaults stand
+                float health = com.fiskmods.heroes.common.item.weapons.WeaponRaycastHelper.getHeroAttributeBonus(sp,
+                        com.fiskmods.heroes.common.hero.HeroAttribute.FISKTAG_HEALTH);
+                float armor = com.fiskmods.heroes.common.item.weapons.WeaponRaycastHelper.getHeroAttributeBonus(sp,
+                        com.fiskmods.heroes.common.hero.HeroAttribute.FISKTAG_ARMOR);
+                stats.updateClassStats(health > 0 ? (float) Math.ceil(health) : FiskTagPlayerStats.DEFAULT_MAX_HEALTH,
+                        (float) Math.ceil(armor));
                 positions.put(sp.getUUID(), new double[]{sp.getX(), sp.getY(), sp.getZ()});
             }
         }

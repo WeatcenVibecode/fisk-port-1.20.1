@@ -14,6 +14,7 @@ public final class FiskTagPlayerStats {
     private float health = DEFAULT_MAX_HEALTH;
     private float maxHealth = DEFAULT_MAX_HEALTH;
     private float shieldHealth = 0.0f;
+    private float maxArmor = 0.0f;
     private int kills = 0;
     private int deaths = 0;
     private int points = 0;
@@ -48,6 +49,23 @@ public final class FiskTagPlayerStats {
     public int getRespawnTicks() { return respawnTicks; }
     public String getSelectedWeaponId() { return selectedWeaponId; }
     public void setSelectedWeaponId(String selectedWeaponId) { this.selectedWeaponId = selectedWeaponId; }
+
+    /** Original {@code FTPlayerData.updateHealthAndArmor}: the worn class sets the limits, full stays full. */
+    public void updateClassStats(float health, float armor) {
+        float prevMaxHealth = maxHealth;
+        float prevMaxArmor = maxArmor;
+        maxHealth = Math.max(1.0f, health);
+        maxArmor = Math.max(0.0f, armor);
+        if (!alive) {
+            return;
+        }
+        if (this.health > maxHealth || prevMaxHealth < maxHealth && this.health >= prevMaxHealth) {
+            this.health = maxHealth;
+        }
+        if (shieldHealth > maxArmor || prevMaxArmor < maxArmor && shieldHealth >= prevMaxArmor) {
+            shieldHealth = maxArmor;
+        }
+    }
 
     public void addPoints(int delta) {
         this.points = Math.max(0, this.points + delta);
@@ -102,14 +120,14 @@ public final class FiskTagPlayerStats {
     public void respawn() {
         this.alive = true;
         this.health = maxHealth;
-        this.shieldHealth = 0.0f;
+        this.shieldHealth = maxArmor;
         this.respawnTicks = 0;
     }
 
     public void resetForNewMatch(float maxHealth) {
         this.maxHealth = Math.max(1.0f, maxHealth);
         this.health = this.maxHealth;
-        this.shieldHealth = 0.0f;
+        this.shieldHealth = maxArmor;
         this.kills = 0;
         this.deaths = 0;
         this.points = 0;
