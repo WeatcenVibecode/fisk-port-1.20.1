@@ -125,7 +125,7 @@ public class RenderEntityProxy {
 
     public double loop(double period) {
         if (period <= 0.0) return 0.0;
-        return (tickCount + partialTick) % period;
+        return (tickCount + partialTick) / period % 1.0; // original loopClient: the phase from 0 to 1
     }
 
     public double ticksExisted() {
