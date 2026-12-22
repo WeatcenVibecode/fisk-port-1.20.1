@@ -230,10 +230,11 @@ public class FiskTagWeaponItem extends Item {
         Vec3 eyePos = shooter.getEyePosition();
         Vec3 baseLook = shooter.getLookAngle();
         List<FiskTagWeaponDef.ProjectileDef> projDefs = def.projectiles().isEmpty()
-                ? List.of(new FiskTagWeaponDef.ProjectileDef("BEAM", 1, 0.5f, 64.0f, 32.0f, null, 0.0f, 0, false, 1))
+                ? List.of(new FiskTagWeaponDef.ProjectileDef("BEAM", 1, 0.5f, 64.0f, 32.0f, null, 0.0f, 0, false, 1, null))
                 : def.projectiles();
 
         List<Vec3> beamEnds = new ArrayList<>();
+        List<Vec3> arcs = new ArrayList<>();
         for (FiskTagWeaponDef.ProjectileDef proj : projDefs) {
             int count = Math.max(1, proj.count());
             float range = proj.range() > 0 ? proj.range() : 64.0f;
@@ -278,6 +279,13 @@ public class FiskTagWeaponItem extends Item {
                     applyLaserHit(level, shooter, target, headshot, hitDamage, match);
                 }
 
+                if (proj.arc() != null && wall == null && (entityHit != null || blockHit.getType() != HitResult.Type.MISS)) {
+                    Entity struck = entityHit != null ? entityHit.getEntity() : null;
+                    Vec3 from = struck != null ? beamEnd
+                            : beamEnd.add(Vec3.atLowerCornerOf(blockHit.getDirection().getNormal()).scale(0.1));
+                    arc(level, shooter, team, proj, struck, from, def.damage() * power, match, arcs);
+                }
+
                 if ("EXPLOSION".equalsIgnoreCase(proj.impactType()) && proj.impactRadius() > 0) {
                     level.explode(shooter, beamEnd.x, beamEnd.y, beamEnd.z,
                             Math.min(4.0f, proj.impactRadius()), Level.ExplosionInteraction.NONE);
@@ -287,7 +295,7 @@ public class FiskTagWeaponItem extends Item {
 
         FiskTagWeaponAnimation.onShot(shooter, def);
         if (shooter instanceof ServerPlayer serverShooter) {
-            FiskTagNetwork.sendToTrackingAndSelf(serverShooter, new FiskTagShotPacket(shooter.getId(), beamEnds));
+            FiskTagNetwork.sendToTrackingAndSelf(serverShooter, new FiskTagShotPacket(shooter.getId(), beamEnds, arcs));
         }
 
         com.fiskmods.heroes.common.sound.FiskSoundEvents.play(shooter, def.shootSound(), 1.0f, 1.0f);
@@ -299,6 +307,41 @@ public class FiskTagWeaponItem extends Item {
             if (remaining <= 0) {
                 startReload(stack, def);
             }
+        }
+    }
+
+    /** Jumps from body to body, each at most once; a shot that struck a body first reaches farther. */
+    private void arc(ServerLevel level, Player shooter, FiskTagTeam team, FiskTagWeaponDef.ProjectileDef proj,
+                     @Nullable Entity struck, Vec3 from, float damage, FiskTagMatch match, List<Vec3> segments) {
+        float reach = struck != null ? proj.arc().rangeOnHit() : proj.arc().range();
+        java.util.Set<Entity> done = new java.util.HashSet<>();
+        if (struck != null) {
+            done.add(struck);
+        }
+        Vec3 at = from;
+        for (int bounce = 0; bounce <= proj.maxArcs(); bounce++) {
+            Vec3 source = at;
+            LivingEntity next = level.getEntitiesOfClass(LivingEntity.class, new AABB(source, source).inflate(reach),
+                            e -> e != shooter && e.isAlive() && !e.isSpectator() && !done.contains(e)
+                                    && !e.isAlliedTo(shooter)
+                                    && (team == FiskTagTeam.NONE || !(e instanceof Player p)
+                                            || match.getPlayer(p.getUUID()) == null
+                                            || match.getPlayer(p.getUUID()).getTeam() != team)
+                                    && level.clip(new ClipContext(source, e.getBoundingBox().getCenter(),
+                                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter))
+                                            .getType() == HitResult.Type.MISS)
+                    .stream()
+                    .min(java.util.Comparator.comparingDouble(e -> e.getBoundingBox().getCenter().distanceToSqr(source)))
+                    .orElse(null);
+            if (next == null) {
+                return;
+            }
+            done.add(next);
+            at = next.getBoundingBox().getCenter();
+            segments.add(source);
+            segments.add(at);
+            next.invulnerableTime = 0;
+            applyLaserHit(level, shooter, next, false, damage, match);
         }
     }
 

@@ -64,8 +64,12 @@ public record FiskTagWeaponDef(
             float impactRadius,
             int maxArcs,
             boolean piercing,
-            int trail
+            int trail,
+            @Nullable Arc arc
     ) {}
+
+    /** Original {@code ImpactArc}: the shot jumps on from what it struck to the nearest body. */
+    public record Arc(float range, float rangeOnHit, float speed, int trail) {}
 
     public float primaryRange() {
         if (projectiles.isEmpty()) return 64.0f;

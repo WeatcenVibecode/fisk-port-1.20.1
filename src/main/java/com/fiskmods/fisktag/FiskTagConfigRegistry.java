@@ -123,16 +123,23 @@ public final class FiskTagConfigRegistry {
                 String impactType = null;
                 float impactRadius = 0.0f;
                 int maxArcs = 0;
+                FiskTagWeaponDef.Arc arc = null;
                 if (p.has("impact") && p.get("impact").isJsonObject()) {
                     JsonObject imp = p.getAsJsonObject("impact");
                     impactType = imp.has("type") ? imp.get("type").getAsString() : null;
                     impactRadius = imp.has("radius") ? imp.get("radius").getAsFloat()
                             : (imp.has("rangeOnHit") ? imp.get("rangeOnHit").getAsFloat() : 0.0f);
                     maxArcs = imp.has("maxArcs") ? imp.get("maxArcs").getAsInt() : 0;
+                    if ("ARC".equalsIgnoreCase(impactType)) {
+                        float reach = number(imp, "range", 2.0f);
+                        arc = new FiskTagWeaponDef.Arc(reach, number(imp, "rangeOnHit", reach), number(imp, "speed", 4.0f),
+                                (int) number(imp, "trail", 4));
+                        maxArcs = imp.has("maxArcs") ? maxArcs : 3;
+                    }
                 }
                 int trail = p.has("trail") ? p.get("trail").getAsInt() : 0;
                 projectiles.add(new FiskTagWeaponDef.ProjectileDef(
-                        type, count, spread, range, speed, impactType, impactRadius, maxArcs, piercing, trail));
+                        type, count, spread, range, speed, impactType, impactRadius, maxArcs, piercing, trail, arc));
             }
         }
 

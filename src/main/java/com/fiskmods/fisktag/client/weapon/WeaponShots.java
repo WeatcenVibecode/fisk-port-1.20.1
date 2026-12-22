@@ -59,7 +59,7 @@ public final class WeaponShots {
     private WeaponShots() {}
 
     /** A {@code FiskTagShotPacket} arrived. */
-    public static void shot(int shooterId, List<Vec3> ends) {
+    public static void shot(int shooterId, List<Vec3> ends, List<Vec3> arcs) {
         Minecraft mc = Minecraft.getInstance();
         Entity entity = mc.level == null ? null : mc.level.getEntity(shooterId);
         if (!(entity instanceof LivingEntity shooter)) {
@@ -88,6 +88,19 @@ public final class WeaponShots {
                     double duration = Math.max(1.0e-3, shooter.getEyePosition().distanceTo(end) / speed);
                     TRACERS.add(new Tracer(from, end, duration, trail, beam.definition(), beam.rgb(), entry.size, entry.seed,
                             scale / 16.0f));
+                }
+                // Each jump starts when the shot before it has arrived
+                if (projectile.arc() != null) {
+                    double delay = shooter.getEyePosition().distanceTo(ends.get(0)) / speed;
+                    for (int i = 0; i + 1 < arcs.size(); i += 2) {
+                        double duration = Math.max(1.0e-3,
+                                arcs.get(i).distanceTo(arcs.get(i + 1)) / Math.max(0.1, projectile.arc().speed()));
+                        Tracer jump = new Tracer(arcs.get(i), arcs.get(i + 1), duration, Math.max(1, projectile.arc().trail()),
+                                beam.definition(), beam.rgb(), entry.size, entry.seed + i, scale / 16.0f);
+                        jump.progress = -(int) delay;
+                        TRACERS.add(jump);
+                        delay += duration;
+                    }
                 }
             }
         }
