@@ -89,7 +89,6 @@ class EntitiesWorldTest {
                 "com.fiskmods.heroes.common.projectile.GrapplingHookEntity$GrappleState",
                 "com.fiskmods.heroes.common.projectile.ThrownShieldEntity",
                 "com.fiskmods.heroes.common.entity.TentacleEntity",
-                "com.fiskmods.heroes.common.entity.TentacleEntity$TentacleMode",
                 "com.fiskmods.heroes.common.entity.ShadowDomeEntity",
                 "com.fiskmods.heroes.common.entity.SentryEntity",
                 "com.fiskmods.heroes.common.entity.SentryEntity$SentryBehaviorMode",

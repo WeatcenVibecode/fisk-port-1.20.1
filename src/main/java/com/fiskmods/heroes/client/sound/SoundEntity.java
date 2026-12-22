@@ -7,6 +7,7 @@ import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -18,10 +19,13 @@ public final class SoundEntity {
     /** Longest beam the original heat vision draws. */
     private static final double BEAM_RANGE = 64.0;
 
-    private final LivingEntity entity;
+    private final Entity entity;
+    /** Null for sounds on entities that are not alive, such as the tentacles. */
+    private final LivingEntity living;
 
-    SoundEntity(LivingEntity entity) {
+    SoundEntity(Entity entity) {
         this.entity = entity;
+        this.living = entity instanceof LivingEntity alive ? alive : null;
     }
 
     public Object getData(String key) {
@@ -31,7 +35,7 @@ public final class SoundEntity {
         if ("fiskheroes:heat_vision_length".equals(key)) {
             return beamLength(entity);
         }
-        IHeroData data = HeroDataProvider.get(entity).orElse(null);
+        IHeroData data = living == null ? null : HeroDataProvider.get(living).orElse(null);
         return data == null ? 0 : data.getForScript(key);
     }
 
@@ -39,11 +43,11 @@ public final class SoundEntity {
         return getData(key);
     }
 
-    static boolean isMoving(LivingEntity entity) {
+    static boolean isMoving(Entity entity) {
         return entity.distanceToSqr(entity.xOld, entity.yOld, entity.zOld) > 1.0E-6;
     }
 
-    static double beamLength(LivingEntity entity) {
+    static double beamLength(Entity entity) {
         Vec3 from = entity.getEyePosition();
         HitResult hit = entity.level().clip(new ClipContext(from, from.add(entity.getLookAngle().scale(BEAM_RANGE)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
@@ -51,11 +55,11 @@ public final class SoundEntity {
     }
 
     public double getHealth() {
-        return entity.getHealth();
+        return living == null ? 0 : living.getHealth();
     }
 
     public double getMaxHealth() {
-        return entity.getMaxHealth();
+        return living == null ? 0 : living.getMaxHealth();
     }
 
     public boolean isSprinting() {
@@ -75,7 +79,7 @@ public final class SoundEntity {
     }
 
     public boolean isUsingItem() {
-        return entity.isUsingItem();
+        return living != null && living.isUsingItem();
     }
 
     public boolean isInControlPoint() {
@@ -83,7 +87,7 @@ public final class SoundEntity {
     }
 
     public boolean isWearingFullSuit() {
-        Hero hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(entity);
+        Hero hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(living);
         return hero != null;
     }
 
@@ -101,11 +105,11 @@ public final class SoundEntity {
     }
 
     public HeldItem getHeldItem() {
-        return new HeldItem(entity.getMainHandItem());
+        return new HeldItem(living == null ? ItemStack.EMPTY : living.getMainHandItem());
     }
 
     public ArmorPiece getWornChestplate() {
-        Hero hero = SuperheroArmorItem.getHero(entity.getItemBySlot(EquipmentSlot.CHEST));
+        Hero hero = SuperheroArmorItem.getHero(living == null ? ItemStack.EMPTY : living.getItemBySlot(EquipmentSlot.CHEST));
         return new ArmorPiece(hero == null ? "" : hero.getId().toString());
     }
 

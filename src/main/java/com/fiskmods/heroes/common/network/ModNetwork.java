@@ -50,6 +50,10 @@ public final class ModNetwork {
                 SoundEventPacket::encode, SoundEventPacket::decode, SoundEventPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
+        CHANNEL.registerMessage(packetId++, TentacleAnchorPacket.class,
+                TentacleAnchorPacket::encode, TentacleAnchorPacket::decode, TentacleAnchorPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+
         BlocksItemsModule.registerPackets(CHANNEL, () -> packetId++);
     }
 

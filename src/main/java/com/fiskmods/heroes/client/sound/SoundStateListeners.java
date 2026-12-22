@@ -47,6 +47,8 @@ public final class SoundStateListeners {
         flag("fiskheroes:energy_charging", SoundTrigger.CHARGE, null, "energy_manipulation");
         flag("fiskheroes:sonic_waves", SoundTrigger.SHOOT, SoundTrigger.SHOOT_STOP, "sonic_waves");
         flag("fiskheroes:punch_charged", SoundTrigger.CHARGED, null, "charged_punch");
+        flag("fiskheroes:tentacles", SoundTrigger.ENABLE, null, "tentacles");
+        flag("fiskheroes:tentacles_retracting", SoundTrigger.DISABLE, null, "tentacles");
         beam("fiskheroes:heat_vision", "heat_vision");
         beam("fiskheroes:energy_projection", "energy_projection");
 
@@ -162,6 +164,9 @@ public final class SoundStateListeners {
     private static double number(@Nullable Object value, double fallback) {
         if (value instanceof Boolean b) {
             return b ? 1.0 : 0.0;
+        }
+        if (value instanceof String s) {
+            return s.isEmpty() ? fallback : 1.0;
         }
         return value instanceof Number n ? n.doubleValue() : fallback;
     }

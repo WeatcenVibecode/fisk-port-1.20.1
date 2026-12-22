@@ -158,6 +158,7 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:dyn/nanites", false, false);
                 data.set("fiskheroes:dyn/nanite_timer", 0.0f, false);
                 data.set("fiskheroes:dyn/nanite_cooldown", 0.0f, true);
+                com.fiskmods.heroes.common.hero.modifier.combat.TentaclesModifier.clear(data);
                 data.set("fiskheroes:shield_timer", 0.0f, false);
                 data.set("fiskheroes:shield_blocking_timer", 0.0f, false);
                 data.set("fiskheroes:blade_timer", 0.0f, false);
@@ -219,6 +220,7 @@ public final class HeroEventHandler {
             boolean hasWallCrawl = false;
             boolean hasSlowMo = false;
             boolean hasFrostWalk = false;
+            boolean hasTentacles = false;
             boolean hasAnyFlight = false;
             for (ModifierEntry entry : activeModifiers) {
                 String modPath = entry.getBaseId().getPath();
@@ -233,6 +235,7 @@ public final class HeroEventHandler {
                 else if ("wall_crawling".equals(modPath)) hasWallCrawl = true;
                 else if ("slow_motion".equals(modPath)) hasSlowMo = true;
                 else if ("frost_walking".equals(modPath)) hasFrostWalk = true;
+                else if ("tentacles".equals(modPath)) hasTentacles = true;
                 IHeroModifier modifier = ModifierRegistry.get(entry.getBaseId());
                 modifier.tick(player, hero, entry, data);
             }
@@ -269,6 +272,9 @@ public final class HeroEventHandler {
                     player.refreshDimensions();
                 }
                 data.set("fiskheroes:size_state", 0, false);
+            }
+            if (!hasTentacles) {
+                com.fiskmods.heroes.common.hero.modifier.combat.TentaclesModifier.clear(data);
             }
             if (!hasIntangibility && data.getBoolean("fiskheroes:intangible")) {
                 data.set("fiskheroes:intangible", false, true);

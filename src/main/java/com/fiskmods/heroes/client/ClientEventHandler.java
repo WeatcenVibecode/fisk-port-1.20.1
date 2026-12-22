@@ -42,6 +42,15 @@ public final class ClientEventHandler {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.EQUIPMENT_SCROLL,
                     event.getScrollDelta() > 0.0 ? -1 : 1, true));
             event.setCanceled(true);
+            return;
+        }
+        // While a tentacle holds something the wheel moves it closer or further instead of switching slots
+        var data = HeroDataProvider.get(mc.player).orElse(null);
+        if (data != null && com.fiskmods.heroes.common.hero.modifier.combat.TentaclesModifier.isDeployed(data)
+                && data.getInt("fiskheroes:grab_id") > -1) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.TENTACLE_SCROLL,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
         }
     }
 
@@ -65,6 +74,7 @@ public final class ClientEventHandler {
         HeroDataProvider.get(mc.player).ifPresent(data -> {
             ControlledFlightClient.tick(mc, mc.player, data);
             GlideClient.tick(mc.player, data);
+            TentacleLiftClient.tick(mc.player, hero, data);
             // Hold-to-aim + Right-Click-to-fire for non-charging hold attacks (repulsor_blast, energy_bolt/crab cannon)
             // Use raw isDown() edge detection because vanilla handleKeybinds() consumes keyUse clicks earlier in the tick.
             boolean useDown = mc.options.keyUse.isDown();

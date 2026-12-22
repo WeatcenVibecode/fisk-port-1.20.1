@@ -2,7 +2,6 @@ package com.fiskmods.heroes.client;
 
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.fiskmods.heroes.common.hero.Hero;
-import com.fiskmods.heroes.common.hero.HeroHelper;
 import com.fiskmods.heroes.common.hero.ModifierEntry;
 import com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper;
 import com.fiskmods.heroes.common.hero.modifier.combat.TentaclesModifier;
@@ -23,15 +22,7 @@ public final class TentacleLiftClient {
     private TentacleLiftClient() {}
 
     public static void tick(LocalPlayer player, Hero hero, IHeroData data) {
-        ModifierEntry entry = null;
-        if (data.getBoolean(TentaclesModifier.KEY_TENTACLES)) {
-            for (ModifierEntry e : HeroHelper.getActiveModifiers(hero, HeroHelper.createProxy(player, data))) {
-                if ("tentacles".equals(e.getBaseId().getPath())) {
-                    entry = e;
-                    break;
-                }
-            }
-        }
+        ModifierEntry entry = TentaclesModifier.isDeployed(data) ? TentaclesModifier.entry(player, hero) : null;
         if (entry == null) {
             toggleTimer = 0;
             prevJump = false;
@@ -63,20 +54,16 @@ public final class TentacleLiftClient {
         }
         prevJump = jump;
 
-        if (!lift || player.getAbilities().flying || !TentaclesModifier.isClimbing(player, cfg)) {
+        if (!lift || !TentaclesModifier.isClimbing(player, data, cfg)) {
             return;
         }
         float speed = (float) CombatHelper.getDouble(climb, "speed", 0.1);
         if (player.isInWater()) {
             speed *= 0.7f;
         }
-        // Shared part of the original: cancel gravity and damp the motion
-        Vec3 m = player.getDeltaMovement();
-        double y = m.y + (player.isInWater() ? 0.02 : 0.078);
-        player.setDeltaMovement(m.x * 0.9, y * 0.9, m.z * 0.9);
-        player.fallDistance = 0.0f;
+        TentaclesModifier.lift(player); // cancel gravity and damp the motion
         // Client input part
-        m = player.getDeltaMovement();
+        Vec3 m = player.getDeltaMovement();
         double vy = m.y;
         if (jump) {
             vy += speed;

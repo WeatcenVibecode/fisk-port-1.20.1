@@ -29,7 +29,8 @@ final class FlightAutotestScript {
     /** Scripted-input scenarios are recognised by file name: {@code flight_*} (take-off, boost, roll, dive) and {@code walk_*}. */
     static boolean isScripted(String fileName) {
         return fileName.startsWith("flight_") || fileName.startsWith("walk_") || fileName.startsWith("web_")
-                || fileName.startsWith("sentry_") || fileName.startsWith("weapon_");
+                || fileName.startsWith("sentry_") || fileName.startsWith("weapon_")
+                || fileName.startsWith("ock_");
     }
 
     static void releaseKeys(Minecraft mc) {
@@ -43,6 +44,10 @@ final class FlightAutotestScript {
     }
 
     static void tick(Minecraft mc, int t, String fileName) {
+        if (fileName.startsWith("ock_")) {
+            OckAutotestScript.tick(mc, t, fileName);
+            return;
+        }
         if (fileName.startsWith("weapon_")) {
             WeaponAutotestScript.tick(mc, t, fileName);
             return;

@@ -43,7 +43,9 @@ public class HeroKeyBindPacket {
         /** Scroll wheel while rappelling: value is the direction. */
         WEB_RAPPEL,
         /** The local client attached to (value 1) or let go of (0) a ceiling. */
-        CEILING_CRAWL
+        CEILING_CRAWL,
+        /** Scroll wheel while a tentacle holds something: value is the direction. */
+        TENTACLE_SCROLL
     }
 
     private final ActionType action;
@@ -138,10 +140,15 @@ public class HeroKeyBindPacket {
                     }
                     case EQUIP_SLOT -> SuitWeapons.swap(player, hero, pkt.value);
                     case TENTACLE_LIFT -> {
-                        boolean hasTentacles = HeroHelper.getActiveModifiers(hero, proxy).stream()
-                                .anyMatch(e -> "tentacles".equals(e.getBaseId().getPath()));
-                        if (hasTentacles && data.getBoolean(TentaclesModifier.KEY_TENTACLES)) {
+                        ModifierEntry tentacles = TentaclesModifier.entry(player, hero);
+                        if (tentacles != null && TentaclesModifier.isDeployed(data)) {
                             data.set(TentaclesModifier.KEY_LIFT, pkt.value != 0, true);
+                        }
+                    }
+                    case TENTACLE_SCROLL -> {
+                        ModifierEntry tentacles = TentaclesModifier.entry(player, hero);
+                        if (tentacles != null) {
+                            TentaclesModifier.scroll(data, tentacles, pkt.value);
                         }
                     }
                     case SPEED_DELTA -> {

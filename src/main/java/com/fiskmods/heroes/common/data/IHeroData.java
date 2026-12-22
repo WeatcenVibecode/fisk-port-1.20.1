@@ -20,8 +20,7 @@ public interface IHeroData {
             "fiskheroes:web_rope_id", -1,
             "fiskheroes:ticks_since_swinging", 32767,
             "fiskheroes:ticks_since_gunshot", 32767,
-            "fiskheroes:grab_id", -1,
-            "fiskheroes:tentacle_grab_id", -1);
+            "fiskheroes:grab_id", -1);
 
     default Object getForScript(String key) {
         // Original interpolated variables expose "prev_" values; the port keeps one value per tick
@@ -29,6 +28,9 @@ public interface IHeroData {
             return getForScript("fiskheroes:" + key.substring("fiskheroes:prev_".length()));
         }
         Object val = getRaw(key);
+        if (val == null && "fiskheroes:tentacles".equals(key)) {
+            return null; // scripts tell deployed tentacles apart by the variable being set
+        }
         return val != null ? val : DEFAULTS.getOrDefault(key, 0);
     }
 

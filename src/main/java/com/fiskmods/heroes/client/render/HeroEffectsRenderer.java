@@ -9,7 +9,6 @@ import com.fiskmods.heroes.client.render.effect.EffectRenderUtil;
 import com.fiskmods.heroes.client.render.effect.MaskOverlayEffectRenderer;
 import com.fiskmods.heroes.client.render.effect.ModelDetailsEffectRenderer;
 import com.fiskmods.heroes.client.render.effect.ShieldEffectRenderer;
-import com.fiskmods.heroes.client.render.effect.TentacleEffectRenderer;
 import com.fiskmods.heroes.common.data.IHeroData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -102,20 +101,6 @@ public final class HeroEffectsRenderer {
         }
     }
 
-    public static void renderFirstPersonTentacles(
-            PoseStack poseStack,
-            MultiBufferSource buffers,
-            int packedLight,
-            HeroRenderer heroRenderer,
-            RenderEntityProxy entityProxy,
-            IHeroData data,
-            @Nullable LivingEntity entity,
-            float partialTick,
-            float timeTicks
-    ) {
-        TentacleEffectRenderer.renderFirstPersonTentacles(poseStack, buffers, packedLight, heroRenderer, entityProxy, data, entity, partialTick, timeTicks);
-    }
-
     public static void renderActiveBeams(
             PoseStack poseStack,
             MultiBufferSource buffers,
@@ -128,21 +113,6 @@ public final class HeroEffectsRenderer {
             float timeTicks
     ) {
         BeamEffectRenderer.renderActiveBeams(poseStack, buffers, model, heroRenderer, entity, data, entityProxy, isFirstPersonArm, timeTicks);
-    }
-
-    public static void renderTentacles(
-            PoseStack poseStack,
-            MultiBufferSource buffers,
-            int packedLight,
-            @Nullable HumanoidModel<?> model,
-            HeroRenderer heroRenderer,
-            RenderEntityProxy entityProxy,
-            IHeroData data,
-            @Nullable LivingEntity entity,
-            float partialTick,
-            float timeTicks
-    ) {
-        TentacleEffectRenderer.renderTentacles(poseStack, buffers, packedLight, model, heroRenderer, entityProxy, data, entity, partialTick, timeTicks);
     }
 
     @Nullable

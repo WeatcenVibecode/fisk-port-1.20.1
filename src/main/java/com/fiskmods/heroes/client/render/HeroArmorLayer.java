@@ -169,7 +169,8 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                 poseStack.popPose();
             }
             HeroEffectsRenderer.renderActiveBeams(poseStack, buffers, outerArmorModel, fullRenderer, entity, data, proxy, false, ageInTicks);
-            HeroEffectsRenderer.renderTentacles(poseStack, buffers, packedLight, outerArmorModel, fullRenderer, proxy, data, entity, partialTick, ageInTicks);
+            // The arms are drawn in the world later; they only need to know how the back is posed
+            com.fiskmods.heroes.client.render.effect.TentacleEffectRenderer.captureBody(entity, outerArmorModel.body);
         }
     }
 

@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -38,7 +39,7 @@ public final class FiskSoundEvents {
      * Plays a sound at an entity. Sound events ({@code events/sounds/*.json}) are played by the clients, which loop, fade and
      * stop them as the event describes; {@code volume} and {@code pitch} only apply to plain sounds.
      */
-    public static void play(@Nullable LivingEntity entity, @Nullable String rawSoundId, float volume, float pitch) {
+    public static void play(@Nullable Entity entity, @Nullable String rawSoundId, float volume, float pitch) {
         if (entity == null || entity.level() == null || entity.level().isClientSide() || rawSoundId == null || rawSoundId.isEmpty()) {
             return;
         }
@@ -56,12 +57,12 @@ public final class FiskSoundEvents {
                 source, volume, pitch);
     }
 
-    public static void play(LivingEntity entity, Iterable<String> soundIds) {
+    public static void play(Entity entity, Iterable<String> soundIds) {
         soundIds.forEach(id -> play(entity, id, 1.0f, 1.0f));
     }
 
     /** Original {@code SoundDispatcher.dispatchAtEntity} on the server: to everyone the event's range reaches. */
-    private static void send(LivingEntity entity, String eventId) {
+    private static void send(Entity entity, String eventId) {
         ResourceLocation event = parseRL(eventId);
         SoundRange range = SoundRange.get(event);
         if (range.distance() <= 0.0f) {
@@ -76,7 +77,7 @@ public final class FiskSoundEvents {
             ModNetwork.send(PacketDistributor.DIMENSION.with(() -> entity.level().dimension()), packet);
         } else {
             ModNetwork.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(entity.getX(), entity.getY(),
-                    entity.getZ(), range.distance() * Math.max(1.0f, entity.getScale()), entity.level().dimension())), packet);
+                    entity.getZ(), range.distance() * Math.max(1.0f, entity instanceof LivingEntity living ? living.getScale() : 1.0f), entity.level().dimension())), packet);
         }
     }
 

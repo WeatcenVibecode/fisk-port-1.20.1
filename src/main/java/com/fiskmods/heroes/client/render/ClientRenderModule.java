@@ -352,18 +352,6 @@ public final class ClientRenderModule {
                     mc.player.tickCount + event.getPartialTick()
             );
         }
-        // Render first-person tentacle lunges (Doctor Octopus) when jab/grab/strike is active
-        HeroEffectsRenderer.renderFirstPersonTentacles(
-                event.getPoseStack(),
-                event.getMultiBufferSource(),
-                event.getPackedLight(),
-                renderer,
-                proxy,
-                data,
-                mc.player,
-                event.getPartialTick(),
-                mc.player.tickCount + event.getPartialTick()
-        );
         HeroEffectsRenderer.renderActiveBeams(
                 event.getPoseStack(),
                 event.getMultiBufferSource(),
@@ -474,6 +462,8 @@ public final class ClientRenderModule {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+
+        com.fiskmods.heroes.client.render.effect.TentacleEffectRenderer.renderAll(event.getPoseStack(), event.getPartialTick());
 
         Hero hero = HeroHelper.getHero(mc.player);
         if (hero == null) return;

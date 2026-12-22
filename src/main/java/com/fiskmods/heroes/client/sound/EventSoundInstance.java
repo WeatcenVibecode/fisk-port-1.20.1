@@ -12,6 +12,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +23,7 @@ import org.mozilla.javascript.Context;
  * script says so, then fades out.
  */
 public final class EventSoundInstance extends AbstractTickableSoundInstance {
-    private final LivingEntity entity;
+    private final Entity entity;
     private final SoundEventDef def;
     private final SoundRange range;
     private final boolean beam;
@@ -35,7 +36,7 @@ public final class EventSoundInstance extends AbstractTickableSoundInstance {
     private float rangeF = 1.0f;
     private boolean broken;
 
-    EventSoundInstance(LivingEntity entity, SoundEventDef def, SoundRange range, boolean beam) {
+    EventSoundInstance(Entity entity, SoundEventDef def, SoundRange range, boolean beam) {
         super(SoundEvent.createVariableRangeEvent(def.sound()),
                 entity instanceof Player ? SoundSource.PLAYERS : SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.entity = entity;
@@ -47,7 +48,8 @@ public final class EventSoundInstance extends AbstractTickableSoundInstance {
         this.delay = 0;
         this.attenuation = range.everywhere() ? Attenuation.NONE : Attenuation.LINEAR;
         if (def.scale() && !range.everywhere() && entity != Minecraft.getInstance().player) {
-            float scale = HeroDataProvider.get(entity).map(d -> d.getFloat("fiskheroes:scale")).orElse(1.0f);
+            float scale = !(entity instanceof LivingEntity living) ? 1.0f
+                    : HeroDataProvider.get(living).map(d -> d.getFloat("fiskheroes:scale")).orElse(1.0f);
             if (scale > 0.0f) {
                 rangeF = scale < 1.0f ? (float) Math.pow(scale, 0.6666666666666666) : scale;
             }
@@ -65,7 +67,7 @@ public final class EventSoundInstance extends AbstractTickableSoundInstance {
         return def;
     }
 
-    public LivingEntity entity() {
+    public Entity entity() {
         return entity;
     }
 

@@ -68,9 +68,13 @@ public final class EntitiesWorldModule {
     public static final RegistryObject<EntityType<TentacleEntity>> TENTACLE = ENTITY_TYPES.register(
             "tentacle",
             () -> EntityType.Builder.<TentacleEntity>of(TentacleEntity::new, MobCategory.MISC)
-                    .sized(0.5f, 0.5f)
-                    .clientTrackingRange(8)
-                    .updateInterval(2)
+                    .sized(0.4f, 0.4f)
+                    .clientTrackingRange(4)
+                    .updateInterval(20)
+                    .setShouldReceiveVelocityUpdates(true)
+                    .fireImmune()
+                    .noSave()
+                    .noSummon()
                     .build("tentacle")
     );
 

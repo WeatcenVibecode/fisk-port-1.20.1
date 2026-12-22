@@ -371,16 +371,6 @@ class CombatModifiersTest {
         }
         assertEquals(0, data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER));
 
-        // Tentacles deploy/timer
-        Hero ock = HeroRegistry.get(new ResourceLocation("fiskheroes", "doctor_octopus"));
-        ModifierEntry tentacleEntry = findModifier("mechanical_smart_arms", "tentacles");
-        CombatModifiers.TENTACLES.onKeyBind(null, ock, tentacleEntry, data, "TENTACLES", true);
-        assertTrue(data.getBoolean(TentaclesModifier.KEY_TENTACLES));
-        for (int i = 0; i < 5; i++) {
-            CombatModifiers.TENTACLES.tick(null, ock, tentacleEntry, data);
-        }
-        assertEquals(1.0f, data.getFloat(TentaclesModifier.KEY_TIMER), 1e-4f);
-
         // Shape-shifting reset
         data.set(ShapeShiftingModifier.KEY_SHIFTED, true, true);
         data.set(ShapeShiftingModifier.KEY_TARGET, "minecraft:zombie", true);

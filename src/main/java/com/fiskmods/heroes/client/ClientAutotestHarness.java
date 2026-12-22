@@ -363,12 +363,6 @@ public final class ClientAutotestHarness {
                     cape.angle(1.0f), cape.curve(1.0f), cape.flare(1.0f),
                     com.fiskmods.heroes.client.render.BodyTransformHook.bodyPitch(mc.player));
         }
-        HeroDataProvider.get(mc.player).ifPresent(d -> LOGGER.info(
-                "[FiskHeroes-Autotest] tentacles {} on={} timer={} grab_id={} grab_timer={} jab_timer={} strike_charge={} strike_timer={}",
-                scenario.fileName(), d.getBoolean("fiskheroes:tentacles"), d.getFloat("fiskheroes:tentacles_timer"),
-                d.getRaw("fiskheroes:tentacle_grab_id"), d.getFloat("fiskheroes:tentacle_grab_timer"),
-                d.getFloat("fiskheroes:tentacle_jab_timer"), d.getFloat("fiskheroes:tentacle_strike_charge"),
-                d.getFloat("fiskheroes:tentacle_strike_timer")));
     }
 
     private static volatile int cameraMarkerId = -1;
@@ -613,7 +607,6 @@ public final class ClientAutotestHarness {
                         hero.getId().getPath(), slot, label);
                 final String heldItemId = HELD_ITEMS.get(hero.getId().getPath());
                 final boolean shieldPrerequisite = "doctor_strange".equals(hero.getId().getPath());
-                final boolean tentaclesPrerequisite = "doctor_octopus".equals(hero.getId().getPath()) && slot != 5;
                 list.add(new Scenario(fileName, hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 34,
                         (sp, data) -> {
                             if (naniteSuit) {
@@ -643,62 +636,14 @@ public final class ClientAutotestHarness {
                             if (shieldPrerequisite) {
                                 data.set("fiskheroes:shield", true, true);
                             }
-                            if (tentaclesPrerequisite && (slot == 1 || slot == 2)) {
-                                spawnTentacleTarget(sp);
-                            }
-                            if (tentaclesPrerequisite) {
-                                // Jab/grab/strike only work with deployed tentacles; slot 5 is the deploy toggle itself.
-                                data.set("fiskheroes:tentacles", true, true);
-                                data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                                data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                            }
                             for (int k = 0; k <= 9; k++) {
                                 HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, k, false));
                             }
                             HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, slot, true));
                         }, true, false));
             }
-            if ("doctor_octopus".equals(hero.getId().getPath())) {
-                list.add(new Scenario(String.format("autotest_%03d_doctor_octopus_slot1_jab_extended.png", idx++),
-                        hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 4,
-                        (sp, data) -> {
-                            data.set("fiskheroes:tentacles", true, true);
-                            data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                            spawnTentacleTarget(sp);
-                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 1, true));
-                        }, true, false));
-                // Quick strike: press+release in one tick, short settle so the lunge (10 ticks) is still in progress.
-                list.add(new Scenario(String.format("autotest_%03d_doctor_octopus_slot3_strike_lunge.png", idx++),
-                        hero.getId().toString(), CameraType.FIRST_PERSON, 0.0f, 0.0f, 5,
-                        (sp, data) -> {
-                            data.set("fiskheroes:tentacles", true, true);
-                            data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                            spawnTentacleTarget(sp);
-                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 3, true));
-                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, 3, false));
-                        }, true, false));
-            }
         }
         return list;
-    }
-
-    /** A motionless villager (tall enough to be hit by the eye-height ray) 3 blocks in front of the player: target for tentacle jab / grab / strike. */
-    private static void spawnTentacleTarget(ServerPlayer sp) {
-        // A passive mob: hostile ones are despawned at once on the peaceful difficulty of the test world.
-        net.minecraft.world.entity.npc.Villager dummy = new net.minecraft.world.entity.npc.Villager(
-                net.minecraft.world.entity.EntityType.VILLAGER, sp.level());
-        dummy.setNoAi(true);
-        dummy.setSilent(true);
-        dummy.setInvulnerable(true);
-        dummy.setPersistenceRequired();
-        dummy.moveTo(0.5, -60.0, 3.5, 180.0f, 0.0f);
-        boolean added = sp.level().addFreshEntity(dummy);
-        LOGGER.info("[FiskHeroes-Autotest] tentacle target villager added={} pos={}", added, dummy.position());
-        if (added) {
-            spawnedEntityIds.add(dummy.getId());
-        }
     }
 
     /**
@@ -720,11 +665,17 @@ public final class ClientAutotestHarness {
             data.set("fiskheroes:beam_shoot_ticks", 40, true);
             data.set("fiskheroes:beam_charge", 1.0f, true);
         };
-        java.util.function.BiConsumer<ServerPlayer, IHeroData> tentacles = (sp, data) -> {
-            data.set("fiskheroes:tentacles", true, true);
-            data.set("fiskheroes:tentacles_timer", 1.0f, true);
-            data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-        };
+        // Doctor Octopus (scripted input, see OckAutotestScript)
+        for (String[] ock : new String[][] {{"ock_idle_back", "50"}, {"ock_idle_side", "50"}, {"ock_idle_fp", "50"},
+                {"ock_jab_3p", "34"}, {"ock_jab_fp", "34"}, {"ock_strike_3p", "65"}, {"ock_grab_3p", "70"},
+                {"ock_lift_3p", "70"}, {"ock_retract_3p", "34"}}) {
+            boolean firstPerson = ock[0].endsWith("_fp");
+            boolean side = ock[0].endsWith("_side") || ock[0].startsWith("ock_jab_3p") || ock[0].startsWith("ock_strike")
+                    || ock[0].startsWith("ock_grab") || ock[0].startsWith("ock_lift");
+            list.add(new Scenario(ock[0] + ".png", "fiskheroes:doctor_octopus",
+                    firstPerson ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK, 0.0f, firstPerson ? 0.0f : 8.0f,
+                    Integer.parseInt(ock[1]), null, side, false));
+        }
 
         // Web slinging and ceiling crawling (scripted input, see WebAutotestScript)
         list.add(new Scenario("web_swing_3p.png", "fiskheroes:spider_man", CameraType.THIRD_PERSON_BACK, 0.0f, -40.0f, 64, null, false, false));
@@ -877,32 +828,6 @@ public final class ClientAutotestHarness {
         list.add(new Scenario("vis_mysterio_charge_fire_fp.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 16, mysterioFire));
         list.add(new Scenario("vis_mysterio_charge_fire_side.png", "fiskheroes:mysterio", CameraType.FIRST_PERSON, 0.0f, 0.0f, 16, mysterioFire, true));
 
-        // Doctor Octopus: idle (gaze-following), jab/strike, flight-mode anchoring, first person
-        list.add(new Scenario("vis_docock_idle_back.png", "fiskheroes:doctor_octopus", CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 24, tentacles));
-        list.add(new Scenario("vis_docock_idle_fp.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, tentacles));
-        list.add(new Scenario("vis_docock_idle_side.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON, 0.0f, 0.0f, 24, tentacles, true));
-        // Lift mode (double-tap jump): only now may the tentacles anchor to blocks
-        list.add(new Scenario("vis_docock_lift_back.png", "fiskheroes:doctor_octopus", CameraType.THIRD_PERSON_BACK, 0.0f, 20.0f, 40,
-                (sp, data) -> {
-                    tentacles.accept(sp, data);
-                    data.set("fiskheroes:tentacle_lift", true, true);
-                }));
-
-        // Jab / grab / strike are driven through the real key handlers (slots 1 / 2 / 3) so a broken ability shows up.
-        for (int slot = 1; slot <= 3; slot++) {
-            final int key = slot;
-            String name = key == 1 ? "jab" : key == 2 ? "grab" : "strike";
-            list.add(new Scenario("vis_docock_" + name + "_side.png", "fiskheroes:doctor_octopus", CameraType.FIRST_PERSON,
-                    0.0f, 0.0f, key == 2 ? 16 : 7, // long enough for the data to reach the client, short enough to catch the lunge
-                    (sp, data) -> {
-                        tentacles.accept(sp, data);
-                        spawnTentacleTarget(sp);
-                        HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, key, true));
-                        if (key == 3) {
-                            HeroKeyBindPacket.apply(sp, new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.ABILITY_SLOT, key, false));
-                        }
-                    }, true, false));
-        }
         return list;
     }
 
@@ -1092,38 +1017,6 @@ public final class ClientAutotestHarness {
                     data.set("fiskheroes:beam_shoot_ticks", 40, true);
                     data.set("fiskheroes:beam_charge", 1.0f, true);
                 }));
-
-        list.add(new Scenario("autotest_16_docock_idle_back.png", "fiskheroes:doctor_octopus",
-                CameraType.THIRD_PERSON_BACK, 0.0f, 8.0f, 22,
-                (sp, data) -> {
-                    data.set("fiskheroes:tentacles", true, true);
-                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                }));
-
-        list.add(new Scenario("autotest_17_docock_attack_fp.png", "fiskheroes:doctor_octopus",
-                CameraType.FIRST_PERSON, 0.0f, 0.0f, 6,
-                (sp, data) -> {
-                    data.set("fiskheroes:tentacles", true, true);
-                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                    data.set("fiskheroes:tentacle_jab_timer", 0.55f, true);
-                    data.set("fiskheroes:tentacle_jab_count", 1, true);
-                    data.set("fiskheroes:tentacle_strike_timer", 0.55f, true);
-                    spawnTentacleTarget(sp);
-                }));
-
-        list.add(new Scenario("autotest_18_docock_jab_side.png", "fiskheroes:doctor_octopus",
-                CameraType.FIRST_PERSON, 0.0f, 0.0f, 18,
-                (sp, data) -> {
-                    data.set("fiskheroes:tentacles", true, true);
-                    data.set("fiskheroes:tentacles_timer", 1.0f, true);
-                    data.set("fiskheroes:tentacle_extend_timer", 1.0f, true);
-                    data.set("fiskheroes:tentacle_jab_timer", 0.55f, true);
-                    data.set("fiskheroes:tentacle_jab_count", 1, true);
-                    data.set("fiskheroes:tentacle_strike_timer", 0.55f, true);
-                    spawnTentacleTarget(sp);
-                }, true));
 
         return list;
     }

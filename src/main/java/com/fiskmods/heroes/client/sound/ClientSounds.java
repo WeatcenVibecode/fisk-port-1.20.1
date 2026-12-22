@@ -24,8 +24,8 @@ public final class ClientSounds {
     public static void play(int entityId, String eventId) {
         var level = Minecraft.getInstance().level;
         Entity entity = level == null ? null : level.getEntity(entityId);
-        if (entity instanceof LivingEntity living) {
-            play(living, eventId, false);
+        if (entity != null) {
+            play(entity, eventId, false);
         }
     }
 
@@ -46,7 +46,7 @@ public final class ClientSounds {
         play(entity, HeroSounds.suit(HeroHelper.getHero(entity), trigger.name()), trigger);
     }
 
-    public static void play(LivingEntity entity, String eventId, boolean beam) {
+    public static void play(Entity entity, String eventId, boolean beam) {
         Minecraft mc = Minecraft.getInstance();
         SoundEventDef def = SoundDefs.get(eventId);
         if (def == null || mc.level == null || entity.level() != mc.level) {

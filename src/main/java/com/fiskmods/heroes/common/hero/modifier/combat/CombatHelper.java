@@ -170,6 +170,12 @@ public final class CombatHelper {
             return false;
         }
 
+        // Original DamagePropertyDropoff: hits that follow one another closely deal less
+        if (profile != null && target.invulnerableTime > 0) {
+            double dropoff = parseNumericProperty(profile.getProperties().get("DAMAGE_DROPOFF"), 0.0);
+            amount = (float) Math.max(0.0, amount * (1.0 - dropoff * target.invulnerableTime / target.invulnerableDuration));
+        }
+
         if (profile != null && profile.getProperties().containsKey("HIT_COOLDOWN")) {
             double hitCd = parseNumericProperty(profile.getProperties().get("HIT_COOLDOWN"), -1.0);
             if (hitCd >= 0.0 && hitCd <= 0.01) {
