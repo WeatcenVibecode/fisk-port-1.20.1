@@ -41,6 +41,14 @@ public final class ClientEventHandler {
             event.setCanceled(true);
             return;
         }
+        // Holding the super-speed key, the wheel picks the speed (original ModifierSuperSpeed.onScrollWheel)
+        if (keyHeld(hero, "SUPER_SPEED") && com.fiskmods.heroes.common.data.HeroDataProvider.get(mc.player)
+                .map(d -> d.getBoolean("fiskheroes:speeding")).orElse(false)) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SPEED_DELTA,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
+            return;
+        }
         if (keyHeld(hero, "GRAVITY_MANIPULATION")) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.GRAVITY_SCROLL,
                     event.getScrollDelta() > 0.0 ? 1 : -1, true));

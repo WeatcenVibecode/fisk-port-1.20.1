@@ -178,11 +178,9 @@ public class HeroKeyBindPacket {
                         if (pkt.pressed) {
                             int maxLevels = com.fiskmods.heroes.common.speed.SpeedBars.max(player);
                             int current = data.getInt("fiskheroes:speed");
-                            int next = Math.max(0, Math.min(maxLevels, current + pkt.value));
+                            int next = Math.max(1, Math.min(maxLevels, current + pkt.value));
                             data.set("fiskheroes:speed", next, true);
-                            if (next == 0) {
-                                data.set("fiskheroes:speeding", false, true);
-                            }
+                            data.set("fiskheroes:speed_toggle_off", false, false);
                         }
                     }
                     case WEB_SHOOT -> {

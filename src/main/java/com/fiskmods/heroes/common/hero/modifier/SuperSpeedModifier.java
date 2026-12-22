@@ -40,10 +40,18 @@ public class SuperSpeedModifier implements IHeroModifier {
 
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
-        if (!pressed) return;
-        if ("SUPER_SPEED".equals(keyBindId)) {
-            boolean next = !data.getBoolean("fiskheroes:speeding");
-            data.set("fiskheroes:speeding", next, true);
+        if (!"SUPER_SPEED".equals(keyBindId)) return;
+        // Switching on is immediate; switching off waits for the release, so that the key can be held and the
+        // wheel turned (original KeyReleaseToggleSpeed with ModifierSuperSpeed.speedChanged)
+        if (pressed) {
+            boolean speeding = data.getBoolean("fiskheroes:speeding");
+            data.set("fiskheroes:speed_toggle_off", speeding, false);
+            if (!speeding) {
+                data.set("fiskheroes:speeding", true, true);
+            }
+        } else if (data.getBoolean("fiskheroes:speed_toggle_off")) {
+            data.set("fiskheroes:speed_toggle_off", false, false);
+            data.set("fiskheroes:speeding", false, true);
         }
     }
 }
