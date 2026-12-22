@@ -24,17 +24,20 @@ public class HeartShapedHerbBlock extends CropBlock {
     /** The original's stage 6: grown in the world, not by a farmer. */
     public static final BooleanProperty WILD = BooleanProperty.create("wild");
 
+    /** A farmed plant may turn out barren: grown, it gives a root and no herb. */
+    public static final BooleanProperty IMPOTENT = BooleanProperty.create("impotent");
+
     /** Original {@code growthDelay}. */
     private static final float DELAY = 60.0f;
 
     public HeartShapedHerbBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(AGE, 0).setValue(WILD, false));
+        registerDefaultState(stateDefinition.any().setValue(AGE, 0).setValue(WILD, false).setValue(IMPOTENT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AGE, WILD);
+        builder.add(AGE, WILD, IMPOTENT);
     }
 
     @Override
@@ -69,8 +72,20 @@ public class HeartShapedHerbBlock extends CropBlock {
         }
         float fertility = getGrowthSpeed(this, level, pos);
         if (random.nextInt((int) (DELAY / fertility) + 1) == 0) {
-            level.setBlock(pos, getStateForAge(getAge(state) + 1), 2);
+            grow(level, pos, state, random, 0.1f);
         }
+    }
+
+    private void grow(ServerLevel level, BlockPos pos, BlockState state, RandomSource random, float impotency) {
+        int age = Math.min(getAge(state) + 1, getMaxAge());
+        // Decided on the way up; the last step only shows it
+        boolean barren = state.getValue(IMPOTENT) || age < getMaxAge() && random.nextFloat() < impotency;
+        level.setBlock(pos, state.setValue(AGE, age).setValue(IMPOTENT, barren), 2);
+    }
+
+    @Override
+    public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        grow(level, pos, state, random, 0.4f);
     }
 
     @Override
@@ -80,11 +95,6 @@ public class HeartShapedHerbBlock extends CropBlock {
         }
         BlockState below = level.getBlockState(pos.below());
         return below.is(BlockTags.DIRT);
-    }
-
-    @Override
-    protected int getBonemealAgeIncrease(Level level) {
-        return 1;
     }
 
     @Override

@@ -101,7 +101,8 @@ public final class FabricatorCriteria {
         // Only a herb a farmer has brought to its last stage counts
         if (event.getState().is(BlocksItemsModule.HEART_SHAPED_HERB_PLANT.get())
                 && !event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.WILD)
-                && event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.AGE) == 4) {
+                && event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.AGE) == 4
+                && !event.getState().getValue(com.fiskmods.heroes.common.block.HeartShapedHerbBlock.IMPOTENT)) {
             complete(event.getPlayer(), "wakanda.heart_shaped_herb");
         }
     }

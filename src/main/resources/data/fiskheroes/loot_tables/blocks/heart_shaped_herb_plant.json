@@ -91,7 +91,8 @@
           "block": "fiskheroes:heart_shaped_herb_plant",
           "properties": {
             "wild": "false",
-            "age": "4"
+            "age": "4",
+            "impotent": "false"
           }
         }
       ]
@@ -120,7 +121,8 @@
           "block": "fiskheroes:heart_shaped_herb_plant",
           "properties": {
             "wild": "false",
-            "age": "4"
+            "age": "4",
+            "impotent": "false"
           }
         }
       ]
@@ -144,6 +146,26 @@
         {
           "condition": "minecraft:random_chance",
           "chance": 0.125
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:heart_shaped_herb_root"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "fiskheroes:heart_shaped_herb_plant",
+          "properties": {
+            "wild": "false",
+            "age": "4",
+            "impotent": "true"
+          }
         }
       ]
     }

@@ -1,9 +1,12 @@
 {
   "variants": {
-    "age=0,wild=false": {
+    "age=0,wild=false,impotent=false": {
       "model": "fiskheroes:block/heart_shaped_herb_0"
     },
-    "age=0,wild=true": [
+    "age=0,wild=false,impotent=true": {
+      "model": "fiskheroes:block/heart_shaped_herb_0"
+    },
+    "age=0,wild=true,impotent=false": [
       {
         "model": "fiskheroes:block/heart_shaped_herb_wild_0"
       },
@@ -17,10 +20,27 @@
         "model": "fiskheroes:block/heart_shaped_herb_wild_3"
       }
     ],
-    "age=1,wild=false": {
+    "age=0,wild=true,impotent=true": [
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_0"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_1"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_2"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_3"
+      }
+    ],
+    "age=1,wild=false,impotent=false": {
       "model": "fiskheroes:block/heart_shaped_herb_1"
     },
-    "age=1,wild=true": [
+    "age=1,wild=false,impotent=true": {
+      "model": "fiskheroes:block/heart_shaped_herb_1"
+    },
+    "age=1,wild=true,impotent=false": [
       {
         "model": "fiskheroes:block/heart_shaped_herb_wild_0"
       },
@@ -34,10 +54,27 @@
         "model": "fiskheroes:block/heart_shaped_herb_wild_3"
       }
     ],
-    "age=2,wild=false": {
+    "age=1,wild=true,impotent=true": [
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_0"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_1"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_2"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_3"
+      }
+    ],
+    "age=2,wild=false,impotent=false": {
       "model": "fiskheroes:block/heart_shaped_herb_2"
     },
-    "age=2,wild=true": [
+    "age=2,wild=false,impotent=true": {
+      "model": "fiskheroes:block/heart_shaped_herb_2"
+    },
+    "age=2,wild=true,impotent=false": [
       {
         "model": "fiskheroes:block/heart_shaped_herb_wild_0"
       },
@@ -51,10 +88,27 @@
         "model": "fiskheroes:block/heart_shaped_herb_wild_3"
       }
     ],
-    "age=3,wild=false": {
+    "age=2,wild=true,impotent=true": [
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_0"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_1"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_2"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_3"
+      }
+    ],
+    "age=3,wild=false,impotent=false": {
       "model": "fiskheroes:block/heart_shaped_herb_3"
     },
-    "age=3,wild=true": [
+    "age=3,wild=false,impotent=true": {
+      "model": "fiskheroes:block/heart_shaped_herb_3"
+    },
+    "age=3,wild=true,impotent=false": [
       {
         "model": "fiskheroes:block/heart_shaped_herb_wild_0"
       },
@@ -68,10 +122,41 @@
         "model": "fiskheroes:block/heart_shaped_herb_wild_3"
       }
     ],
-    "age=4,wild=false": {
+    "age=3,wild=true,impotent=true": [
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_0"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_1"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_2"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_3"
+      }
+    ],
+    "age=4,wild=false,impotent=false": {
       "model": "fiskheroes:block/heart_shaped_herb_4"
     },
-    "age=4,wild=true": [
+    "age=4,wild=false,impotent=true": {
+      "model": "fiskheroes:block/heart_shaped_herb_5"
+    },
+    "age=4,wild=true,impotent=false": [
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_0"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_1"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_2"
+      },
+      {
+        "model": "fiskheroes:block/heart_shaped_herb_wild_3"
+      }
+    ],
+    "age=4,wild=true,impotent=true": [
       {
         "model": "fiskheroes:block/heart_shaped_herb_wild_0"
       },
