@@ -171,6 +171,8 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:beam_charge", 0.0f, false);
                 data.set("fiskheroes:beam_shooting_timer", 0.0f, false);
                 data.set("fiskheroes:energy_projection_timer", 0.0f, false);
+                // Players without a suit are slowed by others' slow motion too
+                com.fiskmods.heroes.common.hero.modifier.movement.TimeField.update(player, data);
                 if (data.isDirty()) {
                     ModNetwork.sendToTrackingAndSelf(player, new SyncHeroDataPacket(player.getId(), data.popDirtyTag()));
                 }
