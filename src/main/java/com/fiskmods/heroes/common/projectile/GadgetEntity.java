@@ -150,7 +150,6 @@ public class GadgetEntity extends Projectile {
                     setDeltaMovement(Vec3.ZERO);
                     if (server) {
                         entityData.set(STUCK, true);
-                        playSound(SoundEvents.ARROW_HIT, 1.0f, 1.2f / (random.nextFloat() * 0.2f + 0.9f));
                     }
                 } else if (server && hit instanceof EntityHitResult target) {
                     hitWithBlade(type, target.getEntity());
@@ -273,29 +272,36 @@ public class GadgetEntity extends Projectile {
 
     /** Original {@code SmokeExplosion}: hides suit wearers inside it behind a cloud of thick smoke. */
     private void smoke() {
+        smoke(this);
+        discard();
+    }
+
+    /** Shared with the smoke arrow (original {@code SmokeExplosion.execute}). */
+    public static void smoke(net.minecraft.world.entity.Entity source) {
         float r = 2.5f;
-        Vec3 at = position();
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
+        Level level = source.level();
+        Vec3 at = source.position();
+        var random = level.random;
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 new AABB(at, at).inflate(r, r / 2.0, r))) {
-            double dy = (target.getY() + target.getBbHeight() / 2.0 - getY()) * 2.0;
-            double dist = Math.sqrt(Math.pow(target.getX() - getX(), 2) + dy * dy
-                    + Math.pow(target.getZ() - getZ(), 2)) / r;
+            double dy = (target.getY() + target.getBbHeight() / 2.0 - source.getY()) * 2.0;
+            double dist = Math.sqrt(Math.pow(target.getX() - source.getX(), 2) + dy * dy
+                    + Math.pow(target.getZ() - source.getZ(), 2)) / r;
             if (dist <= 1.0 && HeroHelper.getHero(target) != null) {
                 // The port has no STEALTH status: vanilla invisibility stands in for it
                 target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY,
                         (int) Math.ceil(100.0 + dist * 60.0), 0, false, false));
             }
         }
-        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(this,
+        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(source,
                 java.util.List.of("fiskheroes:entity.smokebomb.fizz"));
-        if (level() instanceof ServerLevel server) {
+        if (level instanceof ServerLevel server) {
             for (int i = 0; i < 300; i++) {
                 Vec3 v = new Vec3(random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1)
                         .normalize();
-                server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 0, v.x, v.y * 0.5, v.z, 0.3);
+                server.sendParticles(GadgetEntities.THICK_SMOKE.get(), source.getX(), source.getY(), source.getZ(), 0, v.x, v.y * 0.5, v.z, 0.3);
             }
         }
-        discard();
     }
 
     @Override

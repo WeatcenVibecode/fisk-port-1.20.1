@@ -79,6 +79,9 @@ public class EquipmentModifier extends AbstractCombatModifier {
         if (keys.isEmpty()) return;
 
         JsonObject equipMap = CombatHelper.getObject(entry.getConfig(), "equipment");
+        if (entity != null && !entity.level().isClientSide()) {
+            volley(entity, data, equipMap);
+        }
         for (String equipId : keys) {
             JsonObject gadgetCfg = CombatHelper.getObject(equipMap, equipId);
             int maxUses = maxUses(equipId, gadgetCfg);
@@ -168,15 +171,21 @@ public class EquipmentModifier extends AbstractCombatModifier {
         }
 
         CombatHelper.playConfiguredSound(user, gadgetCfg, "USE", 0.9f, 1.0f);
+        int wrist = 0;
         if (selected.contains("web") && user.level() != null) {
-            com.fiskmods.heroes.common.network.PlayAnimationPacket.send(user,
-                    com.fiskmods.heroes.common.data.AnimationVars.onWebShot(data), 4);
+            var animation = com.fiskmods.heroes.common.data.AnimationVars.onWebShot(data);
+            com.fiskmods.heroes.common.network.PlayAnimationPacket.send(user, animation, 4);
+            wrist = animation == com.fiskmods.heroes.common.animation.PlayerAnimation.WEB_SHOOT_LEFT ? 1 : 0;
         }
 
         Vec3 origin = user.getEyePosition();
         Vec3 dir = user.getLookAngle().normalize();
         DamageProfile profile = CombatHelper.getDamageProfile(gadgetCfg, selected);
         ResourceLocation gadgetRl = ResourceLocation.tryParse(selected);
+
+        if (gadgetRl != null && shootWeb(user, data, gadgetRl.getPath(), gadgetCfg, profile, wrist)) {
+            return true;
+        }
 
         com.fiskmods.heroes.common.projectile.GadgetType thrown = gadgetRl == null ? null
                 : com.fiskmods.heroes.common.projectile.GadgetType.byId(gadgetRl.getPath());
@@ -194,6 +203,50 @@ public class EquipmentModifier extends AbstractCombatModifier {
 
         executeGadgetFallback(user, selected, gadgetCfg, profile, origin, dir);
         return true;
+    }
+
+    private static final String RAPID_LEFT = "fiskheroes:rapid_webs";
+
+    /** The four web gadgets of the original; a volley of rapid webs follows over the next ticks. */
+    private static boolean shootWeb(LivingEntity user, IHeroData data, String gadget, JsonObject cfg,
+                                    @Nullable DamageProfile profile, int wrist) {
+        var kind = switch (gadget) {
+            case "impact_web" -> com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.IMPACT;
+            case "sticky_web" -> com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.STICKY;
+            case "ricochet_web" -> com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.RICOCHET;
+            case "rapid_webs" -> com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.RAPID;
+            default -> null;
+        };
+        if (kind == null) {
+            return false;
+        }
+        if (user.level().isClientSide()) {
+            return true;
+        }
+        if (kind == com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.RAPID) {
+            data.set(RAPID_LEFT, CombatHelper.getInt(cfg, "quantity", 5), false);
+        } else {
+            com.fiskmods.heroes.common.projectile.WebShotEntity.shoot(user, kind, profile, wrist,
+                    CombatHelper.getInt(cfg, "dissolveTime", 120));
+        }
+        return true;
+    }
+
+    /** Original {@code SHPlayerData.rapidWebs}: one web every other tick until the volley is spent. */
+    private static void volley(LivingEntity user, IHeroData data, JsonObject equipMap) {
+        if (data.getRaw(RAPID_LEFT) == null || data.getInt(RAPID_LEFT) <= 0 || user.tickCount % 2 != 0) {
+            return;
+        }
+        JsonObject cfg = CombatHelper.getObject(equipMap, "fiskheroes:rapid_webs");
+        if (cfg == null) {
+            data.set(RAPID_LEFT, 0, false);
+            return;
+        }
+        data.set(RAPID_LEFT, data.getInt(RAPID_LEFT) - 1, false);
+        CombatHelper.playConfiguredSound(user, cfg, "SHOOT", 0.9f, 1.0f);
+        com.fiskmods.heroes.common.projectile.WebShotEntity.shoot(user,
+                com.fiskmods.heroes.common.projectile.WebShotEntity.Kind.RAPID,
+                CombatHelper.getDamageProfile(cfg, "rapid_webs"), 0, 120);
     }
 
     private static void executeGadgetFallback(LivingEntity user, String selected, JsonObject gadgetCfg,

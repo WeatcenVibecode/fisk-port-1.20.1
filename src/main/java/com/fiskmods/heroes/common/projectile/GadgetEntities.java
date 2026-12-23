@@ -28,9 +28,20 @@ public final class GadgetEntities {
             () -> EntityType.Builder.<GrapplingHookEntity>of(GrapplingHookEntity::new, MobCategory.MISC)
                     .sized(0.25f, 0.25f).clientTrackingRange(8).updateInterval(1).build("grappling_hook"));
 
+    public static final net.minecraftforge.registries.DeferredRegister<net.minecraft.core.particles.ParticleType<?>>
+            PARTICLES = net.minecraftforge.registries.DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, FiskHeroesMod.MOD_ID);
+
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> THICK_SMOKE =
+            PARTICLES.register("thick_smoke", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+
+    public static final RegistryObject<EntityType<WebShotEntity>> WEB_SHOT = TYPES.register("web_shot",
+            () -> EntityType.Builder.<WebShotEntity>of(WebShotEntity::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(1).build("web_shot"));
+
     private GadgetEntities() {}
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);
+        PARTICLES.register(bus);
     }
 }

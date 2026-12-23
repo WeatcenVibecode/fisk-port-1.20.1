@@ -220,7 +220,7 @@ public class TrickArrowEntity extends AbstractArrow {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2));
                 target.setTicksFrozen(Math.min(target.getTicksRequiredToFreeze() + 80, 240));
             }
-            case SMOKE -> triggerSmokeCloud(hitPos, type.getEffectRadius());
+            case SMOKE -> GadgetEntity.smoke(this);
             case GRAPPLE -> {
                 Entity owner = this.getOwner();
                 if (owner != null) {
@@ -277,7 +277,7 @@ public class TrickArrowEntity extends AbstractArrow {
                 }
             }
             case FROST -> freezeArea(blockPos, 2);
-            case SMOKE -> triggerSmokeCloud(hitPos, type.getEffectRadius());
+            case SMOKE -> GadgetEntity.smoke(this);
             case GRAPPLE -> {
                 Entity owner = this.getOwner();
                 if (owner != null) {
@@ -332,19 +332,6 @@ public class TrickArrowEntity extends AbstractArrow {
                 }
             }
         }
-    }
-
-    private void triggerSmokeCloud(Vec3 pos, float radius) {
-        AABB box = AABB.ofSize(pos, radius * 2.0, radius * 2.0, radius * 2.0);
-        for (LivingEntity living : this.level().getEntitiesOfClass(LivingEntity.class, box)) {
-            if (living != this.getOwner()) {
-                living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 100, 0));
-            }
-        }
-        if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.5, pos.z, 36, radius * 0.4, 0.8, radius * 0.4, 0.02);
-        }
-        this.level().playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 1.0f, 0.8f);
     }
 
     private void triggerEmpPulse(Vec3 pos, float radius) {
