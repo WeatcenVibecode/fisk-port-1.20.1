@@ -2,6 +2,7 @@ package com.fiskmods.heroes.common.data;
 
 import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -58,5 +59,17 @@ public class ScriptStack {
         return hero != null ? hero.getId().toString() : suit == null || stack().isEmpty() && suit.isEmpty() ? "" : suit;
     }
 
-    public ScriptNbt nbt() { return new ScriptNbt(stack().getTag()); }
+    public boolean isLaserGun() {
+        return stack().getItem() instanceof com.fiskmods.heroes.common.item.weapons.AbstractEnergyGunItem;
+    }
+
+    public ScriptNbt nbt() {
+        ItemStack stack = stack();
+        return new ScriptNbt(stack.getTag()) {
+            @Override
+            CompoundTag writable() {
+                return stack.isEmpty() ? new CompoundTag() : stack.getOrCreateTag();
+            }
+        };
+    }
 }

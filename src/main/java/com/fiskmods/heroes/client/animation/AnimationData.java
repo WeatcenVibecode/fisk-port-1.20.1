@@ -18,6 +18,15 @@ public final class AnimationData {
         return active;
     }
 
+    /** Nashorn, the original's engine, took true for 1. */
+    public void load(boolean value) {
+        load(value ? 1.0 : 0.0);
+    }
+
+    public void load(int index, boolean value) {
+        load(index, value ? 1.0 : 0.0);
+    }
+
     public void load(double value) {
         active |= (float) value != 0.0F;
         context.set("data", value);

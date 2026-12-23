@@ -74,12 +74,35 @@ public class RenderScriptEngine {
                             effect.texture.set(s);
                             return;
                         }
-                        super.put(name, start, value);
+                        super.put(name, start, numeric(effect, name, value));
+                    }
+                };
+            }
+            // Nashorn let scripts write true or false into numbers ("effect.opacity = !hidden")
+            if (javaObject != null && javaObject.getClass().getName().startsWith("com.fiskmods.")) {
+                return new NativeJavaObject(scope, javaObject, staticType) {
+                    @Override
+                    public void put(String name, Scriptable start, Object value) {
+                        super.put(name, start, numeric(javaObject, name, value));
                     }
                 };
             }
             return super.wrapAsJavaObject(cx, scope, javaObject, staticType);
         }
+    }
+
+    private static Object numeric(Object target, String field, Object value) {
+        if (value instanceof Boolean flag) {
+            try {
+                Class<?> type = target.getClass().getField(field).getType();
+                if (type == double.class || type == float.class || type == int.class) {
+                    return flag ? 1 : 0;
+                }
+            } catch (NoSuchFieldException ignored) {
+                // a property or a method: leave it to Rhino
+            }
+        }
+        return value;
     }
 
     public HeroRenderer loadRenderer(ResourceLocation id, String scriptSource) {

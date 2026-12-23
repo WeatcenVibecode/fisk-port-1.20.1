@@ -56,8 +56,8 @@ public final class HeroHudRenderer implements IGuiOverlay {
             return;
         }
 
-        int barY = screenHeight - 54;
         renderShieldIndicator(graphics, hero, data, screenWidth, screenHeight);
+        renderBars(gui, graphics, hero, data, screenWidth, screenHeight);
 
         for (ResourceLocation powerId : hero.getPowers()) {
             Power power = PowerRegistry.get(powerId);
@@ -69,18 +69,12 @@ public final class HeroHudRenderer implements IGuiOverlay {
                     renderDial(graphics, hud, hero, data, screenWidth, screenHeight); // fades out on its own
                     continue;
                 }
-                if (!isHudConditionMet(hud, data)) {
+                if (!isHudConditionMet(hud, data) || !"CIRCLE".equals(type)) {
                     continue;
                 }
-                String dataKey = hud.has("data") ? hud.get("data").getAsString() : "";
-                float value = Math.max(0.0f, Math.min(1.0f, data.getFloat(dataKey)));
+                float value = hudValue(hud, data);
 
                 switch (type) {
-                    case "PROGRESS", "CHARGE" -> {
-                        int x = screenWidth / 2 - 91;
-                        renderProgressBar(graphics, hud, value, x, barY, 182, 5);
-                        barY -= 8;
-                    }
                     case "CIRCLE" -> {
                         int rgb = resolveHudColor(hud.has("color") ? hud.get("color").getAsString() : "0xFF0000");
                         renderPowerCircle(graphics, screenWidth / 2, screenHeight / 2, value, rgb);
@@ -91,6 +85,79 @@ public final class HeroHudRenderer implements IGuiOverlay {
                 }
             }
         }
+    }
+
+    /**
+     * Original {@code HudElementHotbar}: the charge and cooldown bars sit above the health on the left (above the middle
+     * in creative), only while their value is above zero; charges first.
+     */
+    private static void renderBars(ForgeGui gui, GuiGraphics graphics, Hero hero, IHeroData data, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean survival = mc.gameMode != null && mc.gameMode.canHurtPlayer();
+        for (String kind : new String[]{"CHARGE", "PROGRESS"}) {
+            boolean charge = "CHARGE".equals(kind);
+            for (ResourceLocation powerId : hero.getPowers()) {
+                Power power = PowerRegistry.get(powerId);
+                if (power == null) continue;
+                for (JsonObject hud : power.getHudElements()) {
+                    if (!hud.has("type") || !kind.equals(hud.get("type").getAsString()) || !isHudConditionMet(hud, data)) {
+                        continue;
+                    }
+                    float value = hudValue(hud, data);
+                    if (value <= 0.0f) {
+                        continue;
+                    }
+                    int left = width / 2 - 41;
+                    int top = height - gui.leftHeight + (charge ? 6 : 10);
+                    if (survival) {
+                        left -= 50;
+                        top -= charge ? 6 : 10;
+                        if (mc.player.getArmorValue() == 0) {
+                            top += charge ? 10 : 14;
+                        }
+                    }
+                    renderBar(graphics, hud, value, left, top, charge);
+                    gui.leftHeight += charge ? 10 : 6;
+                }
+            }
+        }
+    }
+
+    /** A 128x16 sheet: the frame on top, the filling under it. A charge fills up, a cooldown bar runs out. */
+    private static void renderBar(GuiGraphics graphics, JsonObject hud, float value, int x, int y, boolean charge) {
+        int barHeight = charge ? 9 : 5;
+        ResourceLocation texture = hud.has("texture") ? resolveBarTexture(hud.get("texture").getAsString()) : null;
+        boolean drawn = texture != null && Minecraft.getInstance().getResourceManager().getResource(texture).isPresent();
+        int fill = charge ? (int) (79.0f * value) : (int) (81.0f * (1.0f - value));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        if (drawn) {
+            graphics.blit(texture, x, y, 0.0f, 0.0f, 81, barHeight, 128, 16);
+            if (charge) {
+                graphics.blit(texture, x + 1, y + 1, 0.0f, 9.0f, fill, 7, 128, 16);
+            } else {
+                graphics.blit(texture, x, y, 0.0f, 5.0f, fill, 5, 128, 16);
+            }
+        } else {
+            graphics.fill(x, y, x + 81, y + barHeight, 0x90000000);
+            graphics.fill(x + 1, y + 1, x + 1 + Math.min(79, fill), y + barHeight - 1, 0xFF33CCFF);
+        }
+        RenderSystem.disableBlend();
+    }
+
+    /** Original {@code FloatData}: a data variable's name, or a script expression of {@code entity}. */
+    private static float hudValue(JsonObject hud, IHeroData data) {
+        Object value = hudData(hud.has("data") ? hud.get("data").getAsString() : "", data);
+        float number = value instanceof Number n ? n.floatValue() : value instanceof Boolean b && b ? 1.0f : 0.0f;
+        return Float.isNaN(number) ? 0.0f : Math.max(0.0f, Math.min(1.0f, number));
+    }
+
+    private static Object hudData(String source, IHeroData data) {
+        if (source.indexOf('(') < 0 && source.indexOf(' ') < 0) {
+            return data.getForScript(source);
+        }
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player == null ? null : com.fiskmods.heroes.client.sound.SoundExpression.evaluate(source, mc.player);
     }
 
     /** Original {@code HudElementPowerCircle}: a thick ring round the crosshair filling from the bottom. */
@@ -281,44 +348,8 @@ public final class HeroHudRenderer implements IGuiOverlay {
         if (!hud.has("condition")) {
             return true;
         }
-        String condKey = hud.get("condition").getAsString();
-        return data.getBoolean(condKey);
-    }
-
-    private static void renderProgressBar(GuiGraphics graphics, JsonObject hud, float progress, int x, int y, int width, int height) {
-        float clamped = Math.max(0.0F, Math.min(1.0F, progress));
-        ResourceLocation texLoc = hud.has("texture") ? resolveBarTexture(hud.get("texture").getAsString()) : null;
-        if (texLoc != null && Minecraft.getInstance().getResourceManager().getResource(texLoc).isPresent()) {
-            int barW = 81;
-            int barH = 5;
-            int bx = x + Math.round((width - barW) / 2.0F);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            graphics.blit(texLoc, bx, y, 0.0F, 0.0F, barW, barH, 128, 16);
-            int fillW = Math.round(barW * clamped);
-            if (fillW > 0) {
-                graphics.blit(texLoc, bx, y, 0.0F, 5.0F, fillW, barH, 128, 16);
-            }
-            RenderSystem.disableBlend();
-            return;
-        }
-        graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0x90000000);
-        int fillW = Math.round(width * clamped);
-        if (fillW <= 0) {
-            return;
-        }
-        int barColor = 0xFF33CCFF;
-        if (hud.has("texture")) {
-            String tex = hud.get("texture").getAsString();
-            if (tex.contains("cryo")) barColor = 0xFF66E0FF;
-            else if (tex.contains("nanite")) barColor = 0xFF00AAFF;
-            else if (tex.contains("shadow")) barColor = 0xFF7744CC;
-            else if (tex.contains("giant")) barColor = 0xFFFF4444;
-            else if (tex.contains("falcon")) barColor = 0xFFFF8800;
-            else if (tex.contains("intangibility")) barColor = 0xFFFFFF66;
-        }
-        graphics.fill(x, y, x + fillW, y + height, barColor);
+        Object value = hudData(hud.get("condition").getAsString(), data);
+        return value instanceof Boolean b ? b : value instanceof Number n && n.doubleValue() != 0.0;
     }
 
     public static void renderRadialGauge(GuiGraphics graphics, int cx, int cy, float innerR, float outerR, float progress, int rgb) {

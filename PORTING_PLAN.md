@@ -861,3 +861,9 @@
 - Сравнил API оригинала с портом: скриптам паков не хватало многих методов сущности (`posX/Y/Z`, `motion*`, `getHealth`, `isPlayer`, `isBurning`, предметы и NBT, `world()`), нескольких методов `hero` и рендерера. Добавлены (`ScriptEntity`, `ScriptStack`, `ScriptNbt`, `ScriptVector`).
 - Не добавлены редкие: методы NBT в `manager`, источники урона, биомы, `JSTeam` кроме имени, колчан, FiskTag.
 - Ошибки загрузки паков показываются в чате при входе и после `/fiskheroes reload`.
+
+### Сессия Claude — hero pack пользователя (TG Heroes 5.0.0) (ветка `main`)
+
+- Герои пака: 72, все грузятся и надеваются (проверены скриншотами). Было 23 ошибки внешнего вида и тысячи ошибок скриптов; остались только опечатка самого пака в `jetboots_booster.js`.
+- Добавлено: `load(true)`, `true/false` в числовые поля, `setRotation` силового поля, текстуры паутины из рендерера, `getEntitiesInRangeOf`/`getEntityById`, запись NBT через `manager`, `newCoords` (телепорт из скрипта), `PackLoader.getSide`, `dataVars` из `heropack.json` (значения по умолчанию, `resetWithoutSuit`), выражения в `hud.data`.
+- Шкалы `CHARGE`/`PROGRESS` перенесены по `HudElementHotbar`: слева над здоровьем и только когда значение больше нуля.

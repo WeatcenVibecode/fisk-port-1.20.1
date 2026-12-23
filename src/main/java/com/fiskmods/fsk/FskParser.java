@@ -284,6 +284,12 @@ public final class FskParser {
                     return FskExpr.invokeFunction(ident, vals);
                 };
             }
+            // Hero packs have the odd "+=-=78.3": read the stray "-=" as a minus sign
+            case MINUSEQ -> {
+                advance();
+                FskExpr value = parsePower();
+                return ctx -> -value.eval(ctx);
+            }
             default -> throw error(t, "Unexpected token '" + t.text() + "' in expression");
         }
     }

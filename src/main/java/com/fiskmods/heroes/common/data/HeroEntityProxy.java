@@ -102,6 +102,41 @@ public class HeroEntityProxy extends ScriptEntity {
             return bridge.entity() == null ? null : bridge.entity().level();
         }
 
+        /** Another entity, as scripts see the one they are asked about. */
+        private static final ScriptEntity NOBODY = new ScriptEntity() {
+            @Override
+            public net.minecraft.world.entity.LivingEntity raw() {
+                return null;
+            }
+
+            @Override
+            public Object getData(String key) {
+                return 0;
+            }
+        };
+
+        private static HeroEntityProxy view(net.minecraft.world.entity.LivingEntity entity) {
+            return com.fiskmods.heroes.common.hero.HeroHelper.createProxy(entity,
+                    HeroDataProvider.get(entity).orElseGet(HeroDataImpl::new));
+        }
+
+        /** Never null, as the original's {@code JSEntity.NULL}: an unknown id gives a view of nothing. */
+        public ScriptEntity getEntityById(int id) {
+            return level() != null && level().getEntity(id) instanceof net.minecraft.world.entity.LivingEntity living
+                    ? view(living) : NOBODY;
+        }
+
+        public HeroEntityProxy[] getEntitiesInRangeOf(ScriptVector at, double radius) {
+            if (level() == null || at == null) {
+                return new HeroEntityProxy[0];
+            }
+            var centre = new net.minecraft.world.phys.Vec3(at.x(), at.y(), at.z());
+            var box = new net.minecraft.world.phys.AABB(centre, centre).inflate(radius);
+            return level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                            e -> e.isAlive() && e.position().distanceToSqr(centre) <= radius * radius)
+                    .stream().map(WorldProxy::view).toArray(HeroEntityProxy[]::new);
+        }
+
         public boolean isDaytime() { return level() != null && level().isDay(); }
         public boolean isRaining() { return level() != null && level().isRaining(); }
         public boolean isThundering() { return level() != null && level().isThundering(); }

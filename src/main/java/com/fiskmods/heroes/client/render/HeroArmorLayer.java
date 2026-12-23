@@ -144,6 +144,9 @@ public class HeroArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
             if (ff != null && ff.isConditionMet(proxy) && ff.opacity > 0.01) {
                 poseStack.pushPose();
                 poseStack.translate(ff.offsetX / 16.0, ff.offsetY / 16.0, ff.offsetZ / 16.0);
+                poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) ff.rotZ));
+                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float) ff.rotY));
+                poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees((float) ff.rotX));
                 BeamTrailRenderer.renderForceFieldSphere(poseStack, buffers, ff.color.rgb, (float) ff.opacity, (float) ff.scale, ff.shapeSlices, ff.shapeStacks);
                 poseStack.popPose();
             }

@@ -20,6 +20,18 @@ import java.util.regex.Pattern;
 public interface SoundExpression {
     Object apply(SoundEntity entity, @Nullable Object context);
 
+    java.util.Map<String, SoundExpression> EVALUATED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Evaluates a source with {@code entity} bound, compiling it once. */
+    @Nullable
+    static Object evaluate(String source, net.minecraft.world.entity.Entity entity) {
+        SoundExpression expression = EVALUATED.computeIfAbsent(source, text -> {
+            SoundExpression read = read(new com.google.gson.JsonPrimitive(text));
+            return read != null ? read : (e, context) -> null;
+        });
+        return expression.apply(new SoundEntity(entity), null);
+    }
+
     static boolean asBoolean(@Nullable Object value, boolean fallback) {
         if (value instanceof Boolean b) {
             return b;

@@ -69,6 +69,9 @@ public class HeroScriptEngine {
                 }
             });
 
+            // Original PackLoader, of which hero scripts ask the side they run on
+            ScriptableObject.putProperty(rootScope, "PackLoader", Context.javaToJS(new PackLoaderView(), rootScope));
+
             cx.evaluateString(rootScope, scriptSource, id.toString() + ".js", 1, null);
             Object initObj = rootScope.get("init", rootScope);
             if (!(initObj instanceof Function initFn)) {
@@ -81,6 +84,12 @@ public class HeroScriptEngine {
             return builder.build();
         } finally {
             Context.exit();
+        }
+    }
+
+    public static final class PackLoaderView {
+        public String getSide() {
+            return net.minecraftforge.fml.util.thread.EffectiveSide.get().isClient() ? "CLIENT" : "SERVER";
         }
     }
 

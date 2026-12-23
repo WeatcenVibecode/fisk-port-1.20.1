@@ -539,6 +539,12 @@ public final class RenderScriptObjects {
         public int slotIndex = 0;
         public int shapeSlices = 16;
         public int shapeStacks = 16;
+        public double rotX, rotY, rotZ;
+        // Original RenderPropWebs
+        public final TextureRef textureSmall = new TextureRef();
+        public final TextureRef textureLarge = new TextureRef();
+        public final TextureRef textureRope = new TextureRef();
+        public final TextureRef textureRopeBase = new TextureRef();
         public double offsetX, offsetY, offsetZ;
         public double firstPersonX, firstPersonY, firstPersonZ;
         public double scale = 1.0;
@@ -569,6 +575,7 @@ public final class RenderScriptObjects {
         public RenderProperty setCloud(ParticleCloudResource c) { this.cloud = c; return this; }
         public RenderProperty setTrail(TrailResource t) { this.trail = t; return this; }
         public RenderProperty setOpacity(org.mozilla.javascript.Function fn) { this.opacityFn = fn; return this; }
+        public RenderProperty setRotation(double x, double y, double z) { this.rotX = x; this.rotY = y; this.rotZ = z; return this; }
         public RenderProperty setShape(int slices, int stacks) { this.shapeSlices = slices; this.shapeStacks = stacks; return this; }
         public RenderProperty setOffset(double x, double y, double z) { this.offsetX = x; this.offsetY = y; this.offsetZ = z; return this; }
         public RenderProperty setFirstPerson(double x, double y, double z) { this.firstPersonX = x; this.firstPersonY = y; this.firstPersonZ = z; return this; }

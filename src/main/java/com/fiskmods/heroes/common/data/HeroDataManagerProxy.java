@@ -4,8 +4,51 @@ import javax.annotation.Nullable;
 
 public class HeroDataManagerProxy {
 
+    // Writing into an item's tag (original JSDataManager)
+    public void setString(ScriptNbt nbt, String key, String value) { if (nbt != null) nbt.writable().putString(key, value); }
+    public void setBoolean(ScriptNbt nbt, String key, boolean value) { if (nbt != null) nbt.writable().putBoolean(key, value); }
+    public void setByte(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putByte(key, (byte) value); }
+    public void setShort(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putShort(key, (short) value); }
+    public void setInteger(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putInt(key, (int) value); }
+    public void setLong(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putLong(key, (long) value); }
+    public void setFloat(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putFloat(key, (float) value); }
+    public void setDouble(ScriptNbt nbt, String key, double value) { if (nbt != null) nbt.writable().putDouble(key, value); }
+    public void removeTag(ScriptNbt nbt, String key) { if (nbt != null) nbt.writable().remove(key); }
+
+    public ScriptNbt newCompoundTag() {
+        return new ScriptNbt(new net.minecraft.nbt.CompoundTag());
+    }
+
+    public ScriptNbt.ScriptList newTagList() {
+        return new ScriptNbt.ScriptList(new net.minecraft.nbt.ListTag());
+    }
+
+    public void setTagList(ScriptNbt nbt, String key, ScriptNbt.ScriptList list) {
+        if (nbt != null && list != null) nbt.writable().put(key, list.raw().copy());
+    }
+
+    public void setCompoundTag(ScriptNbt nbt, String key, ScriptNbt value) {
+        if (nbt != null && value != null) nbt.writable().put(key, value.writable().copy());
+    }
+
+    public void appendString(ScriptNbt.ScriptList list, String value) {
+        if (list != null) list.raw().add(net.minecraft.nbt.StringTag.valueOf(value));
+    }
+
+    public ScriptVector newCoords(double x, double y, double z, double dimension) {
+        return new ScriptVector(x, y, z);
+    }
+
     public void setData(HeroEntityProxy entity, String key, Object value) {
         if (entity == null || key == null) return;
+        // A scripted teleport: the destination goes where the port's teleport keeps it; the delay starts it
+        if ("fiskheroes:teleport_dest".equals(key) && value instanceof ScriptVector to) {
+            var data = entity.getBridge().getHeroData();
+            data.set("fiskheroes:teleport_last_x", to.x() + 0.5, false);
+            data.set("fiskheroes:teleport_last_y", to.y(), false);
+            data.set("fiskheroes:teleport_last_z", to.z() + 0.5, false);
+            return;
+        }
         entity.getBridge().getHeroData().set(key, value, false);
     }
 

@@ -73,6 +73,7 @@ public final class FiskHeroesCommand {
                                     com.fiskmods.heroes.common.sound.SoundRange.forget();
                                     com.fiskmods.heroes.common.sound.HeroSounds.forget();
                                     com.fiskmods.heroes.common.data.AnimationVars.forget();
+                                    com.fiskmods.heroes.pack.PackData.forget();
                                     HeroPackLoader.LoadReport report = HeroPackLoader.loadFromClasspath();
                                     ctx.getSource().sendSuccess(() -> Component.literal(String.format(
                                             "[FiskHeroes] Reloaded %d heroes, %d powers (%d errors).",

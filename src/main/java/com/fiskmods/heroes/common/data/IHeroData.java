@@ -31,7 +31,14 @@ public interface IHeroData {
         if (val == null && "fiskheroes:tentacles".equals(key)) {
             return null; // scripts tell deployed tentacles apart by the variable being set
         }
-        return val != null ? val : DEFAULTS.getOrDefault(key, 0);
+        if (val != null) {
+            return val;
+        }
+        if ("fiskheroes:shape_shifting_to".equals(key)) {
+            return null; // a name or nothing: scripts split it
+        }
+        Object declared = com.fiskmods.heroes.pack.PackData.defaultOf(key);
+        return declared != null ? declared : DEFAULTS.getOrDefault(key, 0);
     }
 
     boolean getBoolean(String key);

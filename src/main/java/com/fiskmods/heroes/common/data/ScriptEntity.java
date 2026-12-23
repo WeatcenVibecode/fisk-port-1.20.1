@@ -127,6 +127,14 @@ public abstract class ScriptEntity {
         return value instanceof Number n ? n.doubleValue() : value instanceof Boolean b && b ? 1.0 : 0.0;
     }
 
+    // Views of other entity kinds, so that a script asking one of a plain entity gets nothing instead of an error
+    public double getGrabTimer() { return 0; }
+    public double getStrikeTimer() { return 0; }
+    public int getIndex() { return 0; }
+    public boolean isDissolving() { return false; }
+    public int getMaxDuration() { return 0; }
+    public ScriptEntity[] getContainedEntities() { return new ScriptEntity[0]; }
+
     public boolean isWearingFullSuit() { return HeroHelper.getHero(raw()) != null; }
 
     /** 0 is the held item, 1 to 4 the armour from the boots up. */

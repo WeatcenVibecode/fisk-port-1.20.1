@@ -150,6 +150,11 @@ public final class HeroEventHandler {
                 data.set("fiskheroes:heat_vision", false, false);
                 data.set("fiskheroes:spell_fraction", 0.0f, false);
                 data.set("fiskheroes:spellcast_timer", 0.0f, false);
+                for (String key : com.fiskmods.heroes.pack.PackData.resetWithoutSuit()) {
+                    if (data.getRaw(key) != null) {
+                        data.set(key, com.fiskmods.heroes.pack.PackData.defaultOf(key), true);
+                    }
+                }
                 data.set("fiskheroes:mask_open", false, false);
                 data.set("fiskheroes:mask_open_timer", 0.0f, false);
                 data.set("fiskheroes:mask_open_timer2", 0.0f, false);

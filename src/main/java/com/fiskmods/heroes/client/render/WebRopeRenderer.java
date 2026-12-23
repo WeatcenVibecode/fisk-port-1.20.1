@@ -44,6 +44,22 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
         super(context);
     }
 
+    /** The suit's own web textures, if its renderer sets them ({@code fiskheroes:webs}). */
+    private static ResourceLocation webTexture(LivingEntity shooter, float partialTick, boolean base) {
+        ResourceLocation fallback = base ? BASE : ROPE;
+        var hero = com.fiskmods.heroes.common.hero.HeroHelper.getHero(shooter);
+        var renderer = hero == null ? null : com.fiskmods.heroes.client.pack.HeroRendererRegistry.get(hero.getId());
+        var webs = renderer == null ? null : renderer.findProperty("fiskheroes:webs");
+        var data = com.fiskmods.heroes.common.data.HeroDataProvider.get(shooter).orElse(null);
+        String key = webs == null ? null : base ? webs.textureRopeBase.baseKey : webs.textureRope.baseKey;
+        if (key == null || data == null) {
+            return fallback;
+        }
+        ResourceLocation texture = com.fiskmods.heroes.client.render.effect.EffectRenderUtil.resolveAvailableTexture(
+                renderer, ClientRenderEntityBridge.createRenderProxy(shooter, data, partialTick), key);
+        return texture != null ? texture : fallback;
+    }
+
     @Override
     public ResourceLocation getTextureLocation(WebRopeEntity entity) {
         return ROPE;
@@ -64,6 +80,7 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
 
         if (shooter != null) {
             int light = LevelRenderer.getLightColor(shooter.level(), shooter.blockPosition());
+            ResourceLocation ropeTexture = webTexture(shooter, partialTick, false);
             Vec3 src = origin.add(0.0, rope.getBbHeight() / 2.0, 0.0);
             if (hooked != null) {
                 Vec3 pos = hooked.getPosition(partialTick);
@@ -85,7 +102,7 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
                         Mth.lerp(partialTick, rope.prevEndZ, rope.endZ));
             }
             float tension = 1.0f - Mth.lerp(partialTick, rope.prevTension, rope.tension);
-            rope(poseStack, buffers.getBuffer(RenderType.entityTranslucent(ROPE)), origin, src, dst, tension, alpha, light);
+            rope(poseStack, buffers.getBuffer(RenderType.entityTranslucent(ropeTexture)), origin, src, dst, tension, alpha, light);
         }
 
         if (rope.isInGround() || hooked != null) {
@@ -107,7 +124,7 @@ public class WebRopeRenderer extends EntityRenderer<WebRopeEntity> {
             float in = Mth.lerp(grapple, 6.0f, hooked != null ? -5.0f : -2.0f) * 0.0625f;
             float w = Mth.lerp(grapple, 0.125f, 0.25f);
             Vector3f normal = hooked != null ? new Vector3f(0, 1, 0) : side.step();
-            patch(poseStack.last(), buffers.getBuffer(RenderType.entityTranslucent(BASE)), w, in, alpha, packedLight, normal);
+            patch(poseStack.last(), buffers.getBuffer(RenderType.entityTranslucent(shooter == null ? BASE : webTexture(shooter, partialTick, true))), w, in, alpha, packedLight, normal);
             poseStack.popPose();
         }
         super.render(rope, yaw, partialTick, poseStack, buffers, packedLight);

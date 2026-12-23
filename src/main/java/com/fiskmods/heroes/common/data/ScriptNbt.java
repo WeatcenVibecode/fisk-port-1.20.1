@@ -18,6 +18,13 @@ public class ScriptNbt {
         return tag != null ? tag : new CompoundTag();
     }
 
+    /** The tag itself, created if need be, for {@code manager} to write into. */
+    CompoundTag writable() {
+        return tag();
+    }
+
+    public boolean isEmpty() { return tag().isEmpty(); }
+    public ScriptList getStringList(String key) { return getTagList(key); }
     public boolean hasKey(String key) { return tag().contains(key); }
     public byte getByte(String key) { return tag().getByte(key); }
     public short getShort(String key) { return tag().getShort(key); }
@@ -43,6 +50,8 @@ public class ScriptNbt {
         ScriptList(ListTag list) {
             this.list = list;
         }
+
+        ListTag raw() { return list; }
 
         public int tagCount() { return list.size(); }
         public ScriptNbt getCompoundTag(int index) { return new ScriptNbt(list.getCompound(index)); }
