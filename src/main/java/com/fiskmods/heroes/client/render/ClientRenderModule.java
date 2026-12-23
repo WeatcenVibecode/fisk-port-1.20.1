@@ -252,7 +252,7 @@ public final class ClientRenderModule {
                     (vc, light, overlay, a) -> renderSuitArm(armor, isRight, poseStack, vc, light, overlay, a));
 
             if (isRight) {
-                HeroEffectsRenderer.renderFirstPersonWings(poseStack, buffers, packedLight, renderer, proxy);
+                HeroEffectsRenderer.renderFirstPersonWings(poseStack, buffers, packedLight, renderer, proxy, armor.rightArm);
             }
 
             // Render arm-attached effects (blade, shield, crab cannon, glyph, overlays, boosters) in first-person

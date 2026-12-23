@@ -56,6 +56,8 @@ public final class HeroArmorModel {
     public static PlayerModel<LivingEntity> shared() {
         if (shared == null) {
             shared = bake();
+            // A new model counts as a baby: drawing the whole of it, as overlays do, would shrink and shift it
+            shared.young = false;
         }
         return shared;
     }

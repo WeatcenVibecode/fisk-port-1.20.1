@@ -58,7 +58,8 @@ public final class HeroEffectsRenderer {
 
     /** Wings hang on the body, so the arm pass draws them its own way (original {@code HeroEffectWings}). */
     public static void renderFirstPersonWings(PoseStack poseStack, MultiBufferSource buffers, int packedLight,
-                                              HeroRenderer heroRenderer, RenderEntityProxy entityProxy) {
+                                              HeroRenderer heroRenderer, RenderEntityProxy entityProxy,
+                                              ModelPart rightArm) {
         for (RenderScriptObjects.EffectDrawCall call : heroRenderer.renderEffects(entityProxy, "CHESTPLATE", true)) {
             if (!"fiskheroes:wings".equals(call.type()) || call.opacity() <= 0.005) {
                 continue;
@@ -70,7 +71,7 @@ public final class HeroEffectsRenderer {
             com.fiskmods.heroes.client.render.effect.FalconWingsRenderer.renderFirstPerson(poseStack, buffers, packedLight,
                     base, EffectRenderUtil.resolveAvailableTexture(heroRenderer, entityProxy, call.lightsTextureKey()),
                     (float) Math.max(0.0, Math.min(1.0, call.shieldUnfold())),
-                    (float) Math.max(0.0, Math.min(1.0, call.opacity())));
+                    (float) Math.max(0.0, Math.min(1.0, call.opacity())), rightArm);
         }
     }
 

@@ -65,7 +65,8 @@ public final class FalconWingsRenderer {
      * as the shield. Drawn in the space of the arm pass.
      */
     public static void renderFirstPerson(PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation texture,
-                                         @Nullable ResourceLocation lights, float shield, float alpha) {
+                                         @Nullable ResourceLocation lights, float shield, float alpha,
+                                         net.minecraft.client.model.geom.ModelPart rightArm) {
         Piece[] right = build()[0];
         Piece root = right[0];
         root.px += 12.0f;
@@ -90,6 +91,7 @@ public final class FalconWingsRenderer {
         }
         float scale = 1.0f + shield * 0.5f;
         pose.pushPose();
+        rightArm.translateAndRotate(pose); // original: bipedRightArm.postRender
         pose.mulPose(Axis.ZP.rotationDegrees(-90.0f));
         pose.mulPose(Axis.XP.rotationDegrees(90.0f));
         pose.translate(root.px / 16.0f, root.py / 16.0f, root.pz / 16.0f);
