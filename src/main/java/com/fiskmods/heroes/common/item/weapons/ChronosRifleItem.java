@@ -26,6 +26,16 @@ public class ChronosRifleItem extends AbstractEnergyGunItem {
         this.explosive = explosive;
     }
 
+    /** Original {@code ItemChronosRifle}: it only fires while aimed. */
+    @Override
+    public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, Player player,
+                                                                   net.minecraft.world.InteractionHand hand) {
+        boolean aiming = com.fiskmods.heroes.common.data.HeroDataProvider.get(player)
+                .map(data -> data.getBoolean("fiskheroes:aiming")).orElse(false);
+        return aiming ? super.use(level, player, hand)
+                : net.minecraft.world.InteractionResultHolder.pass(player.getItemInHand(hand));
+    }
+
     @Override
     protected Component getModeLabel(String mode) {
         return Component.literal(explosive ? "Temporal Pulse" : "Laser Bolt");

@@ -14,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +51,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
             }
         }
         ItemStack held = entity.getMainHandItem();
-        boolean isRifle = held.getItem() instanceof CrossbowItem;
+        boolean isRifle = com.fiskmods.heroes.common.data.LivingEntityBridge.isRifle(held);
 
         RenderEntityProxy proxy = new RenderEntityProxy(
                 heroProxy,
@@ -144,7 +143,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
     @Override public boolean isHeldItemEmpty() { return entity.getMainHandItem().isEmpty(); }
     @Override public boolean isHeldItemGun() { return com.fiskmods.heroes.common.data.LivingEntityBridge.isGunItem(entity.getMainHandItem()); }
     @Override public boolean isHeldItemWeapon() { return entity.getMainHandItem().getItem() instanceof SwordItem || entity.getMainHandItem().getItem() instanceof BowItem; }
-    @Override public boolean doesHeldItemNeedTwoHands() { return entity.getMainHandItem().getItem() instanceof BowItem || entity.getMainHandItem().getItem() instanceof CrossbowItem; }
+    @Override public boolean doesHeldItemNeedTwoHands() { return com.fiskmods.heroes.common.data.LivingEntityBridge.needsTwoHands(entity.getMainHandItem()); }
     @Override public boolean getHeldItemNbtBoolean(String key) { return entity.getMainHandItem().hasTag() && entity.getMainHandItem().getTag().getBoolean(key); }
     @Override public int getHeldItemNbtInt(String key) { return entity.getMainHandItem().hasTag() ? entity.getMainHandItem().getTag().getInt(key) : 0; }
     @Override public String getHeldItemNbtString(String key) { return entity.getMainHandItem().hasTag() ? entity.getMainHandItem().getTag().getString(key) : ""; }

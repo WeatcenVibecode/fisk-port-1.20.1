@@ -168,8 +168,19 @@ public class LivingEntityBridge implements IEntityBridge {
 
     @Override
     public boolean doesHeldItemNeedTwoHands() {
-        ItemStack stack = held();
-        return stack.getItem() instanceof BowItem || stack.getItem() instanceof CrossbowItem;
+        return needsTwoHands(held());
+    }
+
+    /** Original {@code JSItem.isRifle}: Chronos' rifle and the two handed FiskTag weapons. */
+    public static boolean isRifle(ItemStack stack) {
+        return stack.getItem() instanceof com.fiskmods.heroes.common.item.weapons.ChronosRifleItem
+                || stack.getItem() instanceof com.fiskmods.fisktag.FiskTagWeaponItem weapon
+                && "DOUBLE".equalsIgnoreCase(weapon.getDefinition(stack).holdingPose());
+    }
+
+    /** Original {@code JSItem.doesNeedTwoHands}: a dual pair, or a rifle. */
+    public static boolean needsTwoHands(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean("Dual") || isRifle(stack);
     }
 
     @Override

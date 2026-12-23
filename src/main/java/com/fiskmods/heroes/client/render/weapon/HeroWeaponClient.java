@@ -146,7 +146,10 @@ public enum HeroWeaponClient implements IClientItemExtensions {
         for (Player player : mc.level.players()) {
             ItemStack held = player.getMainHandItem();
             boolean suited = HeroHelper.getHero(player) != null;
-            boolean aiming = suited && player.isUsingItem() && player.getUseItem().getItem() instanceof AbstractEnergyGunItem;
+            // Original AIMING_TIMER: the aim key (or a stream weapon being held down)
+            boolean aiming = suited && (player.isUsingItem() && player.getUseItem().getItem() instanceof AbstractEnergyGunItem
+                    || com.fiskmods.heroes.common.data.HeroDataProvider.get(player)
+                    .map(data -> data.getBoolean("fiskheroes:aiming")).orElse(false));
             boolean horizontal = suited && held.getItem() instanceof CompoundBowItem && CompoundBowItem.isHorizontal(held);
             State state = STATES.get(player);
             if (state == null) {
