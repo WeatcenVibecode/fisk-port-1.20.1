@@ -54,6 +54,9 @@ record HeroArmorTextures(@Nullable ResourceLocation base, @Nullable ResourceLoca
         }
         if (lights != null) {
             parts.draw(buffers.getBuffer(FiskRenderTypes.armorLights(lights)), LightTexture.FULL_BRIGHT, overlay, opacity);
+            if (opacity >= 0.75f) {
+                parts.draw(buffers.getBuffer(FiskRenderTypes.armorLightsDepth(lights)), LightTexture.FULL_BRIGHT, overlay, 1.0f);
+            }
         }
     }
 }

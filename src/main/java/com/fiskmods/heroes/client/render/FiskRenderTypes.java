@@ -116,6 +116,24 @@ public final class FiskRenderTypes extends RenderType {
         return armorLights(texture, false);
     }
 
+    /**
+     * Depth of a lights texture's visible pixels, drawn after its colour. The original's lights wrote depth; the eyes
+     * shader keeps transparent pixels, so it cannot do that itself. Without this, what is drawn later (clouds, water,
+     * glass) shows through parts only the lights draw, such as Mysterio's bowl.
+     */
+    public static RenderType armorLightsDepth(ResourceLocation texture) {
+        return ARMOR_CACHE.computeIfAbsent("lightsdepth|" + texture, key -> create("fiskheroes_armor_lights_depth",
+                DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setWriteMaskState(new RenderStateShard.WriteMaskStateShard(false, true))
+                        .createCompositeState(false)));
+    }
+
     /** The "lights" pass of a cape or wings, culled like {@link #cape}. */
     public static RenderType capeLights(ResourceLocation texture) {
         return armorLights(texture, true);

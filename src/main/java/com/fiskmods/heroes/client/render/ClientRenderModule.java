@@ -251,6 +251,10 @@ public final class ClientRenderModule {
             textures.draw(buffers, packedLight, OverlayTexture.NO_OVERLAY, alpha,
                     (vc, light, overlay, a) -> renderSuitArm(armor, isRight, poseStack, vc, light, overlay, a));
 
+            if (isRight) {
+                HeroEffectsRenderer.renderFirstPersonWings(poseStack, buffers, packedLight, renderer, proxy);
+            }
+
             // Render arm-attached effects (blade, shield, crab cannon, glyph, overlays, boosters) in first-person
             if (isRight || player.getOffhandItem().isEmpty()) {
                 HeroEffectsRenderer.renderEffects(

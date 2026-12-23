@@ -60,6 +60,48 @@ public final class FalconWingsRenderer {
         }
     }
 
+    /**
+     * Original {@code HeroEffectWings.renderFirstPerson}: the right wing beside the first-person arm, which wraps in front
+     * as the shield. Drawn in the space of the arm pass.
+     */
+    public static void renderFirstPerson(PoseStack pose, MultiBufferSource buffers, int light, ResourceLocation texture,
+                                         @Nullable ResourceLocation lights, float shield, float alpha) {
+        Piece[] right = build()[0];
+        Piece root = right[0];
+        root.px += 12.0f;
+        root.py -= 3.0f;
+        root.pz += 2.0f;
+        if (shield > 0.0f) {
+            float open = curve(shield);
+            float rest = 1.0f - open;
+            for (Piece top : right) {
+                for (Piece piece : new Piece[]{top, top.panel}) {
+                    piece.rx *= rest;
+                    piece.ry *= rest;
+                    piece.rz *= rest;
+                }
+                top.panel.py += 4.0f * open;
+            }
+            root.rz += (open - open * open) * 3.0f;
+            float[] turn = {0.0f, 0.0f, 0.0f, 0.1f, 0.3f, 0.2f, 0.1f, 0.1f};
+            for (int seg = 3; seg < 8; seg++) {
+                right[seg].ry -= turn[seg] * open;
+            }
+        }
+        float scale = 1.0f + shield * 0.5f;
+        pose.pushPose();
+        pose.mulPose(Axis.ZP.rotationDegrees(-90.0f));
+        pose.mulPose(Axis.XP.rotationDegrees(90.0f));
+        pose.translate(root.px / 16.0f, root.py / 16.0f, root.pz / 16.0f);
+        pose.scale(scale, scale, scale);
+        pose.translate(-root.px / 16.0f, -root.py / 16.0f, -root.pz / 16.0f);
+        draw(pose, buffers.getBuffer(RenderType.entityTranslucent(texture)), root, light, alpha);
+        if (lights != null) {
+            draw(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(lights)), root, 0xF000F0, alpha);
+        }
+        pose.popPose();
+    }
+
     /** {@code [side][segment 0..7]}; the panel of a segment hangs off it. Angles and points of {@code resetAngles}. */
     private static Piece[][] build() {
         Piece[][] model = new Piece[2][8];

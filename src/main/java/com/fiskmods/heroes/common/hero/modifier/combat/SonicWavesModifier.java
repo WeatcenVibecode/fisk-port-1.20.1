@@ -8,8 +8,6 @@ import com.google.gson.JsonObject;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
-import java.util.List;
-
 /**
  * {@code fiskheroes:sonic_waves} — Emits a {@code SonicWaveEntity} ring every tick
  * that damages, pushes and shatters glass blocks when {@code canBreakGlass} is enabled.
@@ -38,23 +36,12 @@ public class SonicWavesModifier extends AbstractBeamModifier {
 
         if (!entity.level().isClientSide()) {
             com.fiskmods.heroes.common.projectile.SonicWaveEntity.emit(entity, profile, knockback, canBreakGlass);
-            // The original cry is silent; the pack's scream was asked for
-            if (entity.tickCount % 20 == 0) {
-                scream(entity);
-            }
         }
-    }
-
-    private static void scream(LivingEntity entity) {
-        com.fiskmods.heroes.common.sound.FiskSoundEvents.play(entity, List.of("fiskheroes:batfish.scream"));
     }
 
     @Override
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if (!matchesKeyBind(entry, keyBindId, "SONIC_WAVES")) return;
-        if (pressed && player != null && !data.getBoolean(KEY_ACTIVE) && player.tickCount % 20 != 0) {
-            scream(player);
-        }
         data.set(KEY_ACTIVE, pressed, true);
     }
 
