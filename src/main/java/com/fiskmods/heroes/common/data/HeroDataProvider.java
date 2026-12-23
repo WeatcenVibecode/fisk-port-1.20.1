@@ -19,7 +19,7 @@ public class HeroDataProvider implements ICapabilitySerializable<CompoundTag> {
     public static final Capability<IHeroData> HERO_DATA_CAP = CapabilityManager.get(new CapabilityToken<>() {});
 
     private final HeroDataImpl instance = new HeroDataImpl();
-    private final LazyOptional<IHeroData> optional = LazyOptional.of(() -> instance);
+    private LazyOptional<IHeroData> optional = LazyOptional.of(() -> instance);
 
     @Nonnull
     @Override
@@ -37,8 +37,13 @@ public class HeroDataProvider implements ICapabilitySerializable<CompoundTag> {
         instance.deserializeNBT(nbt);
     }
 
+    /**
+     * Forge invalidates when the player leaves a level and revives the same player in the next one: the old handle is
+     * dead by then, so a fresh one takes its place. Without it every ability stopped after a trip to the moon.
+     */
     public void invalidate() {
         optional.invalidate();
+        optional = LazyOptional.of(() -> instance);
     }
 
     public static LazyOptional<IHeroData> get(LivingEntity entity) {

@@ -96,6 +96,24 @@ public final class HeroEventHandler {
         }
     }
 
+    /** The client builds a new player on arriving in another dimension or respawning: tell it everything again. */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        resync(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        resync(event.getEntity());
+    }
+
+    private static void resync(Player player) {
+        if (player instanceof ServerPlayer sp) {
+            HeroDataProvider.get(sp).ifPresent(data ->
+                    ModNetwork.sendToPlayer(sp, new SyncHeroDataPacket(sp.getId(), data.serializeNBT())));
+        }
+    }
+
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof LivingEntity target) {
