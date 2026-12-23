@@ -55,7 +55,9 @@ public class SpikeBurstModifier extends AbstractProjectileAbilityModifier {
     /** Original {@code InteractionSpikeBurst}: a use click throws a cone of eleven spikes. */
     public void cone(ServerPlayer player, ModifierEntry entry, IHeroData data) {
         CombatEntityHooks.ProjectileLauncher launcher = CombatEntityHooks.getProjectileLauncher();
-        if (launcher == null || getCooldown(data) > 0) {
+        // Original InteractionSpikeBurst: not while sneaking, and only well fed
+        if (launcher == null || getCooldown(data) > 0 || player.isShiftKeyDown()
+                || !player.getAbilities().instabuild && player.getFoodData().getFoodLevel() < 12) {
             return;
         }
         JsonObject cfg = entry.getConfig();
