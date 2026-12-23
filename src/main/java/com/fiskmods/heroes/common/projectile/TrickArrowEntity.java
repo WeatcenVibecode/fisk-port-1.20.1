@@ -180,8 +180,46 @@ public class TrickArrowEntity extends AbstractArrow {
         }
     }
 
+    /** The arrows that go off wherever they land. */
+    private void hitSpecial(TrickArrowType type, Vec3 at) {
+        if (this.level().isClientSide) {
+            return;
+        }
+        if (type == TrickArrowType.FIREBALL) {
+            this.level().explode(this.getOwner() == null ? this : this.getOwner(), at.x, at.y, at.z, type.getEffectRadius(),
+                    true, Level.ExplosionInteraction.MOB);
+            this.discard();
+        } else if (type == TrickArrowType.CACTUS) {
+            var launcher = com.fiskmods.heroes.common.hero.modifier.combat.CombatEntityHooks.getProjectileLauncher();
+            if (launcher != null && this.getOwner() instanceof LivingEntity owner) {
+                for (int i = 0; i < 20; i++) {
+                    Vec3 way = new Vec3(this.random.nextDouble() * 2 - 1, this.random.nextDouble(),
+                            this.random.nextDouble() * 2 - 1).normalize();
+                    launcher.launch(owner, new net.minecraft.resources.ResourceLocation("fiskheroes", "spike_burst"), null,
+                            new com.google.gson.JsonObject(), at, way);
+                }
+            }
+            this.level().explode(this.getOwner(), at.x, at.y, at.z, type.getEffectRadius(), Level.ExplosionInteraction.NONE);
+            this.discard();
+        } else if (type == TrickArrowType.FIREWORK) {
+            ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+            var star = new net.minecraft.nbt.CompoundTag();
+            star.putByte("Type", (byte) 1);
+            star.putIntArray("Colors", new int[]{0xE04826, 0xFACC15});
+            var list = new net.minecraft.nbt.ListTag();
+            list.add(star);
+            rocket.getOrCreateTagElement("Fireworks").put("Explosions", list);
+            var burst = new net.minecraft.world.entity.projectile.FireworkRocketEntity(this.level(), at.x, at.y, at.z, rocket);
+            this.level().addFreshEntity(burst);
+            this.level().broadcastEntityEvent(burst, (byte) 17);
+            burst.discard();
+            this.discard();
+        }
+    }
+
     private void spawnTrailParticle(TrickArrowType type) {
         switch (type) {
+            case BLAZE, FIREBALL -> this.level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
             case FIRE -> this.level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0, 0, 0);
             case FROST -> this.level().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 0, 0, 0);
             case SMOKE -> this.level().addParticle(ParticleTypes.SMOKE, getX(), getY(), getZ(), 0, 0, 0);
@@ -210,7 +248,19 @@ public class TrickArrowEntity extends AbstractArrow {
         TrickArrowType type = getArrowType();
         Vec3 hitPos = target.position().add(0.0, target.getBbHeight() * 0.5, 0.0);
 
+        hitSpecial(type, hitPos);
         switch (type) {
+            case CARROT -> target.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0));
+            case GROSS -> target.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 180, 0));
+            case PUFFERFISH -> {
+                if (this.random.nextFloat() < 0.33f) {
+                    target.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
+                }
+            }
+            case BLAZE -> target.setSecondsOnFire(3);
+            // Original PHASE_SUPPRESSANT: whoever is hit cannot stay intangible
+            case PHANTOM -> com.fiskmods.heroes.common.data.HeroDataProvider.get(target)
+                    .ifPresent(data -> data.set("fiskheroes:intangible", false, true));
             case EXPLOSIVE, TRIPLE_EXPLOSIVE -> {
                 detonate(hitPos, type.getEffectRadius());
                 this.discard();
@@ -246,6 +296,10 @@ public class TrickArrowEntity extends AbstractArrow {
     @Override
     protected void onHitBlock(@Nonnull BlockHitResult result) {
         TrickArrowType type = getArrowType();
+        hitSpecial(type, result.getLocation());
+        if (this.isRemoved()) {
+            return;
+        }
 
         if (!this.level().isClientSide && type == TrickArrowType.SLIME && this.slimeBouncesRemaining > 0) {
             this.slimeBouncesRemaining--;
@@ -385,7 +439,8 @@ public class TrickArrowEntity extends AbstractArrow {
     @Nonnull
     @Override
     protected ItemStack getPickupItem() {
-        return new ItemStack(Items.ARROW);
+        var item = com.fiskmods.heroes.common.block.BlocksItemsModule.arrow(getArrowType());
+        return new ItemStack(item != null ? item : Items.ARROW);
     }
 
     @Override

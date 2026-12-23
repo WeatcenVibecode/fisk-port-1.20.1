@@ -13,7 +13,7 @@ import java.util.Map;
 public enum TrickArrowType {
     NORMAL("normal", 2.0f, 0.0f, false, false, 0xD8C8A8),
     EXPLOSIVE("explosive", 2.5f, 2.5f, false, false, 0xE04826, "detonator_explosive"),
-    FIRE("fire", 2.5f, 1.5f, false, false, 0xFF6A00, "fire_charge", "blaze", "fireball"),
+    FIRE("fire", 2.5f, 1.5f, false, false, 0xFF6A00, "fire_charge"),
     FROST("frost", 2.5f, 2.5f, false, false, 0x6EE7FF, "ice", "cryo", "cold"),
     SMOKE("smoke", 1.5f, 4.0f, false, false, 0x7A7E85, "smoke_bomb"),
     GRAPPLE("grapple", 1.5f, 0.0f, false, false, 0x9CA3AF, "grappling_hook"),
@@ -28,7 +28,18 @@ public enum TrickArrowType {
     VINE("vine", 1.5f, 2.0f, false, false, 0x16A34A, "snare"),
     SLIME("slime", 2.0f, 0.0f, false, false, 0x84CC16, "bounce"),
     TORCH("torch", 1.5f, 0.0f, false, false, 0xFACC15),
-    VIBRANIUM("vibranium", 4.0f, 0.0f, false, true, 0x6366F1);
+    VIBRANIUM("vibranium", 4.0f, 0.0f, false, true, 0x6366F1),
+    CARROT("carrot", 2.0f, 0.0f, false, false, 0xF59E0B),
+    FIREWORK("firework", 2.0f, 0.0f, false, false, 0xEF4444),
+    CACTUS("cactus", 2.0f, 2.0f, false, false, 0x3F7D20),
+    PHANTOM("phantom", 1.0f, 0.0f, false, false, 0xD1D5DB),
+    PUFFERFISH("pufferfish", 1.2f, 0.0f, false, false, 0xEAB308),
+    EXPLOSIVE_PUFFERFISH("explosive_pufferfish", 1.2f, 1.5f, false, false, 0xCA8A04),
+    EXCESSIVE("excessive", 2.4f, 0.0f, false, false, 0x7C3AED),
+    GROSS("gross", 1.5f, 0.0f, false, false, 0x65A30D),
+    GLITCH("glitch", 2.0f, 0.0f, false, false, 0x22D3EE),
+    BLAZE("blaze", 2.0f, 0.0f, false, false, 0xFB923C),
+    FIREBALL("fireball", 2.0f, 2.0f, false, false, 0xEA580C);
 
     private static final Map<String, TrickArrowType> BY_NAME;
 

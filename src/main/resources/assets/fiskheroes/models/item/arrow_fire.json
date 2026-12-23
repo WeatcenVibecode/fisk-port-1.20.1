@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "fiskheroes:item/arrows/fire_charge_arrow"
+  }
+}

@@ -90,6 +90,12 @@ public class CompoundBowItem extends BowItem {
         return vanilla.isEmpty() && player.getAbilities().instabuild ? new ItemStack(Items.ARROW) : vanilla;
     }
 
+    /** Trick arrows are not in the vanilla arrow tag, so that only this bow looses them. */
+    @Override
+    public java.util.function.Predicate<ItemStack> getAllSupportedProjectiles() {
+        return stack -> stack.getItem() instanceof ArrowItem;
+    }
+
     @Override
     public void releaseUsing(ItemStack bow, Level level, LivingEntity entity, int timeLeft) {
         if (!(entity instanceof Player player) || isBroken(bow)) {
@@ -145,6 +151,17 @@ public class CompoundBowItem extends BowItem {
                 arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             }
             level.addFreshEntity(arrow);
+            if (arrowItem instanceof TrickArrowItem trick && trick.type().isTripleVolley()) {
+                var payload = trick.type() == com.fiskmods.heroes.common.projectile.TrickArrowType.TRIPLE_EXPLOSIVE
+                        ? com.fiskmods.heroes.common.projectile.TrickArrowType.EXPLOSIVE
+                        : com.fiskmods.heroes.common.projectile.TrickArrowType.NORMAL;
+                for (float turn : new float[]{-7.5f, 7.5f}) {
+                    var side = new com.fiskmods.heroes.common.projectile.TrickArrowEntity(level, player, payload);
+                    side.shootFromRotation(player, player.getXRot(), player.getYRot() + turn, 0.0f, power * 3.8f, 0.5f);
+                    side.pickup = AbstractArrow.Pickup.DISALLOWED;
+                    level.addFreshEntity(side);
+                }
+            }
 
             if (!infinite) {
                 if (quiver != null) {

@@ -47,10 +47,63 @@ public final class ModCreativeTabs {
                                 }
                             }
                         }
-                        addMiscItems(output::accept);
                     })
                     .build()
     );
+
+    /** The original's other tabs, in its order. */
+    public enum Tab {
+        ITEMS("items", "tutridium_gem"), BLOCKS("blocks", "tutridium_block"), EQUIPMENT("equipment", "captain_americas_shield"),
+        ARCHERY("archery", "compound_bow"), FIREARMS("firearms", "bullet"), DISPLAY("display", "display_stand");
+
+        final String id, icon;
+
+        Tab(String id, String icon) {
+            this.id = id;
+            this.icon = icon;
+        }
+    }
+
+    private static final java.util.Set<String> EQUIPMENT = java.util.Set.of("flash_ring", "mini_suit", "velocity_nine",
+            "tachyon_prototype", "tachyon_device", "tutridium_pickaxe", "tutridium_shovel", "tachyon_battery",
+            "subatomic_battery", "electromagnet_attachment", "captain_americas_shield", "katana", "chokuto", "scimitar",
+            "tactical_tonfa", "bo_staff", "ruptures_scythe", "cold_gun", "heat_gun", "rip_hunters_gun", "chronos_rifle",
+            "grappling_gun", "gameboii");
+    private static final java.util.Set<String> FIREARMS = java.util.Set.of("desert_eagle", "beretta_93r", "ammo_bag", "bullet");
+
+    static {
+        String before = "fiskheroes";
+        for (Tab tab : Tab.values()) {
+            String after = before;
+            TABS.register(tab.id, () -> CreativeModeTab.builder()
+                    .withTabsBefore(new ResourceLocation(FiskHeroesMod.MOD_ID, after))
+                    .title(Component.translatable("itemGroup.fiskheroes." + tab.id))
+                    .icon(() -> new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                            new ResourceLocation(FiskHeroesMod.MOD_ID, tab.icon))))
+                    .displayItems((params, output) -> addMiscItems(tab, output::accept))
+                    .build());
+            before = tab.id;
+        }
+    }
+
+    static Tab tabOf(Item item) {
+        var key = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(item);
+        String id = key == null ? "" : key.getPath();
+        if (id.equals("compound_bow") || id.equals("quiver") || id.startsWith("arrow_")) {
+            return Tab.ARCHERY;
+        }
+        if (FIREARMS.contains(id)) {
+            return Tab.FIREARMS;
+        }
+        if (EQUIPMENT.contains(id)) {
+            return Tab.EQUIPMENT;
+        }
+        if (item instanceof com.fiskmods.heroes.common.block.DisplayStandItem || id.contains("display")) {
+            return Tab.DISPLAY;
+        }
+        return item instanceof net.minecraft.world.item.BlockItem
+                && !(item instanceof net.minecraft.world.item.ItemNameBlockItem) ? Tab.BLOCKS : Tab.ITEMS;
+    }
 
     /**
      * Builds the 9-column creative tab layout with two suits per row separated by an empty center column:
@@ -80,13 +133,15 @@ public final class ModCreativeTabs {
                 items.add(ItemStack.EMPTY);
             }
         }
-        addMiscItems(items::add);
         return items;
     }
 
-    /** Everything after the suits, with each variant of the items that have them. */
-    private static void addMiscItems(java.util.function.Consumer<ItemStack> output) {
+    /** A tab's items, with each variant of those that have them. */
+    private static void addMiscItems(Tab tab, java.util.function.Consumer<ItemStack> output) {
         for (Item item : BlocksItemsModule.getAllItems()) {
+            if (tabOf(item) != tab) {
+                continue;
+            }
             if (item instanceof com.fiskmods.heroes.common.bullet.BulletItem bullet) {
                 bullet.variants().forEach(output);
                 continue;
@@ -111,6 +166,9 @@ public final class ModCreativeTabs {
                 com.fiskmods.heroes.common.item.weapons.CapsShieldItem.setElectromagnetic(returning, true);
                 output.accept(returning);
             }
+        }
+        if (tab != Tab.FIREARMS) {
+            return;
         }
         // The FiskTag weapons of hero packs are all the one item, told apart by their tag
         for (var weapon : com.fiskmods.fisktag.FiskTagConfigRegistry.getAllWeapons()) {

@@ -527,6 +527,25 @@ public final class BlocksItemsModule {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> FabricatorClientScreens::register);
     }
 
+    private static final java.util.Map<com.fiskmods.heroes.common.projectile.TrickArrowType, RegistryObject<Item>> ARROWS =
+            new java.util.EnumMap<>(com.fiskmods.heroes.common.projectile.TrickArrowType.class);
+
+    static {
+        // The original's trick arrows, in its order
+        for (String id : new String[]{"normal", "explosive", "grapple", "triple", "carrot", "firework", "fire", "cactus", "boxing_glove", "torch", "vibranium", "phantom", "pufferfish", "explosive_pufferfish", "vine", "smoke", "slime", "triple_explosive", "ender_pearl", "kryptonite", "excessive", "gross", "glitch", "blaze", "emp", "detonator", "fireball"}) {
+            var type = com.fiskmods.heroes.common.projectile.TrickArrowType.byName(id);
+            ARROWS.put(type, registerItem("arrow_" + id,
+                    () -> new com.fiskmods.heroes.common.item.weapons.TrickArrowItem(type, new Item.Properties())));
+        }
+    }
+
+    /** The item of a trick arrow, null if it has none. */
+    @javax.annotation.Nullable
+    public static Item arrow(com.fiskmods.heroes.common.projectile.TrickArrowType type) {
+        var item = ARROWS.get(type);
+        return item != null && item.isPresent() ? item.get() : null;
+    }
+
     public static List<Item> getAllItems() {
         return ITEMS.getEntries().stream()
                 .filter(RegistryObject::isPresent)
