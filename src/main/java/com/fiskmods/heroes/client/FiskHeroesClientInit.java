@@ -120,19 +120,6 @@ public final class FiskHeroesClientInit {
         ClientRenderEntityBridge.populateFskContext(ctx, entity, data, limbSwing, limbSwingAmount, partial);
         HeroPoseEvaluator.evaluateWithEvents(renderer, data, proxy, ctx);
         HeroPoseEvaluator.applyToHumanoidModel(ctx, model);
-        // Keep arms raised and following look direction while firing or charging beam abilities
-        // so beams never clip through lowered arms.
-        boolean beamActive = data.getBoolean("fiskheroes:beam_shooting")
-                || data.getBoolean("fiskheroes:energy_projection")
-                || (data.getBoolean("fiskheroes:beam_charging") && data.getFloat("fiskheroes:beam_charge") > 0.1f);
-        if (beamActive) {
-            float targetX = model.head.xRot - (float) (Math.PI / 2.0);
-            float targetY = model.head.yRot;
-            model.rightArm.xRot = targetX;
-            model.rightArm.yRot = targetY - 0.12f;
-            model.leftArm.xRot = targetX;
-            model.leftArm.yRot = targetY + 0.12f;
-        }
         // Hide the player's bare outer hat/hair layer while wearing a closed hero helmet/mask
         // so skin pixels never poke through helmets (e.g. Mysterio's glass bowl).
         boolean helmetEquipped = !entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty();
