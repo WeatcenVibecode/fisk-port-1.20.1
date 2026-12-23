@@ -24,7 +24,6 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -215,12 +214,6 @@ class BlocksItemsTest {
         assertTrue(WeaponStateHelper.getBoolean(bowTag, CompoundBowItem.TAG_HORIZONTAL));
         assertTrue(WeaponStateHelper.getBoolean(bowTag, CompoundBowItem.TAG_BROKEN));
 
-        // Grappling gun tether state
-        CompoundTag grappleTag = new CompoundTag();
-        WeaponStateHelper.setGrappleAnchor(grappleTag, new Vec3(10, 70, -5));
-        assertEquals(new Vec3(10, 70, -5), WeaponStateHelper.getGrappleAnchor(grappleTag));
-        WeaponStateHelper.clearGrappleAnchor(grappleTag);
-        assertNull(WeaponStateHelper.getGrappleAnchor(grappleTag));
 
         // Cold, Heat, Chronos gun mode cycling & charge clamping
         CompoundTag coldTag = new CompoundTag();

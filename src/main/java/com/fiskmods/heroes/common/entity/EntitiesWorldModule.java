@@ -2,14 +2,12 @@ package com.fiskmods.heroes.common.entity;
 
 import com.fiskmods.heroes.FiskHeroesMod;
 import com.fiskmods.heroes.common.entity.client.EnergyProjectileRenderer;
-import com.fiskmods.heroes.common.entity.client.GrapplingHookRenderer;
 import com.fiskmods.heroes.common.entity.client.SentryRenderer;
 import com.fiskmods.heroes.common.entity.client.ShadowDomeRenderer;
 import com.fiskmods.heroes.common.entity.client.TentacleRenderer;
 import com.fiskmods.heroes.common.entity.client.ThrownShieldRenderer;
 import com.fiskmods.heroes.common.entity.client.TrickArrowRenderer;
 import com.fiskmods.heroes.common.projectile.EnergyProjectileEntity;
-import com.fiskmods.heroes.common.projectile.GrapplingHookEntity;
 import com.fiskmods.heroes.common.projectile.ThrownShieldEntity;
 import com.fiskmods.heroes.common.projectile.TrickArrowEntity;
 import net.minecraft.world.entity.EntityType;
@@ -51,15 +49,6 @@ public final class EntitiesWorldModule {
                     .clientTrackingRange(8)
                     .updateInterval(20)
                     .build("energy_projectile")
-    );
-
-    public static final RegistryObject<EntityType<GrapplingHookEntity>> GRAPPLE_HOOK = ENTITY_TYPES.register(
-            "grappling_hook",
-            () -> EntityType.Builder.<GrapplingHookEntity>of(GrapplingHookEntity::new, MobCategory.MISC)
-                    .sized(0.3f, 0.3f)
-                    .clientTrackingRange(10)
-                    .updateInterval(2)
-                    .build("grappling_hook")
     );
 
     public static final RegistryObject<EntityType<ThrownShieldEntity>> THROWN_SHIELD = ENTITY_TYPES.register(
@@ -163,7 +152,6 @@ public final class EntitiesWorldModule {
         event.registerEntityRenderer(TRICK_ARROW.get(), TrickArrowRenderer::new);
         event.registerEntityRenderer(CREETLE.get(), com.fiskmods.heroes.common.entity.client.CreetleRenderer::new);
         event.registerEntityRenderer(ENERGY_PROJECTILE.get(), EnergyProjectileRenderer::new);
-        event.registerEntityRenderer(GRAPPLE_HOOK.get(), GrapplingHookRenderer::new);
         event.registerEntityRenderer(THROWN_SHIELD.get(), ThrownShieldRenderer::new);
         event.registerEntityRenderer(TENTACLE.get(), TentacleRenderer::new);
         event.registerEntityRenderer(SHADOW_DOME.get(), ShadowDomeRenderer::new);

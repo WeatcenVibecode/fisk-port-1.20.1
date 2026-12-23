@@ -1,7 +1,6 @@
 package com.fiskmods.heroes.common.item.weapons;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -47,28 +46,5 @@ public final class WeaponStateHelper {
         String next = modes.get(nextIdx);
         tag.putString(AbstractEnergyGunItem.TAG_MODE, next);
         return next;
-    }
-
-    public static void setGrappleAnchor(CompoundTag tag, Vec3 pos) {
-        tag.putBoolean(GrapplingGunItem.TAG_HOOKED, true);
-        tag.putDouble(GrapplingGunItem.TAG_HOOK_X, pos.x);
-        tag.putDouble(GrapplingGunItem.TAG_HOOK_Y, pos.y);
-        tag.putDouble(GrapplingGunItem.TAG_HOOK_Z, pos.z);
-    }
-
-    @Nullable
-    public static Vec3 getGrappleAnchor(@Nullable CompoundTag tag) {
-        if (tag == null || !tag.getBoolean(GrapplingGunItem.TAG_HOOKED)) {
-            return null;
-        }
-        return new Vec3(
-                tag.getDouble(GrapplingGunItem.TAG_HOOK_X),
-                tag.getDouble(GrapplingGunItem.TAG_HOOK_Y),
-                tag.getDouble(GrapplingGunItem.TAG_HOOK_Z)
-        );
-    }
-
-    public static void clearGrappleAnchor(CompoundTag tag) {
-        tag.putBoolean(GrapplingGunItem.TAG_HOOKED, false);
     }
 }

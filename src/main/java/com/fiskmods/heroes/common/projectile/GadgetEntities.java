@@ -24,6 +24,10 @@ public final class GadgetEntities {
             () -> EntityType.Builder.<BlastArcEntity>of(BlastArcEntity::new, MobCategory.MISC)
                     .sized(0.1f, 0.1f).clientTrackingRange(6).updateInterval(20).build("blast_arc"));
 
+    public static final RegistryObject<EntityType<GrapplingHookEntity>> GRAPPLING_HOOK = TYPES.register("grappling_hook",
+            () -> EntityType.Builder.<GrapplingHookEntity>of(GrapplingHookEntity::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(8).updateInterval(1).build("grappling_hook"));
+
     private GadgetEntities() {}
 
     public static void register(IEventBus bus) {
