@@ -6,7 +6,7 @@ import com.fiskmods.heroes.common.data.HeroEntityProxy;
  * Extended entity proxy passed to Rhino renderer JS callbacks ({@code setTexture}, {@code render},
  * {@code setCondition}, {@code animation.setData}, etc.).
  */
-public class RenderEntityProxy {
+public class RenderEntityProxy extends com.fiskmods.heroes.common.data.ScriptEntity {
     private final HeroEntityProxy heroProxy;
     private net.minecraft.world.entity.LivingEntity wearer;
     private final String suitName;
@@ -79,6 +79,22 @@ public class RenderEntityProxy {
         this.wearer = entity;
     }
 
+    @Override
+    public net.minecraft.world.entity.LivingEntity raw() {
+        return wearer != null ? wearer : heroProxy.raw();
+    }
+
+    @Override
+    protected float partial() {
+        return partialTick;
+    }
+
+    @Override
+    public com.fiskmods.heroes.common.data.ScriptVector pos() { return heroProxy.pos(); }
+    public HeroEntityProxy.WorldProxy world() { return heroProxy.world(); }
+    public boolean hasStatusEffect(String effectId) { return heroProxy.hasStatusEffect(effectId); }
+    public void playSound(String soundId, double volume, double pitch) { heroProxy.playSound(soundId, volume, pitch); }
+
     public float partialTicks() {
         return partialTick;
     }
@@ -132,14 +148,18 @@ public class RenderEntityProxy {
         return tickCount + partialTick;
     }
 
-    public MotionVec motionInterpolated() {
-        return new MotionVec(motionSpeed);
+    /** As long as the interpolated speed, along the way the entity moves. */
+    @Override
+    public com.fiskmods.heroes.common.data.ScriptVector motionInterpolated() {
+        var way = motion().normalized();
+        return way.length() == 0 ? new com.fiskmods.heroes.common.data.ScriptVector(motionSpeed, 0, 0)
+                : way.multiply(motionSpeed);
     }
 
     public boolean is(String type) {
         if ("DISPLAY".equalsIgnoreCase(type)) return display;
         if ("TENTACLE".equalsIgnoreCase(type)) return tentacleIndex >= 0;
-        return false;
+        return super.is(type);
     }
 
     public Object as(String type) {
@@ -152,19 +172,15 @@ public class RenderEntityProxy {
         return this;
     }
 
-    public ArmorPieceView getWornHelmet() { return new ArmorPieceView(suitName); }
-    public ArmorPieceView getWornChestplate() { return new ArmorPieceView(suitName); }
-    public ArmorPieceView getWornLeggings() { return new ArmorPieceView(suitName); }
-    public ArmorPieceView getWornBoots() { return new ArmorPieceView(suitName); }
+    /** Suit previews have no entity to take the pieces from: they show the suit they stand for. */
+    @Override
+    public com.fiskmods.heroes.common.data.ScriptStack getEquipmentInSlot(int slot) {
+        return raw() != null ? super.getEquipmentInSlot(slot) : new com.fiskmods.heroes.common.data.ScriptStack(
+                net.minecraft.world.item.ItemStack.EMPTY, slot > 0 ? suitName : null);
+    }
 
     public HeldItemView getHeldItem() {
         return new HeldItemView(heroProxy.getHeldItem(), heldRifle);
-    }
-
-    public static final class MotionVec {
-        private final double length;
-        public MotionVec(double length) { this.length = length; }
-        public double length() { return length; }
     }
 
     public static final class DisplayView {
@@ -196,16 +212,11 @@ public class RenderEntityProxy {
         public float getStrikeTimer() { return strikeTimer; }
     }
 
-    public static final class ArmorPieceView {
-        private final String suitName;
-        public ArmorPieceView(String suitName) { this.suitName = suitName; }
-        public String suitType() { return suitName; }
-    }
-
-    public static final class HeldItemView {
+    public static final class HeldItemView extends com.fiskmods.heroes.common.data.ScriptStack {
         private final HeroEntityProxy.ItemStackProxy delegate;
         private final boolean rifle;
         public HeldItemView(HeroEntityProxy.ItemStackProxy delegate, boolean rifle) {
+            super((net.minecraft.world.item.ItemStack) null); // read from the wearer when asked
             this.delegate = delegate;
             this.rifle = rifle;
         }
@@ -215,6 +226,19 @@ public class RenderEntityProxy {
         public boolean isWeapon() { return delegate.isWeapon(); }
         public boolean doesNeedTwoHands() { return delegate.doesNeedTwoHands(); }
         public boolean isRifle() { return rifle; }
+        @Override
         public HeroEntityProxy.NbtProxy nbt() { return delegate.nbt(); }
+        @Override
+        public String displayName() { return delegate.displayName(); }
+        @Override
+        public int stackSize() { return delegate.stackSize(); }
+        @Override
+        public int damage() { return delegate.damage(); }
+        @Override
+        public int maxDamage() { return delegate.maxDamage(); }
+        @Override
+        public boolean isEnchanted() { return delegate.isEnchanted(); }
+        @Override
+        public int getEnchantmentLevel(Object id) { return delegate.getEnchantmentLevel(id); }
     }
 }

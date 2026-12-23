@@ -77,6 +77,7 @@ public final class FiskHeroesCommand {
                                     ctx.getSource().sendSuccess(() -> Component.literal(String.format(
                                             "[FiskHeroes] Reloaded %d heroes, %d powers (%d errors).",
                                             report.heroes(), report.powers(), report.errors().size())), true);
+                                    com.fiskmods.heroes.pack.PackProblems.tell(message -> ctx.getSource().sendSuccess(() -> message, false));
                                     return 1;
                                 }))
         );

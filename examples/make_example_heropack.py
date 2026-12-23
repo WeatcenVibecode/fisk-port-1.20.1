@@ -30,6 +30,18 @@ HERO = """function init(hero) {
     hero.addAttribute("FALL_RESISTANCE", 10.0, 0);
 
     hero.addKeyBind("SHIELD_THROW", "key.shieldThrow", 1);
+    hero.setTickHandler(tick);
+}
+
+// Uses what packs commonly ask an entity, so that loading the example checks it
+function tick(entity, manager) {
+    if (entity.ticksExisted() % 40 == 0 && entity.isPlayer() && entity.posY() > -64) {
+        var speed = entity.motion().length() + Math.abs(entity.motionY()) + entity.pos().distanceTo(entity.eyePos());
+        var food = entity.asPlayer().getFoodLevel();
+        var low = entity.getHealth() < entity.getMaxHealth() / 2 || entity.isBurning();
+        var head = entity.getWornHelmet().suitType() + entity.getHeldItem().displayName() + entity.getEquipmentInSlot(4).isEmpty();
+        var world = entity.world().isDaytime() + entity.world().getBlock(entity.pos()) + entity.world().getDimension();
+    }
 }
 """
 

@@ -98,6 +98,7 @@ public final class RenderPackLoader {
         }
 
         HeroRendererRegistry.replaceAll(renderers);
+        com.fiskmods.heroes.pack.PackProblems.looks(errors);
         LoadReport report = new LoadReport(
                 renderers.size(),
                 externalCount,

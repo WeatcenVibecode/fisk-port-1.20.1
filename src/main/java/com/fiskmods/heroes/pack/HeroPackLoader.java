@@ -73,6 +73,7 @@ public final class HeroPackLoader {
         HeroRegistry.replaceAll(heroes);
         HeroRegistry.replaceVariants(variants(heroes));
 
+        PackProblems.heroes(errors);
         LoadReport report = new LoadReport(heroes.size(), powers.size(), augments.size(), nodes.size(), List.copyOf(errors));
         FiskHeroesMod.LOGGER.info("[FiskHeroes] Loaded {} heroes, {} powers, {} augments, {} fabricator nodes ({} errors)",
                 report.heroes(), report.powers(), report.augments(), report.fabricatorNodes(), report.errors().size());

@@ -237,6 +237,9 @@ public final class HeroRenderer {
             this.textureSelector = (entity, layer) -> invokeString(scope, fn, entity, layer);
         }
 
+        /** Accepted so that a pack loads: an unused resource costs nothing. */
+        public void unbindResource(Object resource) {}
+
         public void setLights(Function fn) {
             if (fn == null) {
                 this.lightsSelector = null;

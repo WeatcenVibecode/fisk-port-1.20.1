@@ -37,6 +37,10 @@ public final class RenderScriptObjects {
         public double offsetX, offsetY, offsetZ;
         public boolean ignored = false;
 
+        public boolean hasMirror() {
+            return "rightArm".equals(bone) || "leftArm".equals(bone) || "rightLeg".equals(bone) || "leftLeg".equals(bone);
+        }
+
         public AnchorRef set(String bone) {
             this.bone = bone != null ? bone : "body";
             return this;
@@ -81,6 +85,25 @@ public final class RenderScriptObjects {
 
     public static final class ColorRef {
         public int rgb = 0xFFFFFF;
+
+        public boolean isNull() {
+            return false;
+        }
+
+        public ColorRef setRGB(double r, double g, double b) {
+            this.rgb = channel(r) << 16 | channel(g) << 8 | channel(b);
+            return this;
+        }
+
+        public ColorRef setHSB(double hue, double saturation, double brightness) {
+            this.rgb = java.awt.Color.HSBtoRGB((float) hue, (float) saturation, (float) brightness) & 0xFFFFFF;
+            return this;
+        }
+
+        /** 0..1, as the original's {@code CachedColor}, or 0..255. */
+        private static int channel(double value) {
+            return (int) Math.max(0, Math.min(255, value <= 1.0 ? value * 255.0 : value));
+        }
 
         public ColorRef set(Object val) {
             if (val instanceof Number n) {
@@ -171,6 +194,13 @@ public final class RenderScriptObjects {
 
         public void setTickHandler(org.mozilla.javascript.Function fn) {
             this.tickHandler = fn;
+        }
+
+        /** Original {@code CapePhysicsHolder} members some packs call; the port's cape needs neither. */
+        public void setSlot(Object slot) {}
+
+        public double getCurve(Object entity) {
+            return 0.0;
         }
 
         public double getFlutter(Object entity) {
@@ -429,6 +459,7 @@ public final class RenderScriptObjects {
             }
         }
 
+        public RenderEffect setRotationOrder(String order) { return this; }
         public RenderEffect setModel(ModelResource model) { this.model = model; return this; }
         public RenderEffect setMesh(MeshResource mesh) { this.mesh = mesh; return this; }
         public RenderEffect setShape(ShapeResource shape) { this.shape = shape; return this; }
@@ -495,6 +526,10 @@ public final class RenderScriptObjects {
         public final TextureRef texture = new TextureRef();
         public final AnchorRef anchor = new AnchorRef();
 
+        // Night vision settings of the original, kept for packs that set them
+        public boolean firstPersonOnly = false;
+        public boolean underwaterOnly = false;
+        public double fogStrength = 0.0;
         public double intensity = 0.0;
         public double factor = 1.0;
         public double opacity = 1.0;

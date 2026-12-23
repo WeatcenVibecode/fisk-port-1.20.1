@@ -158,6 +158,47 @@ public class HeroBuilder {
         }
     }
 
+    // Methods of the original's JSHero that packs may still call
+
+    /** Deprecated in the original too: fabricator recipes took its place. */
+    public void setCosmic() {}
+
+    /** Deprecated form of {@code addPrimaryEquipment}: the only primary weapon. */
+    public void setPrimaryEquipment(String itemSpec) {
+        weapons.clear();
+        addPrimaryEquipment(itemSpec, true);
+    }
+
+    /** Accepted so that the pack loads; the port has no hook for it. */
+    public void setOnToggleMask(Function fn) {}
+
+    /** Accepted so that the pack loads; the port has no per-wearer game rules. */
+    public void setRuleValueModifier(Function fn) {}
+
+    public void addEquipment(String id, int metadata) {
+        addEquipment(id);
+    }
+
+    public void addEquipment(String id, String nbt) {
+        addEquipment(id);
+    }
+
+    public void addEquipment(String id, int metadata, String nbt) {
+        addEquipment(id);
+    }
+
+    public void supplyFunction(String functionName, String value) {
+        if (functionName != null) {
+            suppliedFunctions.put(functionName, entity -> value);
+        }
+    }
+
+    public void supplyFunction(String functionName, double value) {
+        if (functionName != null) {
+            suppliedFunctions.put(functionName, entity -> value);
+        }
+    }
+
     public void addEquipment(String itemSpec) {
         if (itemSpec != null) {
             equipment.add(itemSpec);

@@ -1,12 +1,16 @@
 package com.fiskmods.heroes.common.data;
 
-import net.minecraft.util.Mth;
 
-public class HeroEntityProxy {
+public class HeroEntityProxy extends ScriptEntity {
     private final IEntityBridge bridge;
 
     public HeroEntityProxy(IEntityBridge bridge) {
         this.bridge = bridge;
+    }
+
+    @Override
+    public net.minecraft.world.entity.LivingEntity raw() {
+        return bridge.entity();
     }
 
     public IEntityBridge getBridge() {
@@ -69,16 +73,13 @@ public class HeroEntityProxy {
         bridge.playSound(soundId, (float) volume, (float) pitch);
     }
 
-    public HeroEntityProxy as(String type) {
-        return this;
-    }
-
     public boolean isUsingItem() {
         return bridge.isUsingItem();
     }
 
-    public Vec3Proxy pos() {
-        return new Vec3Proxy(bridge.getX(), bridge.getY(), bridge.getZ());
+    @Override
+    public ScriptVector pos() {
+        return new ScriptVector(bridge.getX(), bridge.getY(), bridge.getZ());
     }
 
     public WorldProxy world() {
@@ -89,34 +90,6 @@ public class HeroEntityProxy {
         return new ItemStackProxy(bridge);
     }
 
-    public static class Vec3Proxy {
-        public final double x;
-        public final double y;
-        public final double z;
-
-        public Vec3Proxy(double x, double y, double z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
-
-        public Vec3Proxy add(double dx, double dy, double dz) {
-            return new Vec3Proxy(x + dx, y + dy, z + dz);
-        }
-
-        public int blockX() {
-            return Mth.floor(x);
-        }
-
-        public int blockY() {
-            return Mth.floor(y);
-        }
-
-        public int blockZ() {
-            return Mth.floor(z);
-        }
-    }
-
     public static class WorldProxy {
         private final IEntityBridge bridge;
 
@@ -124,7 +97,32 @@ public class HeroEntityProxy {
             this.bridge = bridge;
         }
 
-        public BlockProxy blockAt(Vec3Proxy pos) {
+        @javax.annotation.Nullable
+        private net.minecraft.world.level.Level level() {
+            return bridge.entity() == null ? null : bridge.entity().level();
+        }
+
+        public boolean isDaytime() { return level() != null && level().isDay(); }
+        public boolean isRaining() { return level() != null && level().isRaining(); }
+        public boolean isThundering() { return level() != null && level().isThundering(); }
+
+        /** 1.7.10 numbering: overworld 0, nether -1, end 1. */
+        public int getDimension() {
+            if (level() == null) return 0;
+            return level().dimension() == net.minecraft.world.level.Level.NETHER ? -1
+                    : level().dimension() == net.minecraft.world.level.Level.END ? 1 : 0;
+        }
+
+        public String getBlock(int x, int y, int z) {
+            return level() == null ? "minecraft:air" : net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                    .getKey(level().getBlockState(new net.minecraft.core.BlockPos(x, y, z)).getBlock()).toString();
+        }
+
+        public String getBlock(ScriptVector pos) {
+            return getBlock(pos.blockX(), pos.blockY(), pos.blockZ());
+        }
+
+        public BlockProxy blockAt(ScriptVector pos) {
             if (pos == null) return new BlockProxy(false);
             return new BlockProxy(bridge.isBlockSolidAt(pos.blockX(), pos.blockY(), pos.blockZ()));
         }
@@ -146,11 +144,17 @@ public class HeroEntityProxy {
         }
     }
 
-    public static class ItemStackProxy {
+    public static class ItemStackProxy extends ScriptStack {
         private final IEntityBridge bridge;
 
         public ItemStackProxy(IEntityBridge bridge) {
+            super((net.minecraft.world.item.ItemStack) null); // read from the wearer when asked
             this.bridge = bridge;
+        }
+
+        @Override
+        protected net.minecraft.world.item.ItemStack stack() {
+            return bridge.entity() == null ? net.minecraft.world.item.ItemStack.EMPTY : bridge.entity().getMainHandItem();
         }
 
         public String name() {
@@ -173,16 +177,25 @@ public class HeroEntityProxy {
             return bridge.doesHeldItemNeedTwoHands();
         }
 
+        @Override
         public NbtProxy nbt() {
             return new NbtProxy(bridge);
         }
     }
 
-    public static class NbtProxy {
+    public static class NbtProxy extends ScriptNbt {
         private final IEntityBridge bridge;
 
         public NbtProxy(IEntityBridge bridge) {
+            super(null);
             this.bridge = bridge;
+        }
+
+        @Override
+        protected net.minecraft.nbt.CompoundTag tag() {
+            var entity = bridge.entity();
+            var tag = entity == null ? null : entity.getMainHandItem().getTag();
+            return tag != null ? tag : new net.minecraft.nbt.CompoundTag();
         }
 
         public boolean getBoolean(String key) {
