@@ -24,7 +24,8 @@
     "client.MinecraftTimerMixin",
     "client.SoundEngineMixin",
     "client.CreativeModeInventoryScreenMixin",
-    "client.MouseHandlerMixin"
+    "client.MouseHandlerMixin",
+    "client.LevelRendererPhaseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

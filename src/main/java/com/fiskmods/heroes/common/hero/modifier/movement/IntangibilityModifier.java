@@ -59,7 +59,9 @@ public class IntangibilityModifier implements IHeroModifier {
         if (source.is(DamageTypes.IN_WALL)) {
             return true;
         }
-        return isAbsolute && (source.is(DamageTypeTags.IS_PROJECTILE) || isMelee(source));
+        // Blows, shots, blasts: whatever another one throws at it passes through
+        return isAbsolute && (source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.IS_EXPLOSION)
+                || isMelee(source) || source.getEntity() != null);
     }
 
     private static boolean isMelee(DamageSource source) {

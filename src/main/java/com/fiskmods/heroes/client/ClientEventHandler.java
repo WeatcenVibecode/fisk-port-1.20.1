@@ -110,6 +110,26 @@ public final class ClientEventHandler {
         }
     }
 
+    /** Original: no block over the eyes while phasing, no flames over them for the fire proof. */
+    @SubscribeEvent
+    public static void onScreenEffect(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
+        var player = event.getPlayer();
+        Hero hero = HeroHelper.getHero(player);
+        if (hero == null) {
+            return;
+        }
+        var type = event.getOverlayType();
+        if (type == net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.BLOCK
+                && com.fiskmods.heroes.common.hook.MixinHooks.isIntangible(player)) {
+            event.setCanceled(true);
+        } else if (type == net.minecraftforge.client.event.RenderBlockScreenEffectEvent.OverlayType.FIRE
+                && HeroDataProvider.get(player).map(data -> HeroHelper.getActiveModifiers(hero,
+                        HeroHelper.createProxy(player, data)).stream()
+                .anyMatch(entry -> "fire_immunity".equals(entry.getBaseId().getPath()))).orElse(false)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
