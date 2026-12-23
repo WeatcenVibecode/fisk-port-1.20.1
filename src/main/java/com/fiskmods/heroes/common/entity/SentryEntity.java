@@ -90,6 +90,8 @@ public class SentryEntity extends PathfinderMob {
     /** Ticks until a freshly left suit closes behind its wearer. */
     private int exitTimer;
     private boolean flying;
+    /** Sneak clicked off the ground: it floats a step up, without the flight pose, flames or sounds. */
+    private boolean lifted;
 
     public SentryEntity(EntityType<? extends SentryEntity> type, Level level) {
         super(type, level);
@@ -231,7 +233,12 @@ public class SentryEntity extends PathfinderMob {
         if (this.flying && this.onGround()) {
             this.flying = false;
         }
-        this.setNoGravity(this.flying);
+        if (this.lifted) {
+            // The push dies away after about a block
+            Vec3 motion = this.getDeltaMovement();
+            this.setDeltaMovement(motion.x, motion.y * 0.8, motion.z);
+        }
+        this.setNoGravity(this.flying || this.lifted);
         data.set("fiskheroes:hovering", this.flying, true);
         if (data.isDirty()) {
             ModNetwork.sendToTrackingAndSelf(this, new SyncHeroDataPacket(getId(), data.popDirtyTag()));
@@ -326,13 +333,16 @@ public class SentryEntity extends PathfinderMob {
         if (isWornSuit() && player.getUUID().equals(getOwnerUuid())) {
             if (!this.level().isClientSide()) {
                 if (player.isShiftKeyDown()) {
-                    // Sneak: take off or land
-                    if (!this.flying && this.onGround()) {
-                        this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.7, 0.0));
+                    // Sneak: float a little above the ground, or come down again
+                    if (this.lifted || this.flying) {
+                        this.lifted = false;
+                        this.flying = false;
+                    } else if (this.onGround()) {
+                        this.lifted = true;
+                        this.setDeltaMovement(this.getDeltaMovement().add(0.0, 0.2, 0.0));
                         this.setOnGround(false);
                     }
-                    this.flying = !this.flying;
-                    this.setNoGravity(this.flying);
+                    this.setNoGravity(this.flying || this.lifted);
                 } else {
                     HeroDataProvider.get(this).ifPresent(data -> {
                         int timer = data.getInt(SentryModeModifier.DATA_SUIT_OPEN_TIMER);
@@ -510,6 +520,7 @@ public class SentryEntity extends PathfinderMob {
         tag.putInt("AccentColor", getAccentColor());
         tag.putBoolean("WornSuit", isWornSuit());
         tag.putBoolean("SuitFlying", this.flying);
+        tag.putBoolean("SuitLifted", this.lifted);
     }
 
     @Override
@@ -520,6 +531,7 @@ public class SentryEntity extends PathfinderMob {
         }
         this.entityData.set(DATA_WORN_SUIT, tag.getBoolean("WornSuit"));
         this.flying = tag.getBoolean("SuitFlying");
+        this.lifted = tag.getBoolean("SuitLifted");
         if (isWornSuit()) {
             // The wearer's own armor was loaded with the mob: never replace it with a fresh suit
             this.entityData.set(DATA_HERO_ID, tag.getString("HeroId"));
@@ -576,6 +588,28 @@ public class SentryEntity extends PathfinderMob {
         }
     }
 
+    /** A free spot on the edge of the five blocks square around the owner. */
+    private void teleportBeside(Player owner) {
+        int x = Mth.floor(owner.getX()) - 2;
+        int z = Mth.floor(owner.getZ()) - 2;
+        int y = Mth.floor(owner.getBoundingBox().minY);
+        for (int i = 0; i <= 4; i++) {
+            for (int j = 0; j <= 4; j++) {
+                if (i >= 1 && j >= 1 && i <= 3 && j <= 3) {
+                    continue;
+                }
+                var floor = new net.minecraft.core.BlockPos(x + i, y - 1, z + j);
+                if (level().getBlockState(floor).isFaceSturdy(level(), floor, net.minecraft.core.Direction.UP)
+                        && !level().getBlockState(floor.above()).isSuffocating(level(), floor.above())
+                        && !level().getBlockState(floor.above(2)).isSuffocating(level(), floor.above(2))) {
+                    moveTo(x + i + 0.5, y, z + j + 0.5, getYRot(), getXRot());
+                    getNavigation().stop();
+                    return;
+                }
+            }
+        }
+    }
+
     private static class FollowOwnerGoal extends Goal {
         private final SentryEntity sentry;
         private final double speed;
@@ -608,8 +642,12 @@ public class SentryEntity extends PathfinderMob {
         @Override
         public void tick() {
             Player owner = sentry.getOwnerPlayer();
-            if (owner != null) {
-                sentry.getNavigation().moveTo(owner, speed);
+            if (owner != null && !sentry.isSuitOpen()) {
+                // Original EntityAIFollowOwner2: with no way there and twelve blocks behind, it appears beside its owner
+                double behind = sentry.distanceToSqr(owner);
+                if ((!sentry.getNavigation().moveTo(owner, speed) || behind >= 24.0 * 24.0) && behind >= 144.0) {
+                    sentry.teleportBeside(owner);
+                }
             }
         }
     }
