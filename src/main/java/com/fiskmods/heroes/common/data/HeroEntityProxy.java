@@ -126,15 +126,15 @@ public class HeroEntityProxy extends ScriptEntity {
                     ? view(living) : NOBODY;
         }
 
-        public HeroEntityProxy[] getEntitiesInRangeOf(ScriptVector at, double radius) {
+        public java.util.List<ScriptEntity> getEntitiesInRangeOf(ScriptVector at, double radius) {
             if (level() == null || at == null) {
-                return new HeroEntityProxy[0];
+                return java.util.List.of();
             }
             var centre = new net.minecraft.world.phys.Vec3(at.x(), at.y(), at.z());
             var box = new net.minecraft.world.phys.AABB(centre, centre).inflate(radius);
             return level().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
                             e -> e.isAlive() && e.position().distanceToSqr(centre) <= radius * radius)
-                    .stream().map(WorldProxy::view).toArray(HeroEntityProxy[]::new);
+                    .stream().<ScriptEntity>map(WorldProxy::view).toList();
         }
 
         public boolean isDaytime() { return level() != null && level().isDay(); }

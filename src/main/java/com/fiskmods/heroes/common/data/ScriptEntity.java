@@ -134,7 +134,7 @@ public abstract class ScriptEntity {
     public boolean isDissolving() { return false; }
     public ScriptEntity getCaster() { return this; }
     public int getMaxDuration() { return 0; }
-    public ScriptEntity[] getContainedEntities() { return new ScriptEntity[0]; }
+    public java.util.List<ScriptEntity> getContainedEntities() { return java.util.List.of(); }
 
     public boolean isWearingFullSuit() { return HeroHelper.getHero(raw()) != null; }
 
