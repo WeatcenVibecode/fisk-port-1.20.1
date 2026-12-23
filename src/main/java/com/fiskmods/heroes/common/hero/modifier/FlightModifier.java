@@ -26,6 +26,19 @@ public class FlightModifier implements IHeroModifier {
     public void tick(LivingEntity entity, Hero hero, ModifierEntry entry, IHeroData data) {
         if (!(entity instanceof Player player)) return;
 
+        if ("flight".equals(id.getPath())) {
+            // The flying itself is the original's physics on the flyer's client (PlainFlightClient); no abilities
+            player.fallDistance = 0.0f;
+            if (!player.onGround() && player instanceof ServerPlayer server) {
+                ((com.fiskmods.heroes.mixin.ServerGamePacketListenerAccess) server.connection)
+                        .fiskheroes$setAboveGroundTickCount(0);
+            }
+            return;
+        }
+        if ("hover".equals(id.getPath())) {
+            return;
+        }
+
         boolean isControlled = "controlled_flight".equals(id.getPath()) || "propelled_flight".equals(id.getPath());
         boolean flying = data.getBoolean("fiskheroes:flying");
         boolean canBoost = entry.getConfig().has("canBoost") && entry.getConfig().get("canBoost").getAsBoolean();
@@ -79,6 +92,14 @@ public class FlightModifier implements IHeroModifier {
     public void onKeyBind(ServerPlayer player, Hero hero, ModifierEntry entry, IHeroData data, String keyBindId, boolean pressed) {
         if (!pressed) return;
         String boundKey = entry.getConfig().has("key") ? entry.getConfig().get("key").getAsString() : "FLIGHT";
+        // Original KeyPressToggleHover: only in the air, and not while flying the creative way
+        if ("HOVER".equals(keyBindId) && !player.onGround() && !player.getAbilities().flying) {
+            data.set("fiskheroes:hovering", !data.getBoolean("fiskheroes:hovering"), true);
+            return;
+        }
+        if ("flight".equals(id.getPath()) || "hover".equals(id.getPath())) {
+            return;
+        }
         if (keyBindId.equals(boundKey) || "FLIGHT".equals(keyBindId) || "HOVER".equals(keyBindId)) {
             boolean next = !data.getBoolean("fiskheroes:flying");
             data.set("fiskheroes:flying", next, true);

@@ -448,7 +448,11 @@ public final class RenderScriptObjects {
         public RenderEffect(String type, Scriptable scope) {
             this.type = type;
             this.scope = scope;
-            if ("fiskheroes:cape".equals(type)) {
+            if ("fiskheroes:booster".equals(type)) {
+                // HeroEffectBooster's default flame size
+                this.width = 2.0;
+                this.height = 4.0;
+            } else if ("fiskheroes:cape".equals(type)) {
                 this.width = 10.0;
                 this.length = 24.0;
                 this.anchor.set("body");

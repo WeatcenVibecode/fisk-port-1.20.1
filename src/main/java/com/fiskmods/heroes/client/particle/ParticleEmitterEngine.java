@@ -236,8 +236,15 @@ public final class ParticleEmitterEngine {
             boolean mirrored = pass == 1;
             String useAnchor = mirrored ? ParticleEmitterMath.mirrorAnchor(anchor) : anchor;
             for (int i = 0; i < count; i++) {
-                Vec3 pos;
-                if (body == null) {
+                // In third person the point rides the drawn pose: an arm swept back in flight takes its flames along
+                Vec3 pos = body != null && ("head".equals(useAnchor) || "body".equals(useAnchor)
+                        || "rightArm".equals(useAnchor) || "leftArm".equals(useAnchor))
+                        ? com.fiskmods.heroes.client.render.projectile.BonePoses.attachment(player, useAnchor,
+                                new double[]{mirrored ? -offset[0] : offset[0], offset[1], offset[2]}, 1.0f)
+                        : null;
+                if (pos != null) {
+                    // taken from the drawn model
+                } else if (body == null) {
                     pos = ParticleEmitterMath.worldPosition(player.position(), yaw, useAnchor, offset, mirrored);
                 } else {
                     // A yaw of 180 leaves the point in the renderer's local space, ready for the body transform

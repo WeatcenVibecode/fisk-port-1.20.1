@@ -136,6 +136,7 @@ public final class ClientEventHandler {
             ControlledFlightClient.tick(mc, mc.player, data);
             GlideClient.tick(mc.player, data);
             TentacleLiftClient.tick(mc.player, hero, data);
+            PlainFlightClient.tick(mc.player, hero, data);
             // Original ModifierSonicWaves: screaming downward holds the body up
             if (data.getBoolean("fiskheroes:sonic_waves") && !mc.player.getAbilities().flying && !mc.isPaused()) {
                 float down = Math.max(mc.player.getXRot() - 45.0f, 0.0f) / 45.0f;
