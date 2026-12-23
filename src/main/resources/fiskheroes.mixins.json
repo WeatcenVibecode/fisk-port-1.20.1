@@ -11,6 +11,7 @@
     "EntitySizeMixin",
     "PlayerSizeMixin",
     "LivingEntityWallCrawlMixin",
+    "WaterRunMixin",
     "LivingEntityFlightMixin",
     "ServerGamePacketListenerAccess",
     "FoodDataMixin",
