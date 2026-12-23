@@ -52,6 +52,9 @@ public final class HeroEventHandler {
     private static final UUID UUID_MOVE_SPEED_TOTAL = UUID.fromString("6f0b8a55-9f0e-4c35-9a36-2f6f0d2f7b11");
     /** Same id as the original {@code SHAttributes.UUID_SPEEDSTER_MOD}; the client FOV handler looks for it. */
     public static final UUID SPEEDSTER_UUID = UUID.fromString("388b19ef-9685-4881-be63-04bc862dca2d");
+    private static final UUID UUID_REACH = uuid("scale_reach");
+    private static final UUID UUID_ENTITY_REACH = uuid("scale_entity_reach");
+    private static final UUID UUID_SCALE_SPEED = uuid("scale_speed");
     private static final UUID UUID_STEP_HEIGHT = uuid("step_height");
     private static final UUID UUID_KNOCKBACK = uuid("knockback");
 
@@ -498,6 +501,10 @@ public final class HeroEventHandler {
             speedster = 0.0049467960817423 * (topSpeed - 20.0f);
             stepHeight = Math.max(stepHeight, 0.4);
         }
+        // Original: a grown body steps over half its scale
+        if (scaleOf(data) > 1.0f) {
+            stepHeight = Math.max(stepHeight, scaleOf(data) * 0.5 - 0.5);
+        }
 
         setTransientModifier(player, Attributes.MAX_HEALTH, UUID_MAX_HEALTH, "fiskheroes:max_health", maxHealth, AttributeModifier.Operation.ADDITION);
         setTransientModifier(player, Attributes.ATTACK_DAMAGE, UUID_PUNCH_DAMAGE, "fiskheroes:punch_damage", damageBonus, AttributeModifier.Operation.ADDITION);
@@ -506,6 +513,14 @@ public final class HeroEventHandler {
         setTransientModifier(player, Attributes.MOVEMENT_SPEED, SPEEDSTER_UUID, "fiskheroes:speedster", speedster, AttributeModifier.Operation.ADDITION);
         setTransientModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT, "fiskheroes:step_height", stepHeight, AttributeModifier.Operation.ADDITION);
         setTransientModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK, "fiskheroes:knockback", knockback, AttributeModifier.Operation.ADDITION);
+
+        // Original SHHelper.getReachDistance and SHAttributes: a grown body reaches further and walks faster
+        float scale = scaleOf(data);
+        double reach = scale > 1.0f ? (scale - 1.0f) * 0.35 : 0.0;
+        double stride = scale > 1.0f ? Math.cbrt(scale) - 1.0 : 0.0;
+        setTransientModifier(player, ForgeMod.BLOCK_REACH.get(), UUID_REACH, "fiskheroes:scale_reach", reach, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        setTransientModifier(player, ForgeMod.ENTITY_REACH.get(), UUID_ENTITY_REACH, "fiskheroes:scale_entity_reach", reach, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        setTransientModifier(player, Attributes.MOVEMENT_SPEED, UUID_SCALE_SPEED, "fiskheroes:scale_speed", stride, AttributeModifier.Operation.MULTIPLY_BASE);
     }
 
     private static float scaleOf(IHeroData data) {
@@ -540,6 +555,9 @@ public final class HeroEventHandler {
         removeModifier(player, Attributes.MOVEMENT_SPEED, SPEEDSTER_UUID);
         removeModifier(player, ForgeMod.STEP_HEIGHT_ADDITION.get(), UUID_STEP_HEIGHT);
         removeModifier(player, Attributes.ATTACK_KNOCKBACK, UUID_KNOCKBACK);
+        removeModifier(player, ForgeMod.BLOCK_REACH.get(), UUID_REACH);
+        removeModifier(player, ForgeMod.ENTITY_REACH.get(), UUID_ENTITY_REACH);
+        removeModifier(player, Attributes.MOVEMENT_SPEED, UUID_SCALE_SPEED);
     }
 
     private static void setTransientModifier(LivingEntity entity, Attribute attribute, UUID uuid, String name, double value, AttributeModifier.Operation op) {
