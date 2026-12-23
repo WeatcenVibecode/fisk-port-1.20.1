@@ -1,78 +1,67 @@
 package com.fiskmods.heroes.common.entity.client;
 
+import com.fiskmods.heroes.client.render.FiskRenderTypes;
 import com.fiskmods.heroes.common.entity.ShadowDomeEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.LightTexture;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
 
-/**
- * 1.20.1 client renderer for {@link ShadowDomeEntity} drawing translucent
- * dark-violet wireframe latitude/longitude arcs matching its effective radius.
- */
+/** Original {@code RenderShadowDome}: a sphere of drifting shadow that closes from the top down. */
 public class ShadowDomeRenderer extends EntityRenderer<ShadowDomeEntity> {
-    private static final int RING_SEGMENTS = 24;
-    private static final int SHADOW_COLOR = 0x1E1B2E;
+    private static final ResourceLocation TEXTURE = new ResourceLocation("fiskheroes", "textures/entity/shadow_dome.png");
+    private static final int AROUND = 36;
+    private static final int DOWN = 18;
 
     public ShadowDomeRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    public void render(
-            @Nonnull ShadowDomeEntity entity,
-            float entityYaw,
-            float partialTick,
-            @Nonnull PoseStack poseStack,
-            @Nonnull MultiBufferSource buffer,
-            int packedLight
-    ) {
-        float radius = entity.getCurrentRadius();
-        if (radius <= 0.1f) {
-            return;
+    public void render(@Nonnull ShadowDomeEntity dome, float yaw, float partialTick, @Nonnull PoseStack pose,
+                       @Nonnull MultiBufferSource buffers, int light) {
+        float radius = dome.getMaxRadius();
+        float cast = dome.castTimer(partialTick);
+        float drift = (dome.tickCount + partialTick) / 200.0f % 1.0f;
+        pose.pushPose();
+        pose.translate(0.0f, 0.5f, 0.0f);
+        Matrix4f matrix = pose.last().pose();
+        VertexConsumer out = buffers.getBuffer(FiskRenderTypes.shadowDome(TEXTURE));
+        for (int i = 0; i < AROUND; i++) {
+            for (int j = 0; j < DOWN; j++) {
+                corner(out, matrix, radius, i + 1, j + 1, drift, cast);
+                corner(out, matrix, radius, i + 1, j, drift, cast);
+                corner(out, matrix, radius, i, j, drift, cast);
+                corner(out, matrix, radius, i, j + 1, drift, cast);
+            }
         }
-
-        poseStack.pushPose();
-        // Central shadow anchor core
-        RendererHelper.drawColoredBox(poseStack, buffer, 0.35f, 0.35f, 0.35f, SHADOW_COLOR, 200, LightTexture.FULL_BRIGHT);
-
-        // Draw 3 orthogonal sphere boundary rings to visualize dome bounds cleanly
-        drawRing(poseStack, buffer, radius, 0);
-        drawRing(poseStack, buffer, radius, 1);
-        drawRing(poseStack, buffer, radius, 2);
-
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        pose.popPose();
     }
 
-    private static void drawRing(PoseStack poseStack, MultiBufferSource buffer, float radius, int plane) {
-        for (int i = 0; i < RING_SEGMENTS; i++) {
-            double a0 = (2.0 * Math.PI * i) / RING_SEGMENTS;
-            double a1 = (2.0 * Math.PI * (i + 1)) / RING_SEGMENTS;
-            Vec3 p0 = ringPoint(radius, a0, plane);
-            Vec3 p1 = ringPoint(radius, a1, plane);
-            RendererHelper.drawLineSegment(poseStack, buffer, p0, p1, 0x33334D, 180);
-        }
+    /** Ring {@code j} from the top, meridian {@code i}; the texture is mirrored, halved and slides down as it forms. */
+    private static void corner(VertexConsumer out, Matrix4f matrix, float radius, int i, int j, float drift, float cast) {
+        float down = (float) Math.PI * j / DOWN;
+        float round = (float) (Math.PI * 2) * i / AROUND;
+        float flat = Mth.sin(down) * radius;
+        out.vertex(matrix, Mth.sin(round) * flat, Mth.cos(down) * radius, Mth.cos(round) * flat)
+                .uv(-((float) i / AROUND + drift), 0.5f * ((float) j / DOWN + 1.0f - cast)).endVertex();
     }
 
-    private static Vec3 ringPoint(float r, double angle, int plane) {
-        double c = Math.cos(angle) * r;
-        double s = Math.sin(angle) * r;
-        return switch (plane) {
-            case 0 -> new Vec3(c, 0.0, s);
-            case 1 -> new Vec3(c, s, 0.0);
-            default -> new Vec3(0.0, s, c);
-        };
+    @Override
+    public boolean shouldRender(@Nonnull ShadowDomeEntity dome, @Nonnull net.minecraft.client.renderer.culling.Frustum frustum,
+                                double x, double y, double z) {
+        return true;
     }
 
     @Nonnull
     @Override
     public ResourceLocation getTextureLocation(@Nonnull ShadowDomeEntity entity) {
-        return RendererHelper.WHITE_TEXTURE;
+        return TEXTURE;
     }
 }

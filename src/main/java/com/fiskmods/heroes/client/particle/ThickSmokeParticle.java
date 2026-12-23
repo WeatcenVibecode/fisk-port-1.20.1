@@ -15,6 +15,12 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = FiskHeroesMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ThickSmokeParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
+    private static SpriteSet shared;
+
+    /** The vanilla smoke frames, also used by the suit clouds. */
+    static SpriteSet sprites() {
+        return shared;
+    }
 
     private ThickSmokeParticle(ClientLevel level, double x, double y, double z, double mx, double my, double mz,
                                SpriteSet sprites) {
@@ -60,7 +66,9 @@ public final class ThickSmokeParticle extends TextureSheetParticle {
 
     @SubscribeEvent
     public static void providers(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(GadgetEntities.THICK_SMOKE.get(), sprites ->
-                (type, level, x, y, z, mx, my, mz) -> new ThickSmokeParticle(level, x, y, z, mx, my, mz, sprites));
+        event.registerSpriteSet(GadgetEntities.THICK_SMOKE.get(), sprites -> {
+            shared = sprites;
+            return (type, level, x, y, z, mx, my, mz) -> new ThickSmokeParticle(level, x, y, z, mx, my, mz, sprites);
+        });
     }
 }

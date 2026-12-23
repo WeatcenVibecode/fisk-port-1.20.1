@@ -147,7 +147,7 @@ public class FiskHeroesMod {
                 if ("DISSOLVE".equals(action)) {
                     for (ShadowDomeEntity dome : owner.level().getEntitiesOfClass(
                             ShadowDomeEntity.class, owner.getBoundingBox().inflate(64.0), d -> d.isOwner(owner))) {
-                        dome.discard();
+                        dome.dissolve();
                     }
                     return true;
                 }

@@ -25,7 +25,8 @@
     "client.SoundEngineMixin",
     "client.CreativeModeInventoryScreenMixin",
     "client.MouseHandlerMixin",
-    "client.LevelRendererPhaseMixin"
+    "client.LevelRendererPhaseMixin",
+    "client.ShadowDomeLightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

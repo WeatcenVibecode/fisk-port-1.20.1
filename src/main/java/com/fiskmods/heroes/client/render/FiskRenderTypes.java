@@ -151,6 +151,24 @@ public final class FiskRenderTypes extends RenderType {
                         .createCompositeState(false)));
     }
 
+    /** {@code RenderShadowDome}: its colour squared added onto the view, both sides. */
+    public static RenderType shadowDome(ResourceLocation texture) {
+        return ARMOR_CACHE.computeIfAbsent("dome|" + texture, key -> create("fiskheroes_shadow_dome",
+                DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 4096, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_TEX_SHADER)
+                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
+                        .setTransparencyState(new RenderStateShard.TransparencyStateShard("fiskheroes_shadow", () -> {
+                            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                            com.mojang.blaze3d.systems.RenderSystem.blendFunc(768, 1);
+                        }, () -> {
+                            com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+                            com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                        }))
+                        .setCullState(NO_CULL)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false)));
+    }
+
     /** {@code HeroEffectMetalHeat}: added onto what the suit has already drawn, nowhere else. */
     public static RenderType armorHeat(ResourceLocation texture) {
         return ARMOR_CACHE.computeIfAbsent("heat|" + texture, key -> create("fiskheroes_armor_heat",

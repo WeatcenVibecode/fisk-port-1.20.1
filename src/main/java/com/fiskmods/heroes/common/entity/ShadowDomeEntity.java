@@ -37,6 +37,10 @@ public class ShadowDomeEntity extends Entity {
     private static final EntityDataAccessor<Integer> DATA_DURATION =
             SynchedEntityData.defineId(ShadowDomeEntity.class, EntityDataSerializers.INT);
 
+    /** The age at which it began to fade, -1 while it holds. */
+    private static final EntityDataAccessor<Integer> DATA_DISSOLVE =
+            SynchedEntityData.defineId(ShadowDomeEntity.class, EntityDataSerializers.INT);
+
     public ShadowDomeEntity(EntityType<? extends ShadowDomeEntity> type, Level level) {
         super(type, level);
         this.noPhysics = true;
@@ -57,6 +61,7 @@ public class ShadowDomeEntity extends Entity {
         this.entityData.define(DATA_OWNER_UUID, Optional.empty());
         this.entityData.define(DATA_RADIUS, DEFAULT_RADIUS);
         this.entityData.define(DATA_DURATION, DEFAULT_DURATION_TICKS);
+        this.entityData.define(DATA_DISSOLVE, -1);
     }
 
     @Nullable
@@ -82,6 +87,24 @@ public class ShadowDomeEntity extends Entity {
 
     public void setDurationTicks(int durationTicks) {
         this.entityData.set(DATA_DURATION, Math.max(20, durationTicks));
+    }
+
+    public void dissolve() {
+        if (this.entityData.get(DATA_DISSOLVE) < 0) {
+            this.entityData.set(DATA_DISSOLVE, this.tickCount);
+        }
+    }
+
+    /** Original {@code getCastTimer}: forms and fades at half a block of radius a tick. */
+    public float castTimer(float partialTick) {
+        float step = 0.5f / getMaxRadius();
+        float age = this.tickCount + partialTick - 1.0f;
+        int faded = this.entityData.get(DATA_DISSOLVE);
+        float cast = Math.min(Math.max(age, 0.0f) * step, 1.0f);
+        if (faded >= 0) {
+            cast = Math.min(cast, Math.min(faded * step, 1.0f) - (age - faded) * step);
+        }
+        return Math.max(cast, 0.0f);
     }
 
     public float getCurrentRadius() {
@@ -113,9 +136,15 @@ public class ShadowDomeEntity extends Entity {
     public void tick() {
         super.tick();
         int duration = getDurationTicks();
-        if (!this.level().isClientSide && this.tickCount >= duration) {
-            this.discard();
-            return;
+        if (!this.level().isClientSide) {
+            if (this.tickCount >= duration) {
+                dissolve();
+            }
+            int faded = this.entityData.get(DATA_DISSOLVE);
+            if (faded >= 0 && this.tickCount > faded && castTimer(1.0f) <= 0.0f) {
+                this.discard();
+                return;
+            }
         }
 
         if (!this.level().isClientSide && this.tickCount % 10 == 0) {
