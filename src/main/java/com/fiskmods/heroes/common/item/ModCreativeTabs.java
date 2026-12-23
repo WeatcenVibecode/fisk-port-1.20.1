@@ -112,6 +112,14 @@ public final class ModCreativeTabs {
                 output.accept(returning);
             }
         }
+        // The FiskTag weapons of hero packs are all the one item, told apart by their tag
+        for (var weapon : com.fiskmods.fisktag.FiskTagConfigRegistry.getAllWeapons()) {
+            if (weapon.id().indexOf(':') >= 0) {
+                ItemStack stack = new ItemStack(com.fiskmods.fisktag.FiskTagItems.WEAPON.get());
+                stack.getOrCreateTag().putString(com.fiskmods.fisktag.FiskTagWeaponItem.TAG_TYPE, weapon.id());
+                output.accept(stack);
+            }
+        }
         for (Item item : SideModulesBootstrap.getAllItems()) {
             output.accept(new ItemStack(item));
         }

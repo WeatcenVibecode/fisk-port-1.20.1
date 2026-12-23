@@ -200,7 +200,9 @@ public class RenderScriptEngine {
             List<ScriptableObject> chain,
             int depth
     ) {
-        ScriptableObject.putProperty(scope, "$SUIT_NAME", suitId.toString());
+        // The name a worn piece of this suit gives to suitType()
+        var suit = com.fiskmods.heroes.common.hero.HeroRegistry.get(suitId);
+        ScriptableObject.putProperty(scope, "$SUIT_NAME", suit != null ? suit.suitName() : suitId.toString());
 
         ScriptableObject.putProperty(scope, "extend", new BaseFunction() {
             @Override

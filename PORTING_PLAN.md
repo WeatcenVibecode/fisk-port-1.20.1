@@ -867,3 +867,4 @@
 - Герои пака: 72, все грузятся и надеваются (проверены скриншотами). Было 23 ошибки внешнего вида и тысячи ошибок скриптов; остались только опечатка самого пака в `jetboots_booster.js`.
 - Добавлено: `load(true)`, `true/false` в числовые поля, `setRotation` силового поля, текстуры паутины из рендерера, `getEntitiesInRangeOf`/`getEntityById`, запись NBT через `manager`, `newCoords` (телепорт из скрипта), `PackLoader.getSide`, `dataVars` из `heropack.json` (значения по умолчанию, `resetWithoutSuit`), выражения в `hud.data`.
 - Шкалы `CHARGE`/`PROGRESS` перенесены по `HudElementHotbar`: слева над здоровьем и только когда значение больше нуля.
+- Оружие пака (31 шт.): один предмет `fisktag_weapon` с тегом `WeaponType`, ближнее бьёт по `melee.attackDamage`; рендереры и модели из пака. `suitType()` у вариантов — `домен:герой/вариант`, как в оригинале.

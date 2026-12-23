@@ -132,6 +132,7 @@ public abstract class ScriptEntity {
     public double getStrikeTimer() { return 0; }
     public int getIndex() { return 0; }
     public boolean isDissolving() { return false; }
+    public ScriptEntity getCaster() { return this; }
     public int getMaxDuration() { return 0; }
     public ScriptEntity[] getContainedEntities() { return new ScriptEntity[0]; }
 

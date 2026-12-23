@@ -57,9 +57,10 @@ public final class FiskTagHudOverlay {
         }
 
         // Bottom-right weapon ammo / reload indicator
-        if (holdingWeapon) {
+        // Melee weapons have nothing to count
+        if (holdingWeapon && !((FiskTagWeaponItem) held.getItem()).getDefinition(held).projectiles().isEmpty()) {
             FiskTagWeaponItem weaponItem = (FiskTagWeaponItem) held.getItem();
-            FiskTagWeaponDef def = weaponItem.getDefinition();
+            FiskTagWeaponDef def = weaponItem.getDefinition(held);
             int ammo = FiskTagWeaponItem.getAmmo(held, def);
             int maxAmmo = Math.max(1, def.ammoCapacity());
             int reload = FiskTagWeaponItem.getReloadTicks(held);

@@ -110,7 +110,7 @@ public final class SoundEntity {
 
     public ArmorPiece getWornChestplate() {
         Hero hero = SuperheroArmorItem.getHero(living == null ? ItemStack.EMPTY : living.getItemBySlot(EquipmentSlot.CHEST));
-        return new ArmorPiece(hero == null ? "" : hero.getId().toString());
+        return new ArmorPiece(hero == null ? "" : hero.suitName());
     }
 
     public static final class Motion {

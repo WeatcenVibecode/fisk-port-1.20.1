@@ -67,7 +67,7 @@ final class WeaponHud {
         if (f <= 0 || c.width <= 0 || c.height <= 0) {
             return;
         }
-        FiskTagWeaponDef def = weapon.getDefinition();
+        FiskTagWeaponDef def = weapon.getDefinition(stack);
         if (WeaponClientState.cooldown(player, partial) > 0 || FiskTagWeaponItem.getReloadTicks(stack) > 0
                 || def.ammoCapacity() > 0 && FiskTagWeaponItem.getAmmo(stack, def) <= 0) {
             f *= 0.3f;

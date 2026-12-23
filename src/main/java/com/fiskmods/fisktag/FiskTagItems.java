@@ -27,6 +27,10 @@ public final class FiskTagItems {
     public static final RegistryObject<Item> MORTAR = registerGun("mortar");
     public static final RegistryObject<Item> BURST_RIFLE = registerGun("burst_rifle");
 
+    /** The one item of the original: which weapon it is comes from its {@code WeaponType} tag (hero packs). */
+    public static final RegistryObject<Item> WEAPON = ITEMS.register("fisktag_weapon",
+            () -> new FiskTagWeaponItem(null, new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> SHIELD_PROJECTOR = ITEMS.register("fisktag_shield",
             () -> new FiskTagEquipmentItem(FiskTagEquipmentItem.Kind.SHIELD_PROJECTOR, new Item.Properties().stacksTo(1)));
 

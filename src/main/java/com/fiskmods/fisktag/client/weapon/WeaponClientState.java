@@ -144,7 +144,7 @@ public final class WeaponClientState {
         WeaponRenderer renderer = WeaponRenderers.of(stack);
         if (renderer != null && stack.getItem() instanceof FiskTagWeaponItem weapon) {
             WeaponResources.Crosshair c = renderer.script().crosshair;
-            float spread = spread(player, weapon.getDefinition().spread());
+            float spread = spread(player, weapon.getDefinition(stack).spread());
             target = (float) (c.baseDistance
                     + (spread < 1 ? -c.compressionDistance * (1 - spread) : c.dilationDistance * (spread - 1)));
         }

@@ -54,9 +54,13 @@ public class ScriptStack {
                 : EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack());
     }
 
+    /** As the original names suits: {@code domain:hero}, or {@code domain:hero/variant}. */
     public String suitType() {
         var hero = SuperheroArmorItem.getHero(stack());
-        return hero != null ? hero.getId().toString() : suit == null || stack().isEmpty() && suit.isEmpty() ? "" : suit;
+        if (hero != null) {
+            return hero.suitName();
+        }
+        return suit == null ? "" : suit;
     }
 
     public boolean isLaserGun() {

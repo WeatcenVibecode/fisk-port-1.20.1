@@ -9,13 +9,24 @@ import net.minecraft.world.entity.LivingEntity;
 import javax.annotation.Nullable;
 
 /** The {@code entity} argument of weapon scripts; {@code null} inside for dropped items and frames. */
-public final class WeaponEntity {
+public final class WeaponEntity extends com.fiskmods.heroes.common.data.ScriptEntity {
     @Nullable private final LivingEntity entity;
     private final float partialTick;
 
     public WeaponEntity(@Nullable LivingEntity entity, float partialTick) {
         this.entity = entity;
         this.partialTick = partialTick;
+    }
+
+    @Override
+    @Nullable
+    public LivingEntity raw() {
+        return entity;
+    }
+
+    @Override
+    protected float partial() {
+        return partialTick;
     }
 
     /** The script compares {@code team().name()} with {@code "fisktag_RED"} and {@code "fisktag_BLUE"}. */

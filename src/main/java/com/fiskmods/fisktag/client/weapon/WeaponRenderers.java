@@ -25,7 +25,7 @@ public final class WeaponRenderers {
 
     @Nullable
     public static WeaponRenderer of(ItemStack stack) {
-        return stack.getItem() instanceof FiskTagWeaponItem weapon ? get(weapon.getWeaponId()) : null;
+        return stack.getItem() instanceof FiskTagWeaponItem weapon ? get(weapon.getWeaponId(stack)) : null;
     }
 
     @Nullable
@@ -42,8 +42,9 @@ public final class WeaponRenderers {
 
     /** Compiles a renderer; tests call this to check every script. */
     public static WeaponRenderer load(String weaponId) throws IOException {
-        ResourceLocation id = new ResourceLocation("fisktag", weaponId);
-        String path = "assets/fisktag/renderers/fisktag/weapons/" + weaponId + ".js";
+        ResourceLocation id = weaponId.indexOf(':') < 0 ? new ResourceLocation("fisktag", weaponId)
+                : new ResourceLocation(weaponId);
+        String path = "assets/" + id.getNamespace() + "/renderers/fisktag/weapons/" + id.getPath() + ".js";
         String source = read(path);
         if (source == null) {
             throw new IOException("Missing weapon renderer " + path);
@@ -66,7 +67,7 @@ public final class WeaponRenderers {
 
     @Nullable
     private static String read(String path) throws IOException {
-        try (InputStream in = WeaponRenderers.class.getClassLoader().getResourceAsStream(path)) {
+        try (InputStream in = com.fiskmods.heroes.pack.ExternalPacks.open(path)) {
             return in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }

@@ -47,11 +47,20 @@ public class FiskTagWeaponItem extends Item {
         this.weaponId = weaponId;
     }
 
-    public String getWeaponId() {
-        return weaponId;
+    /** The original's tag: which weapon the one {@code fisktag:weapon} item of hero packs is. */
+    public static final String TAG_TYPE = "WeaponType";
+
+    public String getWeaponId(ItemStack stack) {
+        if (weaponId != null) {
+            return weaponId;
+        }
+        CompoundTag tag = stack.getTag();
+        String type = tag == null ? "" : tag.getString(TAG_TYPE);
+        return type.startsWith("fisktag:") ? type.substring("fisktag:".length()) : type.isEmpty() ? "rifle" : type;
     }
 
-    public FiskTagWeaponDef getDefinition() {
+    public FiskTagWeaponDef getDefinition(ItemStack stack) {
+        String weaponId = getWeaponId(stack);
         FiskTagWeaponDef def = FiskTagConfigRegistry.getWeapon(weaponId);
         if (def != null) {
             return def;
@@ -59,6 +68,27 @@ public class FiskTagWeaponItem extends Item {
         return new FiskTagWeaponDef(weaponId, "weapon.fisktag." + weaponId + ".name",
                 "DOUBLE", 12, 1.0f, 10, 20, 0.5f, true, 1.0f, List.of(), null, FiskTagWeaponDef.Activation.NORMAL,
                 FiskTagWeaponDef.Recoil.DEFAULT, FiskTagWeaponDef.Spread.DEFAULT);
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component getName(ItemStack stack) {
+        return weaponId != null ? super.getName(stack)
+                : net.minecraft.network.chat.Component.translatable(getDefinition(stack).translationKey());
+    }
+
+    /** A weapon with {@code melee.attackDamage} hits that hard. */
+    @Override
+    public com.google.common.collect.Multimap<net.minecraft.world.entity.ai.attributes.Attribute,
+            net.minecraft.world.entity.ai.attributes.AttributeModifier> getAttributeModifiers(
+            net.minecraft.world.entity.EquipmentSlot slot, ItemStack stack) {
+        float damage = slot == net.minecraft.world.entity.EquipmentSlot.MAINHAND
+                ? FiskTagConfigRegistry.meleeDamage(getWeaponId(stack)) : 0.0f;
+        if (damage <= 0.0f) {
+            return super.getAttributeModifiers(slot, stack);
+        }
+        return com.google.common.collect.ImmutableMultimap.of(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                new net.minecraft.world.entity.ai.attributes.AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                        damage - 1.0, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
     }
 
     public static int getAmmo(ItemStack stack, FiskTagWeaponDef def) {
@@ -95,7 +125,7 @@ public class FiskTagWeaponItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        FiskTagWeaponDef def = getDefinition();
+        FiskTagWeaponDef def = getDefinition(stack);
 
         if (getReloadTicks(stack) > 0 || getCooldownTicks(stack) > 0) {
             return InteractionResultHolder.fail(stack);
@@ -147,7 +177,7 @@ public class FiskTagWeaponItem extends Item {
 
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
-        FiskTagWeaponDef def = getDefinition();
+        FiskTagWeaponDef def = getDefinition(stack);
         FiskTagWeaponDef.Activation activation = def.activation();
         int held = getUseDuration(stack) - remaining;
         if (activation.isAuto()) {
@@ -184,7 +214,7 @@ public class FiskTagWeaponItem extends Item {
     /** Original {@code ActivationCharged}/{@code ActivationPreCharged.onPlayerStoppedUsing}. */
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
-        FiskTagWeaponDef def = getDefinition();
+        FiskTagWeaponDef def = getDefinition(stack);
         int held = getUseDuration(stack) - remaining;
         if (def.activation().isAuto()) {
             // Original onPlayerStoppedUsing: the cooldown starts and the weapon winds down
@@ -409,7 +439,7 @@ public class FiskTagWeaponItem extends Item {
             reload--;
             tag.putInt(TAG_RELOAD, reload);
             if (reload == 0) {
-                FiskTagWeaponDef def = getDefinition();
+                FiskTagWeaponDef def = getDefinition(stack);
                 setAmmo(stack, def.ammoCapacity());
             }
         }
@@ -417,7 +447,7 @@ public class FiskTagWeaponItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        FiskTagWeaponDef def = getDefinition();
+        FiskTagWeaponDef def = getDefinition(stack);
         tooltip.add(Component.translatable(def.translationKey()).withStyle(s -> s.withColor(0x55FFFF)));
         tooltip.add(Component.literal(String.format("Damage: %.1f | Range: %.0fm", def.damage(), def.primaryRange()))
                 .withStyle(s -> s.withColor(0xAAAAAA)));

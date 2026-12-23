@@ -75,12 +75,44 @@ public final class FiskTagConfigRegistry {
             }
         }
 
+        loadPackWeapons(weapons, errors);
         WEAPONS = Collections.unmodifiableMap(weapons);
         CONFIGS = Collections.unmodifiableMap(configs);
 
         FiskHeroesMod.LOGGER.info("[FiskTag] Loaded {} configs, {} weapons ({} errors)",
                 configs.size(), weapons.size(), errors.size());
         return new LoadReport(configs.size(), weapons.size(), List.copyOf(errors));
+    }
+
+    private static final Map<String, Float> MELEE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static float meleeDamage(String id) {
+        if (WEAPONS.isEmpty()) loadFromClasspath();
+        return MELEE.getOrDefault(id, 0.0f);
+    }
+
+    /** {@code data/fisktag/weapons/*.json} of the hero packs, known as {@code <domain>:<name>}. */
+    private static void loadPackWeapons(Map<String, FiskTagWeaponDef> weapons, List<String> errors) {
+        for (var pack : com.fiskmods.heroes.pack.ExternalPacks.packs()) {
+            for (var file : pack.files().entrySet()) {
+                var match = java.util.regex.Pattern.compile("^assets/([^/]+)/data/fisktag/weapons/(.+)\\.json$")
+                        .matcher(file.getKey());
+                if (!match.matches() || "fisktag".equals(match.group(1))) {
+                    continue;
+                }
+                String id = match.group(1) + ":" + match.group(2);
+                try {
+                    String json = java.nio.file.Files.readString(file.getValue(), StandardCharsets.UTF_8);
+                    weapons.put(id, parseWeapon(id, json));
+                    JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+                    if (root.has("melee") && root.getAsJsonObject("melee").has("attackDamage")) {
+                        MELEE.put(id, root.getAsJsonObject("melee").get("attackDamage").getAsFloat());
+                    }
+                } catch (Exception e) {
+                    errors.add("Bad weapon file " + file.getKey() + ": " + e.getMessage());
+                }
+            }
+        }
     }
 
     private static FiskTagWeaponDef parseWeapon(String id, String json) {

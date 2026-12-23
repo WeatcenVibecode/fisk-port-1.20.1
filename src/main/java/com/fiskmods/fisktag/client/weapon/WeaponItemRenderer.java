@@ -39,7 +39,7 @@ public final class WeaponItemRenderer extends BlockEntityWithoutLevelRenderer {
         if (renderer == null || !(stack.getItem() instanceof FiskTagWeaponItem weapon)) {
             return;
         }
-        FiskTagWeaponDef def = weapon.getDefinition();
+        FiskTagWeaponDef def = weapon.getDefinition(stack);
         Minecraft mc = Minecraft.getInstance();
         float partial = mc.getFrameTime();
         pose.pushPose();

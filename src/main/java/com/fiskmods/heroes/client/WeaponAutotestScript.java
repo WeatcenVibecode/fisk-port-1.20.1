@@ -227,6 +227,26 @@ final class WeaponAutotestScript {
             grab(mc, t, 37, prefix + "_after.png");
             return;
         }
+        if (id.equals("wpx")) {
+            String[] heroes = {"tgheroes:thor", "tgheroes:cable", "tgheroes:loki"};
+            int n = (t - 10) / 100, k = (t - 10) % 100;
+            if (t >= 10 && n < heroes.length) {
+                var hero = com.fiskmods.heroes.common.hero.HeroRegistry.get(new net.minecraft.resources.ResourceLocation(heroes[n]));
+                if (hero == null) return;
+                if (k == 0) server(mc, sp -> {
+                    sp.getInventory().clearContent();
+                    for (var slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET})
+                        sp.setItemSlot(slot, hero.getRequiredSlots().contains(slot) ? com.fiskmods.heroes.common.item.SuperheroArmorItem.createSuitPiece(hero, slot) : ItemStack.EMPTY);
+                });
+                if (k == 15) server(mc, sp -> org.slf4j.LoggerFactory.getLogger("LT").info("{} weapons={} swapped={}", hero.getId(), hero.getWeapons().size(), com.fiskmods.heroes.common.hero.SuitWeapons.swap(sp, hero, 0)));
+                if (k == 40) org.slf4j.LoggerFactory.getLogger("LT").info("held={} tag={} name={}", p.getMainHandItem().getItem(), p.getMainHandItem().getTag(), p.getMainHandItem().getHoverName().getString());
+                if (k == 45) grab(mc, t, t, "wp_" + n + "_fp.png");
+                if (k == 50) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                if (k == 75) grab(mc, t, t, "wp_" + n + "_tp.png");
+                if (k == 80) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            return;
+        }
         // The railgun fires when the held button is let go after its charge
         if (id.equals("railgun")) {
             if (t == 12) {

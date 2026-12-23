@@ -37,7 +37,7 @@ public final class ClientRenderEntityBridge implements IEntityBridge {
         HeroEntityProxy heroProxy = new HeroEntityProxy(bridge);
 
         Hero hero = HeroHelper.getHero(entity);
-        String suitName = hero != null ? hero.getId().toString() : "";
+        String suitName = hero != null ? hero.suitName() : "";
         float pitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
         float punch = entity.getAttackAnim(partialTick);
 

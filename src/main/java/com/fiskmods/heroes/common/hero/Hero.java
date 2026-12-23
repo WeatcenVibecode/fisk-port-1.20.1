@@ -195,6 +195,9 @@ public class Hero {
         return hero;
     }
 
+    /** As scripts name the suit: the original's {@code domain:hero}, or {@code domain:hero/variant}. */
+    public String suitName() { return base != null ? base.id + "/" + variantKey : id.toString(); }
+
     /** The suit itself; {@code this} unless a variant. */
     public Hero base() { return base != null ? base : this; }
     public boolean isVariant() { return base != null; }

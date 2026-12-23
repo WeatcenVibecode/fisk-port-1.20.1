@@ -59,7 +59,7 @@ public final class WeaponClientEvents {
         var player = event.getEntity();
         if (player.isUsingItem() && !player.isPassenger()
                 && player.getUseItem().getItem() instanceof com.fiskmods.fisktag.FiskTagWeaponItem weapon) {
-            float slow = weapon.getDefinition().activation().moveSlowdown();
+            float slow = weapon.getDefinition(player.getUseItem()).activation().moveSlowdown();
             float factor = Math.max(0.0f, 1.0f - slow) / 0.2f; // vanilla multiplies by 0.2 afterwards
             event.getInput().leftImpulse *= factor;
             event.getInput().forwardImpulse *= factor;

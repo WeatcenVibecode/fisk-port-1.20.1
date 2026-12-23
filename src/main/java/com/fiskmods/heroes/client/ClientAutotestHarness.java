@@ -761,6 +761,7 @@ public final class ClientAutotestHarness {
         list.add(weaponScenario("weapon_scope_sniper.png", 40));
         list.add(weaponScenario("weapon_scope_rifle.png", 40));
         list.add(weaponScenario("weapon_shot_railgun.png", 54));
+        list.add(new Scenario("weapon_shot_wpx.png", "fiskheroes:captain_america", CameraType.FIRST_PERSON, 0.0f, 0.0f, 330, null, false, false));
         list.add(weaponScenario("weapon_shot_rifle.png", 20));
         list.add(weaponScenario("weapon_shot_automatic.png", 40));
         list.add(weaponScenario("weapon_shot_sniper.png", 20));

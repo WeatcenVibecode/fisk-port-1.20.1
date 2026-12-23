@@ -28,7 +28,7 @@ public final class FiskTagWeaponAnimation {
             return null;
         }
         ItemStack stack = entity.getMainHandItem();
-        return stack.getItem() instanceof FiskTagWeaponItem weapon ? weapon.getDefinition() : null;
+        return stack.getItem() instanceof FiskTagWeaponItem weapon ? weapon.getDefinition(stack) : null;
     }
 
     public static FiskTagTeam teamOf(@Nullable LivingEntity entity) {
