@@ -1766,5 +1766,18 @@
     "item.fiskheroes.vibranium_disc_red": "Red Vibranium Disc",
     "item.fiskheroes.vibranium_disc_blue": "Blue Vibranium Disc",
     "block.fiskheroes.ice_layer": "Ice Layer",
-    "item.fiskheroes.arrow_vial": "Vial Arrow"
+    "item.fiskheroes.arrow_vial": "Vial Arrow",
+    "gui.suit_database.tree.suits": "Suits",
+    "gui.suit_database.tree.upgrades": "Upgrades",
+    "gui.suit_database.tree.requires": "Unlock first:",
+    "gui.suit_database.tree.nothing": "Nothing else is needed",
+    "gui.suit_database.tree.total": "Still to pay:",
+    "gui.suit_database.tree.have": "%s/%s",
+    "gui.suit_database.tree.unlock": "Unlock",
+    "gui.suit_database.tree.back": "Back",
+    "gui.suit_database.tree.hint": "Click to see what it needs",
+    "gui.suit_database.tree.deed": "Also required:",
+    "gui.suit_database.tree.cost_xp": "%s XP levels",
+    "gui.suit_database.tree.search": "Search",
+    "advancement.fiskheroes.root": "Fisk's Superheroes"
 }

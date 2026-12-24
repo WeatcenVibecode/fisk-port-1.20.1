@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:tier10",
+  "display": {
+    "icon": {
+      "item": "minecraft:cactus"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.allSuits"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.allSuits.desc"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

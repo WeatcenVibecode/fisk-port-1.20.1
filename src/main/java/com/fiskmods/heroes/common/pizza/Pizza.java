@@ -76,6 +76,11 @@ public final class Pizza {
         }
     }
 
+    /** The toppings the original's achievement frowns upon. */
+    public boolean bad() {
+        return (flavor & 198104) > 0;
+    }
+
     public static boolean isTopping(ItemStack stack) {
         return !stack.isEmpty() && INGREDIENTS.containsKey(ForgeRegistries.ITEMS.getKey(stack.getItem()));
     }

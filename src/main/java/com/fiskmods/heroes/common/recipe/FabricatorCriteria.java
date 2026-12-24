@@ -55,6 +55,17 @@ public final class FabricatorCriteria {
         return null;
     }
 
+    /** The language keys of everything a node asks to be done first, for the database screen. */
+    public static List<String> deeds(ResourceLocation node) {
+        String name = node.getPath();
+        List<String> keys = new java.util.ArrayList<>();
+        if (TIERS.containsKey(name)) {
+            keys.add("node.fiskheroes." + name + ".tier.desc");
+        }
+        DEEDS.getOrDefault(name, List.of()).forEach(deed -> keys.add("node.fiskheroes." + name + "." + deed + ".desc"));
+        return keys;
+    }
+
     private static int highestTier(Set<ResourceLocation> unlocked) {
         int highest = 0;
         for (ResourceLocation id : unlocked) {

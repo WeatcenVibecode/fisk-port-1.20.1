@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:suit_fabricator",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:suit_iterator"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.suitIterator"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.suitIterator.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

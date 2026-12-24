@@ -1,0 +1,22 @@
+{
+  "parent": "fiskheroes:tier1",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:superhero_chestplate",
+      "nbt": "{Hero:\"fiskheroes:the_monitor\"}"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.tier10"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.tier10.desc"
+    },
+    "frame": "goal",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

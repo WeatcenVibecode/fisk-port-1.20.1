@@ -1,0 +1,22 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:superhero_chestplate",
+      "nbt": "{Hero:\"fiskheroes:falcon\"}"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.glideFaceplant"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.glideFaceplant.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

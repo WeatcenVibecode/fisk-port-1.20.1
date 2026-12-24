@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:suit_fabricator",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:cosmic_suit_fabricator"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.cosmicFabricator"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.cosmicFabricator.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

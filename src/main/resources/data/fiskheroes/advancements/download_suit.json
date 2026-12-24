@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:tier1",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:suit_data_drive_black"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.downloadSuit"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.downloadSuit.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

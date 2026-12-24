@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:lunar_soil"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.moon"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.moon.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

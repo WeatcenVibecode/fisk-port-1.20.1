@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:unstable_quantum_matter"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.quantumRealm"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.quantumRealm.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "item": "fiskheroes:metahuman_log"
+    },
+    "title": {
+      "translate": "itemGroup.fiskheroes"
+    },
+    "description": {
+      "translate": "advancement.fiskheroes.root"
+    },
+    "background": "minecraft:textures/block/stone.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

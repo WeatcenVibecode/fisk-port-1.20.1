@@ -1,0 +1,22 @@
+{
+  "parent": "fiskheroes:kill_creetle",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:superhero_chestplate",
+      "nbt": "{Hero:\"fiskheroes:rip_hunter\"}"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.tier1"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.tier1.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

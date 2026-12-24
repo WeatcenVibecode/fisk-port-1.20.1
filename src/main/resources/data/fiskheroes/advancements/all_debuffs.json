@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:speed_cure",
+  "display": {
+    "icon": {
+      "item": "minecraft:milk_bucket"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.allDebuffs"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.allDebuffs.desc"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

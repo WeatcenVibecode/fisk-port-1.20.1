@@ -1,0 +1,22 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:superhero_boots",
+      "nbt": "{Hero:\"fiskheroes:deadpool_xmen\"}"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.landing"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.landing.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

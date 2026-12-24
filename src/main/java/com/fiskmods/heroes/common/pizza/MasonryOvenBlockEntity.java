@@ -103,6 +103,9 @@ public class MasonryOvenBlockEntity extends BlockEntity implements WorldlyContai
         if (last >= 0 && (held.isEmpty() || shovel)) {
             if (!level.isClientSide()) {
                 ItemStack result = items.get(last).copy();
+                if (result.is(BlocksItemsModule.PIZZA_ITEM.get()) && Pizza.read(Pizza.toppings(result)).bad()) {
+                    com.fiskmods.heroes.common.event.Achievements.grant(player, "bad_pizza");
+                }
                 if (!player.getInventory().add(result)) {
                     player.drop(result, false);
                 }

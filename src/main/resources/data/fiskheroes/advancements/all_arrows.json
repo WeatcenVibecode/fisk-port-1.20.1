@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:root",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:arrow_normal"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.allArrows"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.allArrows.desc"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

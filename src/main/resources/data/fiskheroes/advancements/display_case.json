@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:root",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:display_case"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.displayCase"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.displayCase.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

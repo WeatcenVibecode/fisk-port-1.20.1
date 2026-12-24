@@ -1,0 +1,22 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:superhero_helmet",
+      "nbt": "{Hero:\"fiskheroes:the_flash\"}"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.kmph1000"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.kmph1000.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

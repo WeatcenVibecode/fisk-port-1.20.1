@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:download_suit",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:captain_americas_shield"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.language"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.language.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:root",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:gameboii"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.gameboii"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.gameboii.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

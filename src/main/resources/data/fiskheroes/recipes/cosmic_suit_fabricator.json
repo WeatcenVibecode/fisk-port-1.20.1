@@ -1,29 +1,28 @@
 {
-    "key":  {
-                "O":  {
-                          "item":  "fiskheroes:iridescent_gold"
-                      },
-                "E":  {
-                          "item":  "fiskheroes:eternium_shard"
-                      },
-                "D":  {
-                          "item":  "fiskheroes:dwarf_star_alloy"
-                      },
-                "F":  {
-                          "item":  "fiskheroes:suit_fabricator"
-                      },
-                "N":  {
-                          "item":  "fiskheroes:nexus_soil"
-                      }
-            },
-    "pattern":  [
-                    "EOE",
-                    "DFD",
-                    "ENE"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:cosmic_suit_fabricator"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GFG",
+    "tEt",
+    "GTG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "F": {
+      "item": "fiskheroes:suit_fabricator"
+    },
+    "E": {
+      "item": "fiskheroes:supercharged_eternium"
+    },
+    "T": {
+      "item": "fiskheroes:tutridium_block"
+    },
+    "t": {
+      "item": "fiskheroes:tutridium_gem"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:cosmic_suit_fabricator"
+  }
 }

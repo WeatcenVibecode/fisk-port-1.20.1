@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:root",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:velocity_nine"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.speedCure"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.speedCure.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:masonry_oven",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:pizza"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.badPizza"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.badPizza.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

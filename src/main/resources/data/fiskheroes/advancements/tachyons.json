@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:quantum_realm",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:tachyon_prototype"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.tachyons"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.tachyons.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

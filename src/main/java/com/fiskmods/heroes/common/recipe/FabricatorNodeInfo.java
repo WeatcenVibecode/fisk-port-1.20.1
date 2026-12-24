@@ -34,6 +34,7 @@ public final class FabricatorNodeInfo {
     private final boolean levelable;
     private final int criteriaCount;
     private final boolean cosmicRequired;
+    private boolean autoUnlock;
 
     private FabricatorNodeInfo(
             ResourceLocation id,
@@ -146,12 +147,14 @@ public final class FabricatorNodeInfo {
             criteriaCount = raw.getAsJsonObject("criteria").size();
         }
 
-        return new FabricatorNodeInfo(
+        FabricatorNodeInfo info = new FabricatorNodeInfo(
                 id, suitId, reqs, displayNameKey, descriptionKey,
                 iconItem, iconTexture, iconText,
                 tutridium, iridGold, xpLevels,
                 hideUntilAvailable, levelable, criteriaCount, requiresCosmic
         );
+        info.autoUnlock = raw != null && raw.has("autoUnlock") && raw.get("autoUnlock").getAsBoolean();
+        return info;
     }
 
     private static int getIntOrZero(JsonObject obj, String key) {
@@ -178,6 +181,8 @@ public final class FabricatorNodeInfo {
     public int getIridGoldCost() { return iridGoldCost; }
     public int getXpLevelsCost() { return xpLevelsCost; }
     public boolean isHideUntilAvailable() { return hideUntilAvailable; }
+    /** The original opens these by itself (the first tier). */
+    public boolean isAutoUnlock() { return autoUnlock; }
     public boolean isLevelable() { return levelable; }
     public int getCriteriaCount() { return criteriaCount; }
     public boolean isCosmicRequired() { return cosmicRequired; }

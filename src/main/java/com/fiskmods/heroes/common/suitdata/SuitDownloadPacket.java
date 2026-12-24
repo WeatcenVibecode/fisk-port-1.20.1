@@ -46,6 +46,9 @@ public record SuitDownloadPacket(BlockPos pos, List<ResourceLocation> suits) {
         Set<ResourceLocation> unlocked = FabricatorUnlockManager.getUnlockedNodes(player);
         SuitDriveItem.set(drive, packet.suits.stream().distinct().limit(256)
                 .filter(id -> player.isCreative() || unlocked.contains(id)).toList());
+        if (!SuitDriveItem.get(drive).isEmpty()) {
+            com.fiskmods.heroes.common.event.Achievements.grant(player, "download_suit");
+        }
         player.level().playSound(null, packet.pos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6f, 1.2f);
     }
 }

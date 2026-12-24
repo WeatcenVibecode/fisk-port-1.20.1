@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:root",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:masonry_oven"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.masonryOven"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.masonryOven.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

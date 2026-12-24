@@ -247,6 +247,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
             }
         }
         FabricatorUnlockManager.grantNode(player, nodeId);
+        com.fiskmods.heroes.common.event.Achievements.unlocked(player, FabricatorUnlockManager.getUnlockedNodes(player));
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.7f, 1.3f);
         return FabricatorUnlockManager.CheckResult.success();
     }

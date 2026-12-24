@@ -1,29 +1,25 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "minecraft:glass"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "C":  {
-                          "item":  "fiskheroes:suit_core"
-                      },
-                "I":  {
-                          "item":  "minecraft:iron_ingot"
-                      },
-                "R":  {
-                          "item":  "minecraft:redstone_block"
-                      }
-            },
-    "pattern":  [
-                    "IGI",
-                    "TCT",
-                    "IRI"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:suit_fabricator"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GTG",
+    "tWt",
+    "tTt"
+  ],
+  "key": {
+    "G": {
+      "item": "fiskheroes:tutridium_gem"
+    },
+    "T": {
+      "item": "fiskheroes:titanium_block"
+    },
+    "t": {
+      "item": "fiskheroes:titanium_ingot"
+    },
+    "W": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:suit_fabricator"
+  }
 }

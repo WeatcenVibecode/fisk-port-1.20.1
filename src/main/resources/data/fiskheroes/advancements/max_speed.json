@@ -1,0 +1,21 @@
+{
+  "parent": "fiskheroes:kmph1000",
+  "display": {
+    "icon": {
+      "item": "fiskheroes:treadmill"
+    },
+    "title": {
+      "translate": "achievement.fiskheroes.maxSpeed"
+    },
+    "description": {
+      "translate": "achievement.fiskheroes.maxSpeed.desc"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

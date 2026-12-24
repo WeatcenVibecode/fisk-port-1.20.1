@@ -89,6 +89,9 @@ public final class Velocity9 {
                 MobEffectInstance running = entity.getEffect(EFFECT.get());
                 MobEffectInstance sick = entity.getEffect(SICKNESS.get());
                 int amplifier = running != null ? running.getAmplifier() + 1 : sick != null ? sick.getAmplifier() + 1 : 0;
+                if (sick != null && entity instanceof Player drinker) {
+                    com.fiskmods.heroes.common.event.Achievements.grant(drinker, "speed_cure");
+                }
                 entity.removeEffect(SICKNESS.get());
                 entity.removeEffect(EFFECT.get());
                 entity.addEffect(new MobEffectInstance(EFFECT.get(), DURATION / (amplifier + 1), amplifier));

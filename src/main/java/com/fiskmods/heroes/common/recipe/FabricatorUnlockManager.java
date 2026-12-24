@@ -58,6 +58,10 @@ public final class FabricatorUnlockManager {
         if (result.isEmpty() && player.getPersistentData().contains(NBT_FALLBACK_KEY)) {
             result.addAll(parseNodeSet(player.getPersistentData().getString(NBT_FALLBACK_KEY)));
         }
+        // Nodes the original opens by itself
+        FabricatorRecipeRegistry.getAllNodes().stream()
+                .filter(node -> node.isAutoUnlock() && node.getRequirements().isEmpty())
+                .forEach(node -> result.add(node.getId()));
         return Collections.unmodifiableSet(result);
     }
 
