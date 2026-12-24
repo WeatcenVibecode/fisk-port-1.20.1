@@ -46,24 +46,29 @@ import java.util.Set;
  * Slots 0..5 are material inputs; slots 6..9 are armor piece outputs (Helmet, Chestplate, Leggings, Boots).
  */
 public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
-    public static final int INPUT_SLOTS = 6;
-    public static final int OUTPUT_SLOTS = 4;
-    /** The suit data drive the fabricator reads what to build from. */
-    public static final int DRIVE_SLOT = INPUT_SLOTS + OUTPUT_SLOTS;
-    public static final int TOTAL_SLOTS = DRIVE_SLOT + 1;
+    /** The original {@code TileEntitySuitFabricator}: ten materials, the drive, the suit core, the printed suit. */
+    public static final int INPUT_SLOTS = 10;
+    public static final int DRIVE_SLOT = 10;
+    public static final int CORE_SLOT = 11;
+    public static final int OUTPUT_SLOT = 12;
+    public static final int TOTAL_SLOTS = OUTPUT_SLOT + 4;
+    public static final int PRINT_TICKS = 1200;
 
-    private static final int[] INPUT_INDICES = {0, 1, 2, 3, 4, 5};
-    private static final int[] OUTPUT_INDICES = {6, 7, 8, 9};
+    private static final EquipmentSlot[] PIECES =
+            {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final int[] MACHINE_INDICES = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    private static final int[] OUTPUT_INDICES = {12, 13, 14, 15};
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(TOTAL_SLOTS, ItemStack.EMPTY);
-    private int lastActionTick;
+    private int printTime;
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
         public int get(int index) {
             return switch (index) {
                 case 0 -> isCosmic() ? 1 : 0;
-                case 1 -> lastActionTick;
+                case 1 -> printTime;
+                case 2 -> hasFinishedOutput() ? 1 : 0;
                 default -> 0;
             };
         }
@@ -71,13 +76,13 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         @Override
         public void set(int index, int value) {
             if (index == 1) {
-                lastActionTick = value;
+                printTime = value;
             }
         }
 
         @Override
         public int getCount() {
-            return 2;
+            return 3;
         }
     };
 
@@ -93,22 +98,135 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         return dataAccess;
     }
 
-    public FabricatorUnlockManager.CheckResult tryUnlockNode(ServerPlayer player, ResourceLocation nodeId) {
+    public boolean isPrinting() {
+        return printTime > 0;
+    }
+
+    public boolean hasFinishedOutput() {
+        for (int i = 0; i < 4; i++) {
+            if (!items.get(OUTPUT_SLOT + i).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The suit the drive points at, or null. */
+    @Nullable
+    public static ResourceLocation selected(ItemStack drive) {
+        java.util.List<ResourceLocation> suits = com.fiskmods.heroes.common.suitdata.SuitDriveItem.get(drive);
+        return suits.isEmpty() ? null
+                : suits.get(com.fiskmods.heroes.common.suitdata.SuitDriveItem.getIndex(drive) % suits.size());
+    }
+
+    /** A click on the suit's icon: the next one on the drive. */
+    public void cycleDrive() {
+        ItemStack drive = items.get(DRIVE_SLOT);
+        int size = com.fiskmods.heroes.common.suitdata.SuitDriveItem.get(drive).size();
+        if (!isPrinting() && size > 1) {
+            com.fiskmods.heroes.common.suitdata.SuitDriveItem.setIndex(drive,
+                    (com.fiskmods.heroes.common.suitdata.SuitDriveItem.getIndex(drive) + 1) % size);
+            setChanged();
+        }
+    }
+
+    public boolean canPrint() {
+        ResourceLocation suit = selected(items.get(DRIVE_SLOT));
+        SuitFabricatorRecipe recipe = suit == null ? null : FabricatorRecipeRegistry.getRecipeForSuit(suit);
+        if (recipe == null || HeroRegistry.get(suit) == null || hasFinishedOutput() || recipe.isCosmic() && !isCosmic()
+                || !items.get(CORE_SLOT).is(BlocksItemsModule.SUIT_CORE.get())) {
+            return false;
+        }
+        Map<ResourceLocation, Integer> held = new LinkedHashMap<>();
+        for (int i = 0; i < INPUT_SLOTS; i++) {
+            ItemStack stack = items.get(i);
+            if (!stack.isEmpty()) {
+                held.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getCount(), Integer::sum);
+            }
+        }
+        return recipe.getItemCosts().entrySet().stream()
+                .allMatch(cost -> held.getOrDefault(cost.getKey(), 0) >= cost.getValue());
+    }
+
+    public void startPrinting() {
+        if (!isPrinting() && canPrint()) {
+            printTime = 1;
+            setChanged();
+        }
+    }
+
+    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state,
+                                  SuitFabricatorBlockEntity machine) {
+        if (!machine.isPrinting()) {
+            return;
+        }
+        if (!machine.canPrint()) {
+            machine.printTime = 0;
+        } else if (++machine.printTime > PRINT_TICKS) {
+            machine.finish();
+        }
+        machine.setChanged();
+    }
+
+    private void finish() {
+        ResourceLocation suit = selected(items.get(DRIVE_SLOT));
+        Hero hero = HeroRegistry.get(suit);
+        SuitFabricatorRecipe recipe = FabricatorRecipeRegistry.getRecipeForSuit(suit);
+        for (int i = 0; i < 4; i++) {
+            items.set(OUTPUT_SLOT + i, hero.getRequiredSlots().contains(PIECES[i])
+                    ? SuperheroArmorItem.createSuitPiece(hero, PIECES[i]) : ItemStack.EMPTY);
+        }
+        Map<ResourceLocation, Integer> owed = new LinkedHashMap<>(recipe.getItemCosts());
+        for (int i = INPUT_SLOTS - 1; i >= 0; i--) {
+            ItemStack stack = items.get(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            int take = Math.min(stack.getCount(), owed.getOrDefault(id, 0));
+            if (take > 0) {
+                stack.shrink(take);
+                owed.merge(id, -take, Integer::sum);
+            }
+        }
+        items.get(CORE_SLOT).shrink(1);
+        printTime = 0;
+        if (level != null) {
+            level.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.1f);
+        }
+    }
+
+    /** Right click on a machine with a finished suit: it goes to the clicker. */
+    public boolean takeOutput(Player player) {
+        if (!hasFinishedOutput()) {
+            return false;
+        }
+        for (int i = 0; i < 4; i++) {
+            ItemStack stack = items.get(OUTPUT_SLOT + i);
+            if (!stack.isEmpty()) {
+                if (!player.getInventory().add(stack)) {
+                    player.drop(stack, false);
+                }
+                items.set(OUTPUT_SLOT + i, ItemStack.EMPTY);
+            }
+        }
+        setChanged();
+        return true;
+    }
+
+    /** Unlocking a node of the tree at the suit database, paid from the player's inventory. */
+    public static FabricatorUnlockManager.CheckResult unlockNode(ServerPlayer player, ResourceLocation nodeId) {
         FabricatorNodeInfo node = FabricatorRecipeRegistry.getNode(nodeId);
         if (node == null) {
             return FabricatorUnlockManager.CheckResult.failure("commands.fiskheroes.fabricator.unknownNode");
         }
-
         Set<ResourceLocation> unlocked = FabricatorUnlockManager.getUnlockedNodes(player);
-        Map<ResourceLocation, Integer> available = FabricatorUnlockManager.countItems(this, player.getInventory());
         boolean creative = player.isCreative();
-
-        FabricatorUnlockManager.CheckResult check = FabricatorUnlockManager.canUnlock(
-                node, unlocked, available, player.experienceLevel, isCosmic(), creative);
+        FabricatorUnlockManager.CheckResult check = FabricatorUnlockManager.canUnlock(node, unlocked,
+                FabricatorUnlockManager.countItems(player.getInventory()), player.experienceLevel, true, creative);
         if (!check.ok()) {
             return check;
         }
-
         if (!creative) {
             String deed = com.fiskmods.heroes.common.recipe.FabricatorCriteria.missing(player, nodeId, unlocked);
             if (deed != null) {
@@ -121,155 +239,16 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
             if (node.getIridGoldCost() > 0) {
                 itemCost.put(FabricatorUnlockManager.ITEM_IRIDESCENT_GOLD, node.getIridGoldCost());
             }
-            if (!itemCost.isEmpty() && !FabricatorUnlockManager.consumeItems(itemCost, this, player.getInventory())) {
+            if (!itemCost.isEmpty() && !FabricatorUnlockManager.consumeItems(itemCost, player.getInventory())) {
                 return FabricatorUnlockManager.CheckResult.failure("gui.suit_database.missing");
             }
             if (node.getXpLevelsCost() > 0) {
                 player.giveExperienceLevels(-node.getXpLevelsCost());
             }
         }
-
         FabricatorUnlockManager.grantNode(player, nodeId);
-        playFabricatorSound(true);
-        setChanged();
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.7f, 1.3f);
         return FabricatorUnlockManager.CheckResult.success();
-    }
-
-    public FabricatorUnlockManager.CheckResult tryFabricateSuit(ServerPlayer player, ResourceLocation suitId) {
-        SuitFabricatorRecipe recipe = FabricatorRecipeRegistry.getRecipeForSuit(suitId);
-        if (recipe == null) {
-            return FabricatorUnlockManager.CheckResult.failure("commands.suit.notFound");
-        }
-        Hero hero = HeroRegistry.get(suitId);
-        if (hero == null) {
-            return FabricatorUnlockManager.CheckResult.failure("commands.suit.notFound");
-        }
-
-        FabricatorNodeInfo node = FabricatorRecipeRegistry.getNode(suitId);
-        Set<ResourceLocation> unlocked = FabricatorUnlockManager.getUnlockedNodes(player);
-        Map<ResourceLocation, Integer> available = FabricatorUnlockManager.countItems(this, player.getInventory());
-        boolean creative = player.isCreative();
-
-        FabricatorUnlockManager.CheckResult check = FabricatorUnlockManager.canFabricate(
-                recipe, node, unlocked, available, isCosmic(), creative);
-        if (!check.ok()) {
-            return check;
-        }
-
-        // The original builds only what is on the drive in the machine
-        if (!creative && !com.fiskmods.heroes.common.suitdata.SuitDriveItem.get(items.get(DRIVE_SLOT)).contains(suitId)) {
-            return FabricatorUnlockManager.CheckResult.failure("gui.suit_fabricator.noDrive");
-        }
-
-        if (!creative && !FabricatorUnlockManager.consumeItems(recipe.getItemCosts(), this, player.getInventory())) {
-            return FabricatorUnlockManager.CheckResult.failure("gui.suit_fabricator.missing");
-        }
-
-        List<EquipmentSlot> requiredSlots = hero.getRequiredSlots();
-        for (EquipmentSlot slot : requiredSlots) {
-            ItemStack piece = SuperheroArmorItem.createSuitPiece(hero, slot);
-            if (piece.isEmpty()) continue;
-
-            int outputIdx = outputSlotIndexFor(slot);
-            if (outputIdx >= INPUT_SLOTS && items.get(outputIdx).isEmpty()) {
-                items.set(outputIdx, piece);
-            } else if (!player.getInventory().add(piece)) {
-                player.drop(piece, false);
-            }
-        }
-
-        playFabricatorSound(false);
-        setChanged();
-        return FabricatorUnlockManager.CheckResult.success();
-    }
-
-    public void autoFillFromPlayer(ServerPlayer player, ResourceLocation targetId) {
-        Map<ResourceLocation, Integer> needed = new LinkedHashMap<>();
-        SuitFabricatorRecipe recipe = FabricatorRecipeRegistry.getRecipeForSuit(targetId);
-        if (recipe != null) {
-            needed.putAll(recipe.getItemCosts());
-        } else {
-            FabricatorNodeInfo node = FabricatorRecipeRegistry.getNode(targetId);
-            if (node != null) {
-                if (node.getTutridiumCost() > 0) {
-                    needed.put(FabricatorUnlockManager.ITEM_TUTRIDIUM_GEM, node.getTutridiumCost());
-                }
-                if (node.getIridGoldCost() > 0) {
-                    needed.put(FabricatorUnlockManager.ITEM_IRIDESCENT_GOLD, node.getIridGoldCost());
-                }
-            }
-        }
-        if (needed.isEmpty()) return;
-
-        Map<ResourceLocation, Integer> inMachine = new LinkedHashMap<>();
-        for (int i = 0; i < INPUT_SLOTS; i++) {
-            ItemStack s = items.get(i);
-            if (!s.isEmpty()) {
-                inMachine.merge(BuiltInRegistries.ITEM.getKey(s.getItem()), s.getCount(), Integer::sum);
-            }
-        }
-
-        Inventory playerInv = player.getInventory();
-        for (Map.Entry<ResourceLocation, Integer> req : needed.entrySet()) {
-            int remaining = req.getValue() - inMachine.getOrDefault(req.getKey(), 0);
-            if (remaining <= 0) continue;
-
-            for (int pSlot = 0; pSlot < playerInv.getContainerSize() && remaining > 0; pSlot++) {
-                ItemStack pStack = playerInv.getItem(pSlot);
-                if (!pStack.isEmpty() && req.getKey().equals(BuiltInRegistries.ITEM.getKey(pStack.getItem()))) {
-                    int moved = insertIntoInputSlots(pStack, remaining);
-                    remaining -= moved;
-                    if (pStack.isEmpty()) {
-                        playerInv.setItem(pSlot, ItemStack.EMPTY);
-                    }
-                }
-            }
-        }
-        playerInv.setChanged();
-        setChanged();
-    }
-
-    private int insertIntoInputSlots(ItemStack source, int maxTransfer) {
-        int transferred = 0;
-        for (int i = 0; i < INPUT_SLOTS && transferred < maxTransfer && !source.isEmpty(); i++) {
-            ItemStack existing = items.get(i);
-            if (!existing.isEmpty() && ItemStack.isSameItemSameTags(existing, source)) {
-                int space = Math.min(existing.getMaxStackSize() - existing.getCount(), maxTransfer - transferred);
-                if (space > 0) {
-                    int move = Math.min(space, source.getCount());
-                    existing.grow(move);
-                    source.shrink(move);
-                    transferred += move;
-                }
-            }
-        }
-        for (int i = 0; i < INPUT_SLOTS && transferred < maxTransfer && !source.isEmpty(); i++) {
-            if (items.get(i).isEmpty()) {
-                int move = Math.min(source.getMaxStackSize(), Math.min(source.getCount(), maxTransfer - transferred));
-                items.set(i, source.split(move));
-                transferred += move;
-            }
-        }
-        return transferred;
-    }
-
-    private static int outputSlotIndexFor(EquipmentSlot slot) {
-        return switch (slot) {
-            case HEAD -> INPUT_SLOTS;
-            case CHEST -> INPUT_SLOTS + 1;
-            case LEGS -> INPUT_SLOTS + 2;
-            case FEET -> INPUT_SLOTS + 3;
-            default -> -1;
-        };
-    }
-
-    private void playFabricatorSound(boolean unlock) {
-        if (level != null && !level.isClientSide()) {
-            lastActionTick = (int) (level.getGameTime() & 0x7FFF);
-            level.playSound(null, worldPosition,
-                    unlock ? SoundEvents.PLAYER_LEVELUP : SoundEvents.ANVIL_USE,
-                    SoundSource.BLOCKS, 0.7f, unlock ? 1.3f : 1.1f);
-        }
     }
 
     @Override
@@ -285,17 +264,28 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
 
     @Override
     public int[] getSlotsForFace(Direction side) {
-        return side == Direction.DOWN ? OUTPUT_INDICES : INPUT_INDICES;
+        return side == Direction.DOWN ? OUTPUT_INDICES : MACHINE_INDICES;
     }
 
     @Override
     public boolean canPlaceItemThroughFace(int index, ItemStack stack, @Nullable Direction direction) {
-        return index >= 0 && index < INPUT_SLOTS;
+        return canPlaceItem(index, stack);
+    }
+
+    @Override
+    public boolean canPlaceItem(int index, ItemStack stack) {
+        if (isPrinting() || index >= OUTPUT_SLOT) {
+            return false;
+        }
+        if (index == DRIVE_SLOT) {
+            return stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
+        }
+        return index != CORE_SLOT || stack.is(BlocksItemsModule.SUIT_CORE.get());
     }
 
     @Override
     public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
-        return index >= INPUT_SLOTS && index < DRIVE_SLOT;
+        return !isPrinting();
     }
 
     @Override
@@ -358,7 +348,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         ContainerHelper.saveAllItems(tag, items);
-        tag.putInt("LastActionTick", lastActionTick);
+        tag.putInt("PrintTime", printTime);
     }
 
     @Override
@@ -366,7 +356,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         super.load(tag);
         items.clear();
         ContainerHelper.loadAllItems(tag, items);
-        lastActionTick = tag.getInt("LastActionTick");
+        printTime = tag.getInt("PrintTime");
     }
 
     @Override

@@ -20,8 +20,8 @@ import java.util.function.Supplier;
 public class FabricatorActionPacket {
     public enum Action {
         UNLOCK_NODE,
-        FABRICATE_SUIT,
-        AUTO_FILL,
+        PRINT,
+        CYCLE_DRIVE,
         DISPLAY_SWAP_SUIT,
         DISPLAY_ROTATE
     }
@@ -58,26 +58,22 @@ public class FabricatorActionPacket {
             BlockEntity be = player.level().getBlockEntity(pkt.pos);
             switch (pkt.action) {
                 case UNLOCK_NODE -> {
-                    if (be instanceof SuitFabricatorBlockEntity fab && player.containerMenu instanceof SuitFabricatorMenu) {
-                        FabricatorUnlockManager.CheckResult res = fab.tryUnlockNode(player, pkt.targetId);
+                    if (player.level().getBlockState(pkt.pos).getBlock()
+                            instanceof com.fiskmods.heroes.common.suitdata.SuitDatabaseBlock) {
+                        FabricatorUnlockManager.CheckResult res = SuitFabricatorBlockEntity.unlockNode(player, pkt.targetId);
                         if (!res.ok() && !res.messageKey().isEmpty()) {
                             player.displayClientMessage(Component.translatable(res.messageKey()), true);
                         }
                     }
                 }
-                case FABRICATE_SUIT -> {
+                case PRINT -> {
                     if (be instanceof SuitFabricatorBlockEntity fab && player.containerMenu instanceof SuitFabricatorMenu) {
-                        FabricatorUnlockManager.CheckResult res = fab.tryFabricateSuit(player, pkt.targetId);
-                        if (res.ok()) {
-                            player.displayClientMessage(Component.translatable("gui.suit_fabricator.printed"), true);
-                        } else if (!res.messageKey().isEmpty()) {
-                            player.displayClientMessage(Component.translatable(res.messageKey()), true);
-                        }
+                        fab.startPrinting();
                     }
                 }
-                case AUTO_FILL -> {
+                case CYCLE_DRIVE -> {
                     if (be instanceof SuitFabricatorBlockEntity fab && player.containerMenu instanceof SuitFabricatorMenu) {
-                        fab.autoFillFromPlayer(player, pkt.targetId);
+                        fab.cycleDrive();
                     }
                 }
                 case DISPLAY_SWAP_SUIT -> {

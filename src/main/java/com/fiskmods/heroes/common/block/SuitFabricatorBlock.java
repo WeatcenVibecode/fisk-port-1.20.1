@@ -82,11 +82,20 @@ public class SuitFabricatorBlock extends BaseEntityBlock {
         return new SuitFabricatorBlockEntity(pos, state);
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide() ? null : createTickerHelper(type,
+                com.fiskmods.heroes.common.block.BlocksItemsModule.SUIT_FABRICATOR_BE.get(),
+                SuitFabricatorBlockEntity::serverTick);
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof SuitFabricatorBlockEntity fab) {
+            if (be instanceof SuitFabricatorBlockEntity fab && !fab.takeOutput(player)) {
                 NetworkHooks.openScreen(serverPlayer, fab, pos);
             }
         }

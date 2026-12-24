@@ -41,6 +41,15 @@ public class SuitDriveItem extends Item {
         return suits;
     }
 
+    /** Which of the stored suits the fabricator prints (original {@code ItemSuitDrive.getIndex}). */
+    public static int getIndex(ItemStack stack) {
+        return stack.hasTag() ? Math.abs(stack.getTag().getInt("Index")) : 0;
+    }
+
+    public static void setIndex(ItemStack stack, int index) {
+        stack.getOrCreateTag().putInt("Index", index);
+    }
+
     public static void set(ItemStack stack, List<ResourceLocation> suits) {
         ListTag list = new ListTag();
         suits.forEach(id -> list.add(StringTag.valueOf(id.toString())));

@@ -22,8 +22,7 @@ import javax.annotation.Nullable;
  */
 public class SuitFabricatorMenu extends AbstractContainerMenu {
     public static final int INPUT_COUNT = SuitFabricatorBlockEntity.INPUT_SLOTS;
-    public static final int OUTPUT_COUNT = SuitFabricatorBlockEntity.OUTPUT_SLOTS;
-    public static final int MACHINE_SLOTS = SuitFabricatorBlockEntity.TOTAL_SLOTS;
+    public static final int MACHINE_SLOTS = 12;
 
     private final Container container;
     private final ContainerData data;
@@ -38,7 +37,7 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
     private SuitFabricatorMenu(int containerId, Inventory playerInv, @Nullable SuitFabricatorBlockEntity be, FriendlyByteBuf ignored) {
         this(containerId, playerInv,
                 be != null ? be : new SimpleContainer(MACHINE_SLOTS),
-                be != null ? be.getDataAccess() : new SimpleContainerData(2),
+                be != null ? be.getDataAccess() : new SimpleContainerData(3),
                 be != null ? be.getBlockPos() : BlockPos.ZERO,
                 be);
     }
@@ -57,7 +56,7 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
     ) {
         super(BlocksItemsModule.SUIT_FABRICATOR_MENU.get(), containerId);
         checkContainerSize(container, MACHINE_SLOTS);
-        checkContainerDataCount(data, 2);
+        checkContainerDataCount(data, 3);
 
         this.container = container;
         this.data = data;
@@ -66,38 +65,19 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
 
         container.startOpen(playerInv.player);
 
-        // Input slots (0..5)
-        for (int i = 0; i < INPUT_COUNT; i++) {
-            addSlot(new Slot(container, i, 108 + i * 18, 100));
+        for (int i = 0; i < SuitFabricatorBlockEntity.INPUT_SLOTS; i++) {
+            addSlot(machineSlot(container, i, 53 + i % 5 * 18, 18 + i / 5 * 18, 64));
         }
+        addSlot(machineSlot(container, SuitFabricatorBlockEntity.DRIVE_SLOT, 13, 66, 1));
+        addSlot(machineSlot(container, SuitFabricatorBlockEntity.CORE_SLOT, 147, 18, 64));
 
-        // Output slots (6..9) — take only
-        for (int i = 0; i < OUTPUT_COUNT; i++) {
-            addSlot(new Slot(container, INPUT_COUNT + i, 108 + i * 18, 124) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return false;
-                }
-            });
-        }
-
-        addSlot(new Slot(container, SuitFabricatorBlockEntity.DRIVE_SLOT, 238, 100) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
-            }
-        });
-
-        // Player inventory (3 rows x 9)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInv, col + row * 9 + 9, 108 + col * 18, 150 + row * 18));
+                addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 100 + row * 18));
             }
         }
-
-        // Player hotbar
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInv, col, 108 + col * 18, 208));
+            addSlot(new Slot(playerInv, col, 8 + col * 18, 158));
         }
 
         addDataSlots(data);
@@ -116,6 +96,31 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
 
     public BlockPos getBlockPos() {
         return blockEntity != null ? blockEntity.getBlockPos() : blockPos;
+    }
+
+    public int printTime() {
+        return data.get(1);
+    }
+
+    public boolean hasFinishedOutput() {
+        return data.get(2) != 0;
+    }
+
+    private static Slot machineSlot(Container container, int index, int x, int y, int limit) {
+        return new Slot(container, index, x, y) {
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                if (index == SuitFabricatorBlockEntity.DRIVE_SLOT) {
+                    return stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
+                }
+                return index != SuitFabricatorBlockEntity.CORE_SLOT || stack.is(BlocksItemsModule.SUIT_CORE.get());
+            }
+
+            @Override
+            public int getMaxStackSize() {
+                return limit;
+            }
+        };
     }
 
     public boolean isCosmic() {
@@ -154,9 +159,15 @@ public class SuitFabricatorMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else {
-                boolean drive = stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem;
-                if (!(drive ? moveItemStackTo(stack, SuitFabricatorBlockEntity.DRIVE_SLOT, MACHINE_SLOTS, false)
-                        : moveItemStackTo(stack, 0, INPUT_COUNT, false))) {
+                boolean moved;
+                if (stack.getItem() instanceof com.fiskmods.heroes.common.suitdata.SuitDriveItem) {
+                    moved = moveItemStackTo(stack, SuitFabricatorBlockEntity.DRIVE_SLOT, SuitFabricatorBlockEntity.DRIVE_SLOT + 1, false);
+                } else if (stack.is(BlocksItemsModule.SUIT_CORE.get())) {
+                    moved = moveItemStackTo(stack, SuitFabricatorBlockEntity.CORE_SLOT, SuitFabricatorBlockEntity.CORE_SLOT + 1, false);
+                } else {
+                    moved = moveItemStackTo(stack, 0, INPUT_COUNT, false);
+                }
+                if (!moved) {
                     if (index < playerStart + 27) {
                         if (!moveItemStackTo(stack, playerStart + 27, playerEnd, false)) {
                             return ItemStack.EMPTY;

@@ -22,8 +22,10 @@ public class SuitDatabaseBlock extends Block {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                  BlockHitResult hit) {
         if (!(player.getMainHandItem().getItem() instanceof SuitDriveItem)) {
-            if (!level.isClientSide()) {
-                player.displayClientMessage(Component.translatable("tooltip.suitDrive.help"), true);
+            // Original BlockSuitDatabase: empty handed it opens the tree of suits to unlock
+            if (level.isClientSide()) {
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> com.fiskmods.heroes.client.suitdata.SuitTreeScreen.open(pos));
             }
         } else if (level.isClientSide()) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
