@@ -35,6 +35,10 @@ public final class AlloyRecipes {
 
     private AlloyRecipes() {}
 
+    public static List<Alloy> all() {
+        return ALLOYS;
+    }
+
     public static Alloy find(ItemStack a, ItemStack b) {
         for (Alloy alloy : ALLOYS) {
             if (alloy.matches(a, b) || alloy.matches(b, a)) {

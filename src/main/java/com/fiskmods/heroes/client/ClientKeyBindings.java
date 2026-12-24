@@ -31,6 +31,8 @@ public final class ClientKeyBindings {
     public static final KeyMapping SPEED_UP = create("key.fiskheroes.speed_up", GLFW.GLFW_KEY_RIGHT_BRACKET);
     public static final KeyMapping SPEED_DOWN = create("key.fiskheroes.speed_down", GLFW.GLFW_KEY_LEFT_BRACKET);
 
+    /** Opens the mod's recipe guide. */
+    public static final KeyMapping RECIPE_GUIDE = create("key.fiskheroes.recipes", GLFW.GLFW_KEY_J);
     public static final KeyMapping[] ABILITY_KEYS = new KeyMapping[]{
             ABILITY_1, ABILITY_2, ABILITY_3, ABILITY_4, ABILITY_5
     };
@@ -45,6 +47,7 @@ public final class ClientKeyBindings {
     public static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ABILITY_AIM);
         event.register(MASK_TOGGLE);
+        event.register(RECIPE_GUIDE);
         event.register(EQUIP_ITEM);
         for (KeyMapping key : ABILITY_KEYS) {
             event.register(key);
