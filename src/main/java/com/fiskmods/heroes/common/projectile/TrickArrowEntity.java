@@ -52,6 +52,12 @@ public class TrickArrowEntity extends AbstractArrow {
 
     private int slimeBouncesRemaining = 0;
     private boolean detonated = false;
+    private boolean vanillaPickup = false;
+
+    /** Loosed from a vanilla arrow: it is picked up as one. */
+    public void setVanillaPickup() {
+        vanillaPickup = true;
+    }
 
     public TrickArrowEntity(EntityType<? extends TrickArrowEntity> type, Level level) {
         super(type, level);
@@ -439,12 +445,13 @@ public class TrickArrowEntity extends AbstractArrow {
     @Nonnull
     @Override
     protected ItemStack getPickupItem() {
-        var item = com.fiskmods.heroes.common.block.BlocksItemsModule.arrow(getArrowType());
+        var item = vanillaPickup ? null : com.fiskmods.heroes.common.block.BlocksItemsModule.arrow(getArrowType());
         return new ItemStack(item != null ? item : Items.ARROW);
     }
 
     @Override
     public void addAdditionalSaveData(@Nonnull CompoundTag tag) {
+        tag.putBoolean("VanillaPickup", vanillaPickup);
         super.addAdditionalSaveData(tag);
         tag.putString("TrickArrowType", getArrowType().getId());
         tag.putInt("Color", getColor());
@@ -455,6 +462,7 @@ public class TrickArrowEntity extends AbstractArrow {
 
     @Override
     public void readAdditionalSaveData(@Nonnull CompoundTag tag) {
+        vanillaPickup = tag.getBoolean("VanillaPickup");
         super.readAdditionalSaveData(tag);
         if (tag.contains("TrickArrowType")) {
             setArrowType(TrickArrowType.byName(tag.getString("TrickArrowType")));

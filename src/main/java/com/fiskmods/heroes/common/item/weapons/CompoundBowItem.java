@@ -134,6 +134,14 @@ public class CompoundBowItem extends BowItem {
         if (!level.isClientSide()) {
             ArrowItem arrowItem = ammo.getItem() instanceof ArrowItem a ? a : (ArrowItem) Items.ARROW;
             AbstractArrow arrow = arrowItem.createArrow(level, ammo, player);
+            if (ammo.is(Items.ARROW)) {
+                // The mod's arrow in flight; picked up it is the vanilla one that was loosed
+                var plain = new com.fiskmods.heroes.common.projectile.TrickArrowEntity(level, player,
+                        com.fiskmods.heroes.common.projectile.TrickArrowType.NORMAL);
+                plain.setVanillaPickup();
+                plain.pickup = AbstractArrow.Pickup.ALLOWED;
+                arrow = plain;
+            }
             loose(arrow, player, 0.0f, power * 3.8f);
             if (power >= 1.0f) {
                 arrow.setCritArrow(true);

@@ -120,4 +120,9 @@ public final class GadgetRenderer extends EntityRenderer<GadgetEntity> {
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }
+
+    /** The smoke pellet by itself, as the smoke bomb arrow carries it. */
+    public static net.minecraft.client.model.geom.ModelPart pellet() {
+        return GadgetModels.create(com.fiskmods.heroes.common.projectile.GadgetType.SMOKE_PELLET).bakeRoot();
+    }
 }

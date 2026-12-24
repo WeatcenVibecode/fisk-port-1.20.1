@@ -70,6 +70,17 @@ public final class GrapplingHookRenderer extends EntityRenderer<GrapplingHookEnt
         return LayerDefinition.create(mesh, 64, 32).bakeRoot();
     }
 
+    private static ModelPart headModel;
+
+    /** The hook by itself, as the detonator arrow carries it. */
+    public static void renderHead(PoseStack pose, MultiBufferSource buffers, int light) {
+        if (headModel == null) {
+            headModel = bake();
+        }
+        headModel.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light,
+                OverlayTexture.NO_OVERLAY);
+    }
+
     @Override
     public ResourceLocation getTextureLocation(GrapplingHookEntity entity) {
         return TEXTURE;

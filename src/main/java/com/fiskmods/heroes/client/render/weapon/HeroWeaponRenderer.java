@@ -1018,27 +1018,19 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
         }
     }
 
-    /** The original {@code ModelArrow}: a long thin arrow with a small head. */
+    /** The arrow on the string: the one that would be loosed. */
     private static void arrow(Draw d) {
-        TabulaModel.BakedTabulaModel model = HeroWeaponModels.get("arrow");
-        if (model == null) {
-            return;
-        }
-        String[] parts = {"arrowHeadBase", "featherMain2", "featherMain1", "featherMain3", "stick"};
-        float[][] scales = {{0.3f, 0.4f, 0.15f}, {0.2f, 0.5f, 0.2f}, {0.2f, 0.5f, 0.2f}, {0.2f, 0.5f, 0.2f}, {0.3f, 1, 0.3f}};
-        for (int i = 0; i < parts.length; i++) {
-            ModelPart part = HeroWeaponModels.part(model, parts[i]);
-            part.xScale = scales[i][0];
-            part.yScale = scales[i][1];
-            part.zScale = scales[i][2];
-        }
-        HeroLivery skin = HeroLivery.of(d.entity(), "ARROW", new HeroLivery(
-                new ResourceLocation(FiskHeroesMod.MOD_ID, "textures/heroes/arrow/arrow.png"), null));
-        layers(d, skin, null, (buffer, tint, light) -> {
-            for (String name : parts) {
-                render(HeroWeaponModels.part(model, name), d, buffer, light, 0xFFFFFF);
+        var type = com.fiskmods.heroes.common.projectile.TrickArrowType.NORMAL;
+        if (d.entity() instanceof Player player) {
+            ItemStack quiver = com.fiskmods.heroes.common.item.weapons.QuiverItem.findQuiverWithArrows(player);
+            ItemStack ammo = quiver != null ? com.fiskmods.heroes.common.item.weapons.QuiverItem.getSelectedArrow(quiver)
+                    : player.getProjectile(d.stack());
+            if (ammo.getItem() instanceof com.fiskmods.heroes.common.item.weapons.TrickArrowItem trick) {
+                type = trick.type();
             }
-        }, false);
+        }
+        TrickArrowModels.render(d.pose(), d.buffers(), d.light(), type, d.entity(),
+                d.entity() == null ? 0 : d.entity().tickCount + d.partial());
     }
 
     // ===== Drawing =====
