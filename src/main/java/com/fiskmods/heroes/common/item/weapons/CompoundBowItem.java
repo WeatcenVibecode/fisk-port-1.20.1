@@ -90,6 +90,15 @@ public class CompoundBowItem extends BowItem {
         return vanilla.isEmpty() && player.getAbilities().instabuild ? new ItemStack(Items.ARROW) : vanilla;
     }
 
+    /**
+     * As the original {@code EntityTrickArrow.shootFrom}: the arrow flies where the archer looks, without taking over
+     * their motion, which would throw it off course in flight.
+     */
+    private static void loose(AbstractArrow arrow, Player player, float turn, float speed) {
+        var way = net.minecraft.world.phys.Vec3.directionFromRotation(player.getXRot(), player.getYRot() + turn);
+        arrow.shoot(way.x, way.y, way.z, speed, 0.5f);
+    }
+
     /** Trick arrows are not in the vanilla arrow tag, so that only this bow looses them. */
     @Override
     public java.util.function.Predicate<ItemStack> getAllSupportedProjectiles() {
@@ -125,7 +134,7 @@ public class CompoundBowItem extends BowItem {
         if (!level.isClientSide()) {
             ArrowItem arrowItem = ammo.getItem() instanceof ArrowItem a ? a : (ArrowItem) Items.ARROW;
             AbstractArrow arrow = arrowItem.createArrow(level, ammo, player);
-            arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, power * 3.8f, 0.5f);
+            loose(arrow, player, 0.0f, power * 3.8f);
             if (power >= 1.0f) {
                 arrow.setCritArrow(true);
             }
@@ -157,7 +166,7 @@ public class CompoundBowItem extends BowItem {
                         : com.fiskmods.heroes.common.projectile.TrickArrowType.NORMAL;
                 for (float turn : new float[]{-7.5f, 7.5f}) {
                     var side = new com.fiskmods.heroes.common.projectile.TrickArrowEntity(level, player, payload);
-                    side.shootFromRotation(player, player.getXRot(), player.getYRot() + turn, 0.0f, power * 3.8f, 0.5f);
+                    loose(side, player, turn, power * 3.8f);
                     side.pickup = AbstractArrow.Pickup.DISALLOWED;
                     level.addFreshEntity(side);
                 }

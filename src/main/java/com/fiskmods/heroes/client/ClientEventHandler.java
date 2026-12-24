@@ -24,6 +24,19 @@ public final class ClientEventHandler {
     private ClientEventHandler() {}
 
     /** Holding the utility belt key turns the scroll wheel into gadget selection. */
+    /** The original zoomed in by 15% as the compound bow was drawn; vanilla only does so for its own bow. */
+    @SubscribeEvent
+    public static void onBowZoom(net.minecraftforge.client.event.ComputeFovModifierEvent event) {
+        var player = event.getPlayer();
+        if (player.isUsingItem() && player.getUseItem().getItem()
+                instanceof com.fiskmods.heroes.common.item.weapons.CompoundBowItem) {
+            float draw = (float) Math.min(1, player.getTicksUsingItem() / Math.max(1,
+                    com.fiskmods.heroes.common.item.weapons.WeaponRaycastHelper.getHeroReducedAttribute(player,
+                            com.fiskmods.heroes.common.hero.HeroAttribute.BOW_DRAWBACK, 30)));
+            event.setNewFovModifier(event.getNewFovModifier() * (1 - draw * draw * 0.15f));
+        }
+    }
+
     @SubscribeEvent
     public static void onScroll(net.minecraftforge.client.event.InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
