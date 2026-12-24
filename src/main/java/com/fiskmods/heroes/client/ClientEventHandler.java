@@ -154,12 +154,15 @@ public final class ClientEventHandler {
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END) {
+            // Original RenderPropParticles emits as the tick starts: at speed the trail is left behind, not ahead
+            com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
+            return;
+        }
         if (mc.level != null && !mc.isPaused()) {
             com.fiskmods.heroes.common.gravity.GravityFields.tick(mc.level);
         }
-        com.fiskmods.heroes.client.particle.ParticleEmitterEngine.tick(mc);
         com.fiskmods.heroes.client.sound.SoundStateListeners.tick(mc);
         if (mc.player == null || mc.screen != null) {
             if (mc.player == null) {

@@ -170,17 +170,17 @@ public final class ParticleEmitterEngine {
                         motion[1] + (rng.nextDouble() * 2 - 1) * randMotion[1],
                         motion[2] + (rng.nextDouble() * 2 - 1) * randMotion[2])
                         .xRot(pitch).yRot(-yaw).scale(scale);
-                spawn(level, type, options, at.x, at.y, at.z, speed.x, speed.y, speed.z);
+                spawn(level, type, options, at.x, at.y, at.z, speed.x, speed.y, speed.z, scale);
             }
         }
     }
 
     /** The original SPARK is a small orange ember that falls; vanilla's crit particle recoloured behaves so. */
     private static void spawn(ClientLevel level, String type, ParticleOptions options, double x, double y, double z,
-                              double mx, double my, double mz) {
-        var smoke = EmitterSmokeParticle.create(level, type, x, y, z, mx, my, mz);
-        if (smoke != null) {
-            Minecraft.getInstance().particleEngine.add(smoke);
+                              double mx, double my, double mz, float scale) {
+        var own = EmitterParticle.create(level, type, x, y, z, mx, my, mz, scale);
+        if (own != null) {
+            Minecraft.getInstance().particleEngine.add(own);
             return;
         }
         if (!"SPARK".equals(type)) {
@@ -216,7 +216,15 @@ public final class ParticleEmitterEngine {
         if (count <= 0) {
             return;
         }
-        String anchor = def.has("anchor") ? def.get("anchor").getAsString() : "body";
+        // Without an anchor the offset is in blocks about the entity; with one, in model pixels about that part
+        String anchor = def.has("anchor") ? def.get("anchor").getAsString() : null;
+        float scale = MixinHooks.getScale(player);
+        if (firstPerson && scale < 1.0f) {
+            return;
+        }
+        String type = def.has("type") ? def.get("type").getAsString() : "SMOKE";
+        // The motion of the coloured types is their colour, not a direction
+        boolean colour = "ENERGY_SMOKE".equals(type) || "FIREWORK_BACKGROUND".equals(type);
         double[] offset = ParticleEmitterMath.triple(ParticleEmitterMath.tpFp(def.get("offset"), firstPerson), 0.0);
         double[] motion = ParticleEmitterMath.triple(ParticleEmitterMath.tpFp(def.get("motion"), firstPerson), 0.0);
         double[] randOffset = ParticleEmitterMath.triple(ParticleEmitterMath.tpFp(def.get("randOffset"), firstPerson), 0.0);
@@ -230,6 +238,11 @@ public final class ParticleEmitterEngine {
                     : ParticleExpressions.evaluate(mirrorEl.getAsString(), proxy, firstPerson, false);
         }
         float yaw = player.yBodyRot;
+        if (firstPerson && def.has("lockFPYaw") && ParticleExpressions.evaluate(def.get("lockFPYaw").getAsString(),
+                proxy, true, false)) {
+            yaw = player.getYRot();
+        }
+        float turn = (float) Math.toRadians(-yaw);
         // Original RenderPropParticles.setup: in third person the anchor follows the body rotations (gliding, flight)
         PoseStack body = null;
         if (!firstPerson) {
@@ -240,31 +253,41 @@ public final class ParticleEmitterEngine {
         for (int pass = 0; pass < (mirror ? 2 : 1); pass++) {
             boolean mirrored = pass == 1;
             String useAnchor = mirrored ? ParticleEmitterMath.mirrorAnchor(anchor) : anchor;
+            double side = mirrored ? -1.0 : 1.0;
+            Vec3 speed = colour ? new Vec3(motion[0], motion[1], motion[2])
+                    : new Vec3(-side * motion[0], motion[1], motion[2]).yRot(turn);
+            double grow = colour ? 1.0 : scale;
             for (int i = 0; i < count; i++) {
-                // In third person the point rides the drawn pose: an arm swept back in flight takes its flames along
-                Vec3 pos = body != null && ("head".equals(useAnchor) || "body".equals(useAnchor)
-                        || "rightArm".equals(useAnchor) || "leftArm".equals(useAnchor))
-                        ? com.fiskmods.heroes.client.render.projectile.BonePoses.attachment(player, useAnchor,
-                                new double[]{mirrored ? -offset[0] : offset[0], offset[1], offset[2]}, 1.0f)
-                        : null;
-                if (pos != null) {
-                    // taken from the drawn model
-                } else if (body == null) {
-                    pos = ParticleEmitterMath.worldPosition(player.position(), yaw, useAnchor, offset, mirrored);
+                Vec3 pos;
+                if (firstPerson) {
+                    // About the eyes, whatever the anchor: offset right, down and back
+                    double unit = anchor == null ? scale : scale / 16.0;
+                    pos = player.getEyePosition().add(new Vec3(-side * offset[0] * unit, -offset[1] * unit,
+                            -offset[2] * unit).yRot(turn));
                 } else {
-                    // A yaw of 180 leaves the point in the renderer's local space, ready for the body transform
-                    Vec3 local = ParticleEmitterMath.worldPosition(Vec3.ZERO, 180.0f, useAnchor, offset, mirrored);
-                    Vector4f point = new Vector4f((float) local.x, (float) local.y, (float) local.z, 1.0f);
-                    body.last().pose().transform(point);
-                    pos = player.position().add(point.x(), point.y(), point.z());
+                    // In third person the point rides the drawn pose: an arm swept back in flight takes its flames along
+                    pos = "head".equals(useAnchor) || "body".equals(useAnchor) || "rightArm".equals(useAnchor)
+                            || "leftArm".equals(useAnchor)
+                            ? com.fiskmods.heroes.client.render.projectile.BonePoses.attachment(player, useAnchor,
+                                    new double[]{side * offset[0], offset[1], offset[2]}, 1.0f)
+                            : null;
+                    if (pos == null) {
+                        // A yaw of 180 leaves the point in the renderer's local space, ready for the body transform
+                        Vec3 local = useAnchor == null
+                                ? new Vec3(side * offset[0] * scale, (1.41 - offset[1]) * scale, offset[2] * scale)
+                                : ParticleEmitterMath.worldPosition(Vec3.ZERO, 180.0f, useAnchor, offset, mirrored);
+                        Vector4f point = new Vector4f((float) local.x, (float) local.y, (float) local.z, 1.0f);
+                        body.last().pose().transform(point);
+                        pos = player.position().add(point.x(), point.y(), point.z());
+                    }
                 }
-                spawn(level, def.has("type") ? def.get("type").getAsString() : "SMOKE", options,
-                        pos.x + (rng.nextDouble() * 2 - 1) * randOffset[0],
-                        pos.y + (rng.nextDouble() * 2 - 1) * randOffset[1],
-                        pos.z + (rng.nextDouble() * 2 - 1) * randOffset[2],
-                        motion[0] + (rng.nextDouble() * 2 - 1) * randMotion[0],
-                        motion[1] + (rng.nextDouble() * 2 - 1) * randMotion[1],
-                        motion[2] + (rng.nextDouble() * 2 - 1) * randMotion[2]);
+                spawn(level, type, options,
+                        pos.x + (rng.nextDouble() * 2 - 1) * randOffset[0] * scale,
+                        pos.y + (rng.nextDouble() * 2 - 1) * randOffset[1] * scale,
+                        pos.z + (rng.nextDouble() * 2 - 1) * randOffset[2] * scale,
+                        speed.x * grow + (rng.nextDouble() * 2 - 1) * randMotion[0] * grow,
+                        speed.y * grow + (rng.nextDouble() * 2 - 1) * randMotion[1] * grow,
+                        speed.z * grow + (rng.nextDouble() * 2 - 1) * randMotion[2] * grow, scale);
             }
         }
     }
