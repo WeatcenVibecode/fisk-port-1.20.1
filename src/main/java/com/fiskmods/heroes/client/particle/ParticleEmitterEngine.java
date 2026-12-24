@@ -178,6 +178,11 @@ public final class ParticleEmitterEngine {
     /** The original SPARK is a small orange ember that falls; vanilla's crit particle recoloured behaves so. */
     private static void spawn(ClientLevel level, String type, ParticleOptions options, double x, double y, double z,
                               double mx, double my, double mz) {
+        var smoke = EmitterSmokeParticle.create(level, type, x, y, z, mx, my, mz);
+        if (smoke != null) {
+            Minecraft.getInstance().particleEngine.add(smoke);
+            return;
+        }
         if (!"SPARK".equals(type)) {
             level.addParticle(options, x, y, z, mx, my, mz);
             return;
