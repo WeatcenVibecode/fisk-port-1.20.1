@@ -41,6 +41,14 @@ public final class PizzaEvents {
     @SubscribeEvent
     public static void onLootTable(LootTableLoadEvent event) {
         String path = event.getName().getPath();
+        // Original ModChestGen: tutridium in desert pyramids, weight 2 of the chest
+        if (event.getName().getNamespace().equals("minecraft") && path.equals("chests/desert_pyramid")) {
+            event.getTable().addPool(LootPool.lootPool().name("fiskheroes_tutridium").setRolls(ConstantValue.exactly(3))
+                    .add(entry(BlocksItemsModule.TUTRIDIUM_GEM.get(), 2, 4))
+                    .add(LootItem.lootTableItem(Items.AIR).setWeight(230))
+                    .build());
+            return;
+        }
         if (!event.getName().getNamespace().equals("minecraft") || !path.startsWith("chests/village/village_")
                 || !path.endsWith("_house")) {
             return;
