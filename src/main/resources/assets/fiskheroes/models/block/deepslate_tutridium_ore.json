@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "all":  "fiskheroes:block/tutridium_ore"
-                 },
-    "parent":  "minecraft:block/cube_all"
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "fiskheroes:block/deepslate_tutridium_ore"
+  }
 }

@@ -1,6 +1,91 @@
 {
-    "textures":  {
-                     "all":  "fiskheroes:block/vibranium_ore"
-                 },
-    "parent":  "minecraft:block/cube_all"
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "fiskheroes:block/deepslate_vibranium_ore",
+    "base": "fiskheroes:block/deepslate_vibranium_ore",
+    "crystals": "fiskheroes:block/vibranium_ore_overlay"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#base",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#base",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#base",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#base",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#base",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#base",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#crystals",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#crystals",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#crystals",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#crystals",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#crystals",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#crystals",
+          "cullface": "east"
+        }
+      },
+      "forge_data": {
+        "block_light": 12,
+        "sky_light": 0
+      }
+    }
+  ]
 }
