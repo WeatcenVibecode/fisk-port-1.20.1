@@ -286,5 +286,18 @@
     "achievement.fiskheroes.displayCase.desc": "Оформите витрину по своему вкусу",
     "achievement.fiskheroes.secret": "Это было забавно, но бесполезно",
     "achievement.fiskheroes.secret.desc": "???",
-    "advancement.fiskheroes.root": "Fisk's Superheroes"
+    "advancement.fiskheroes.root": "Fisk's Superheroes",
+    "gui.suit_database.branch": "+ещё %s",
+    "gui.suit_database.cosmic": "Нужен космический верстак костюмов",
+    "gui.suit_database.missing": "Не хватает:",
+    "gui.suit_database.missing.irid_gold": "Радужное золото: %s",
+    "gui.suit_database.missing.nodes": "Нужные узлы:",
+    "gui.suit_database.missing.objective": "Заданий: %s",
+    "gui.suit_database.missing.tutridium": "Тутридий: %s",
+    "gui.suit_database.missing.xp_levels": "Уровней опыта: %s",
+    "gui.suit_database.unlock": "Открыть",
+    "gui.suit_database.unlocked": "Открыто!",
+    "gui.suit_download.unlocked": "Открытые костюмы",
+    "gui.suit_download.stored": "На накопителе",
+    "tooltip.suit.tier": "Тир %s"
 }

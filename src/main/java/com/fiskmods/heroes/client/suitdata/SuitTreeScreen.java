@@ -1,55 +1,60 @@
 package com.fiskmods.heroes.client.suitdata;
 
+import com.fiskmods.heroes.client.suitdata.tree.NodeTree;
+import com.fiskmods.heroes.client.suitdata.tree.Shapes;
+import com.fiskmods.heroes.client.suitdata.tree.Sidebar;
 import com.fiskmods.heroes.common.container.FabricatorActionPacket;
-import com.fiskmods.heroes.common.hero.Hero;
-import com.fiskmods.heroes.common.hero.HeroRegistry;
-import com.fiskmods.heroes.common.item.SuperheroArmorItem;
 import com.fiskmods.heroes.common.network.ModNetwork;
+import com.fiskmods.heroes.common.recipe.FabricatorCriteria;
 import com.fiskmods.heroes.common.recipe.FabricatorNodeInfo;
 import com.fiskmods.heroes.common.recipe.FabricatorRecipeRegistry;
 import com.fiskmods.heroes.common.recipe.FabricatorUnlockManager;
-import net.minecraft.ChatFormatting;
+import com.fiskmods.heroes.common.recipe.SuitFabricatorRecipe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import com.fiskmods.heroes.common.recipe.FabricatorCriteria;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
- * The suit database (original {@code GuiHeroTree}): all suits or all upgrades side by side; picking one shows just what
- * stands under it, what is still missing and what it costs.
+ * The suit database (original {@code GuiHeroTree}): the tree of hexagons, the four buttons and the search box in the
+ * corner, and the sidebar of the picked node.
  */
 public class SuitTreeScreen extends Screen {
-    private static final int SIZE = 24, CELL = 28, LEVEL = 40, PANEL = 150, TOP = 34;
+    public static final ResourceLocation WIDGETS = new ResourceLocation("fiskheroes", "textures/gui/widgets.png");
+    private static final int SEARCH_X = 171, SEARCH_Y = 15, SEARCH_W = 160, SEARCH_H = 14;
 
+    /** Where the player left off. */
+    private static String lastNode;
+    private static String lastSearch = "";
+    private static NodeTree.Overview lastOverview;
+    private static boolean prune = true;
+
+    public final NodeTree tree = new NodeTree(this);
+    public final Sidebar sidebar = new Sidebar(this);
     private final BlockPos pos;
-    private final Map<ResourceLocation, FabricatorNodeInfo> nodes = new LinkedHashMap<>();
-    /** Where the nodes on screen are, rebuilt each frame. */
-    private final Map<FabricatorNodeInfo, int[]> places = new LinkedHashMap<>();
-    private final List<FabricatorNodeInfo> history = new ArrayList<>();
-    private FabricatorNodeInfo focused;
-    private boolean suits = true;
-    private double scroll;
-    private EditBox search;
-    private Button unlock;
-    private Button back;
+    /** Home, all nodes, all suits, the pruning eye, back. */
+    private final int[] buttonX = {15, 33, 51, 81, 111};
+    private final float[] hover = new float[5], prevHover = new float[5];
+    private String search = lastSearch;
+    private boolean searchFocused;
+    private boolean started;
+    private boolean unlocking;
+    private int unlockAmount;
+    private float unlockTimer, prevUnlockTimer;
+    private float searchHover, prevSearchHover;
+    private int ticks;
+    private int mouseX, mouseY;
 
     private SuitTreeScreen(BlockPos pos) {
         super(Component.translatable("block.fiskheroes.suit_database"));
@@ -60,312 +65,319 @@ public class SuitTreeScreen extends Screen {
         Minecraft.getInstance().setScreen(new SuitTreeScreen(pos));
     }
 
-    private static Component text(String key, Object... args) {
-        return Component.translatable("gui.suit_database.tree." + key, args);
-    }
-
     @Override
     protected void init() {
         FabricatorRecipeRegistry.ensureLoaded();
-        nodes.clear();
-        FabricatorRecipeRegistry.getAllNodes().stream().sorted(Comparator.comparing(node -> node.getId().getPath()))
-                .forEach(node -> nodes.put(node.getId(), node));
-        addRenderableWidget(Button.builder(text("suits"), b -> tab(true)).bounds(6, 8, 70, 18).build());
-        addRenderableWidget(Button.builder(text("upgrades"), b -> tab(false)).bounds(78, 8, 70, 18).build());
-        search = addRenderableWidget(new EditBox(font, 154, 9, 90, 16, text("search")));
-        search.setResponder(value -> {
-            scroll = 0;
-            focused = null;
-            history.clear();
-        });
-        back = addRenderableWidget(Button.builder(text("back"), b -> back()).bounds(6, height - 24, 60, 18).build());
-        unlock = addRenderableWidget(Button.builder(text("unlock"), b -> {
-            if (focused != null) {
-                ModNetwork.sendToServer(new FabricatorActionPacket(FabricatorActionPacket.Action.UNLOCK_NODE, pos,
-                        focused.getId()));
-            }
-        }).bounds(width - PANEL + 6, height - 26, PANEL - 12, 20).build());
-    }
-
-    private void tab(boolean showSuits) {
-        suits = showSuits;
-        focused = null;
-        history.clear();
-        scroll = 0;
-    }
-
-    private void focus(FabricatorNodeInfo node) {
-        if (focused != null) {
-            history.add(focused);
+        if (started) {
+            tree.resized();
+            return;
         }
-        focused = node;
-        scroll = 0;
+        started = true;
+        tree.init();
+        NodeTree.Overview overview = lastOverview;
+        if (overview != null) {
+            tree.show(overview);
+        } else if (lastNode != null) {
+            var node = tree.find(ResourceLocation.tryParse(lastNode));
+            if (node != null) {
+                tree.navigate(node);
+            }
+        }
     }
 
-    private void back() {
-        focused = history.isEmpty() ? null : history.remove(history.size() - 1);
-        scroll = 0;
+    public net.minecraft.client.gui.Font font() {
+        return font;
     }
+
+    // ---- what the tree and the sidebar ask about the player
 
     private Set<ResourceLocation> unlocked() {
         return FabricatorUnlockManager.getUnlockedNodes(minecraft.player);
     }
 
-    private String name(FabricatorNodeInfo node) {
-        return Component.translatable(node.getDisplayNameKey()).getString();
+    public boolean isUnlocked(FabricatorNodeInfo info) {
+        return unlocked().contains(info.getId());
     }
 
-    private void layout() {
-        places.clear();
-        var unlocked = unlocked();
-        if (focused == null) {
-            String wanted = search.getValue().toLowerCase(java.util.Locale.ROOT);
-            int columns = Math.max(1, (width - 12) / CELL);
-            int i = 0;
-            for (FabricatorNodeInfo node : nodes.values()) {
-                if (node.isSuitNode() != suits || node.isHideUntilAvailable() && !unlocked.contains(node.getId())
-                        && !FabricatorUnlockManager.arePrerequisitesMet(node, unlocked)
-                        || !name(node).toLowerCase(java.util.Locale.ROOT).contains(wanted)) {
-                    continue;
+    public int count(ResourceLocation item) {
+        return minecraft.player.isCreative() ? Integer.MAX_VALUE
+                : minecraft.player.getInventory().countItem(BuiltInRegistries.ITEM.get(item));
+    }
+
+    public int level() {
+        return minecraft.player.isCreative() ? Integer.MAX_VALUE : minecraft.player.experienceLevel;
+    }
+
+    public boolean done(FabricatorCriteria.Condition condition) {
+        Object done = com.fiskmods.heroes.common.data.HeroDataProvider.get(minecraft.player)
+                .map(d -> d.getRaw(FabricatorCriteria.KEY_DONE)).orElse(null);
+        return FabricatorCriteria.isDone(condition, done == null ? "" : String.valueOf(done), unlocked());
+    }
+
+    public boolean canUnlock(FabricatorNodeInfo info) {
+        Set<ResourceLocation> unlocked = unlocked();
+        if (unlocked.contains(info.getId()) || !FabricatorUnlockManager.arePrerequisitesMet(info, unlocked)) {
+            return false;
+        }
+        return minecraft.player.isCreative()
+                || count(FabricatorUnlockManager.ITEM_TUTRIDIUM_GEM) >= info.getTutridiumCost()
+                && count(FabricatorUnlockManager.ITEM_IRIDESCENT_GOLD) >= info.getIridGoldCost()
+                && level() >= info.getXpLevelsCost()
+                && FabricatorCriteria.conditions(info.getId()).stream().allMatch(this::done);
+    }
+
+    public boolean isCosmic(FabricatorNodeInfo info) {
+        SuitFabricatorRecipe recipe = info.isSuitNode()
+                ? FabricatorRecipeRegistry.getRecipeForSuit(info.getSuitId()) : null;
+        return recipe != null && recipe.isCosmic();
+    }
+
+    public String search() {
+        return search;
+    }
+
+    public boolean pruning() {
+        return prune;
+    }
+
+    public double guiScale() {
+        return minecraft.getWindow().getGuiScale();
+    }
+
+    public float ticks(float partialTick) {
+        return ticks + partialTick;
+    }
+
+    public void playSound(String name, float pitch) {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+                SoundEvent.createVariableRangeEvent(new ResourceLocation("fiskheroes", name)), pitch));
+    }
+
+    public void click() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+    }
+
+    // ---- unlocking: the prices fly into the node, then it opens
+
+    public void startUnlock(int amount) {
+        unlocking = true;
+        unlockAmount = amount;
+    }
+
+    public boolean isUnlocking() {
+        return unlocking;
+    }
+
+    public int unlockAmount() {
+        return unlockAmount;
+    }
+
+    public float unlockTime(float partialTick) {
+        return Mth.lerp(partialTick, prevUnlockTimer, unlockTimer);
+    }
+
+    @Override
+    public void tick() {
+        ticks++;
+        prevUnlockTimer = unlockTimer;
+        if (unlocking) {
+            if (unlockAmount > -6) {
+                if (--unlockAmount >= 0) {
+                    sidebar.addParticle(unlockAmount, 8);
                 }
-                places.put(node, new int[]{8 + i % columns * CELL, TOP + i / columns * CELL - (int) scroll});
-                i++;
-            }
-            return;
-        }
-        // The picked node on top, what it needs below it, level by level
-        Map<FabricatorNodeInfo, Integer> levels = new LinkedHashMap<>();
-        ArrayDeque<FabricatorNodeInfo> queue = new ArrayDeque<>();
-        levels.put(focused, 0);
-        queue.add(focused);
-        int guard = 0;
-        while (!queue.isEmpty() && guard++ < 2000) {
-            FabricatorNodeInfo node = queue.poll();
-            for (ResourceLocation id : node.getRequirements()) {
-                FabricatorNodeInfo parent = nodes.get(id);
-                if (parent != null && levels.getOrDefault(parent, -1) < levels.get(node) + 1) {
-                    levels.put(parent, levels.get(node) + 1);
-                    queue.add(parent);
+            } else {
+                unlockTimer += 1 / 14f;
+                if (prevUnlockTimer <= 0) {
+                    playSound("block.suitdatabase.unlock", 0.9f + minecraft.player.getRandom().nextFloat() * 0.2f);
+                }
+                if (unlockTimer > 1) {
+                    var node = sidebar.selected();
+                    if (node != null && canUnlock(node.info)) {
+                        ModNetwork.sendToServer(new FabricatorActionPacket(FabricatorActionPacket.Action.UNLOCK_NODE,
+                                pos, node.info.getId()));
+                    }
+                    unlockTimer = prevUnlockTimer = 0;
+                    unlocking = false;
                 }
             }
         }
-        Map<Integer, List<FabricatorNodeInfo>> rows = new HashMap<>();
-        levels.forEach((node, level) -> rows.computeIfAbsent(level, l -> new ArrayList<>()).add(node));
-        int room = width - PANEL;
-        rows.forEach((level, row) -> {
-            int step = Math.min(44, (room - 16) / row.size());
-            for (int i = 0; i < row.size(); i++) {
-                places.put(row.get(i), new int[]{room / 2 - step * row.size() / 2 + i * step + (step - SIZE) / 2,
-                        TOP + 8 + level * LEVEL - (int) scroll});
-            }
-        });
+        tree.update();
+        sidebar.update();
+        for (int i = 0; i < buttonX.length; i++) {
+            prevHover[i] = hover[i];
+            float aim = i == 4 && !tree.canGoBack() ? -1 : over(mouseX, mouseY, buttonX[i], 15, 14, 14) ? 1 : 0;
+            hover[i] += (aim - hover[i]) / 4;
+        }
+        prevSearchHover = searchHover;
+        float aim = tree.overview() == null ? -1 : over(mouseX, mouseY, SEARCH_X, SEARCH_Y, SEARCH_W, SEARCH_H) ? 1 : 0;
+        searchHover += (aim - searchHover) / 3;
     }
 
-    /** Whether {@code parent} is needed anyway through another requirement, so its line says nothing new. */
-    private boolean implied(FabricatorNodeInfo node, ResourceLocation parent) {
-        for (ResourceLocation other : node.getRequirements()) {
-            if (!other.equals(parent) && nodes.containsKey(other) && below(nodes.get(other)).contains(nodes.get(parent))) {
-                return true;
-            }
-        }
-        return false;
+    private static boolean over(double mouseX, double mouseY, int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
-    /** Everything {@code node} needs, directly or not, the nearest first. */
-    private Set<FabricatorNodeInfo> below(FabricatorNodeInfo node) {
-        Set<FabricatorNodeInfo> found = new java.util.LinkedHashSet<>();
-        ArrayDeque<FabricatorNodeInfo> queue = new ArrayDeque<>();
-        queue.add(node);
-        while (!queue.isEmpty()) {
-            for (ResourceLocation id : queue.poll().getRequirements()) {
-                FabricatorNodeInfo parent = nodes.get(id);
-                if (parent != null && found.add(parent)) {
-                    queue.add(parent);
-                }
-            }
-        }
-        return found;
-    }
-
-    private FabricatorNodeInfo at(double mouseX, double mouseY) {
-        if (mouseY < TOP - 2 || mouseY >= height - 28 || focused != null && mouseX >= width - PANEL) {
-            return null;
-        }
-        for (var entry : places.entrySet()) {
-            int x = entry.getValue()[0], y = entry.getValue()[1];
-            if (mouseX >= x && mouseX < x + SIZE && mouseY >= y && mouseY < y + SIZE) {
-                return entry.getKey();
-            }
-        }
-        return null;
+    private boolean overBar(double mouseX, double mouseY) {
+        return mouseX >= 15 && mouseX < SEARCH_X + SEARCH_W && mouseY >= 15 && mouseY < 29;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         renderBackground(graphics);
-        layout();
-        var unlocked = unlocked();
-        back.visible = focused != null;
-        unlock.visible = focused != null && !unlocked.contains(focused.getId());
-        unlock.active = focused != null && FabricatorUnlockManager.arePrerequisitesMet(focused, unlocked);
-        graphics.enableScissor(0, TOP - 2, width, height - 28);
-        if (focused != null) {
-            places.forEach((node, place) -> {
-                for (ResourceLocation id : node.getRequirements()) {
-                    int[] parent = places.get(nodes.get(id));
-                    if (parent == null || implied(node, id)) {
-                        continue;
-                    }
-                    int colour = unlocked.contains(id) ? 0xFF33CCFF : 0xFFFF6655;
-                    int x1 = place[0] + SIZE / 2, x2 = parent[0] + SIZE / 2;
-                    int mid = parent[1] - (LEVEL - SIZE) / 2;
-                    graphics.vLine(x1, place[1] + SIZE - 1, mid, colour);
-                    graphics.hLine(Math.min(x1, x2), Math.max(x1, x2), mid, colour);
-                    graphics.vLine(x2, mid, parent[1], colour);
-                }
-            });
-        }
-        places.forEach((node, place) -> {
-            int x = place[0], y = place[1];
-            boolean open = unlocked.contains(node.getId());
-            boolean available = FabricatorUnlockManager.arePrerequisitesMet(node, unlocked);
-            graphics.fill(x, y, x + SIZE, y + SIZE, open ? 0xFF33CCFF : available ? 0xFFFFD700 : 0xFF555555);
-            graphics.fill(x + 1, y + 1, x + SIZE - 1, y + SIZE - 1, open ? 0xFF1E3A55 : 0xFF202028);
-            icon(graphics, node, x + 4, y + 4);
-        });
-        graphics.disableScissor();
-        if (focused != null) {
-            panel(graphics, unlocked);
-        }
-        super.render(graphics, mouseX, mouseY, partialTick);
-        FabricatorNodeInfo hovered = at(mouseX, mouseY);
-        if (hovered != null) {
-            List<Component> lines = new ArrayList<>();
-            lines.add(Component.translatable(hovered.getDisplayNameKey()));
-            if (focused == null) {
-                lines.add(text("hint").copy().withStyle(ChatFormatting.GRAY));
-            }
+        boolean bar = overBar(mouseX, mouseY) || mouseX >= sidebar.left(partialTick);
+        tree.draw(graphics, bar ? Integer.MIN_VALUE : mouseX, mouseY, partialTick);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 500);
+        searchBox(graphics, partialTick);
+        sidebar.draw(graphics, mouseX, mouseY, partialTick);
+        buttons(graphics, partialTick);
+        List<Component> lines = sidebar.hoverText();
+        if (!lines.isEmpty()) {
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
         }
+        graphics.pose().popPose();
     }
 
-    /** The right side: the chain under the picked node, done or not, and what is left to pay for all of it. */
-    private void panel(GuiGraphics graphics, Set<ResourceLocation> unlocked) {
-        int left = width - PANEL, y = TOP;
-        graphics.fill(left, TOP - 6, width - 2, height - 2, 0xE0101418);
-        y = wrapped(graphics, Component.translatable(focused.getDisplayNameKey()).withStyle(ChatFormatting.AQUA), left, y);
-        if (unlocked.contains(focused.getId())) {
-            y = wrapped(graphics, Component.translatable("gui.suit_database.unlocked").withStyle(ChatFormatting.GREEN),
-                    left, y);
-        }
-        List<FabricatorNodeInfo> chain = new ArrayList<>(below(focused));
-        // Deepest first: the order to unlock them in
-        java.util.Collections.reverse(chain);
-        int tutridium = 0, gold = 0, xp = 0;
-        List<Component> deeds = new ArrayList<>();
-        List<FabricatorNodeInfo> all = new ArrayList<>(chain);
-        all.add(focused);
-        for (FabricatorNodeInfo node : all) {
-            if (!unlocked.contains(node.getId())) {
-                tutridium += node.getTutridiumCost();
-                gold += node.getIridGoldCost();
-                xp += node.getXpLevelsCost();
-                FabricatorCriteria.deeds(node.getId()).forEach(key -> deeds.add(Component.translatable(key)));
-            }
-        }
-        // The price first: it must not be pushed off a small screen by a long list
-        if (tutridium + gold + xp > 0) {
-            y = wrapped(graphics, text("total"), left, y + 4);
-            y = price(graphics, "item.fiskheroes.tutridium_gem", FabricatorUnlockManager.ITEM_TUTRIDIUM_GEM, tutridium,
-                    left, y);
-            y = price(graphics, "item.fiskheroes.iridescent_gold", FabricatorUnlockManager.ITEM_IRIDESCENT_GOLD, gold,
-                    left, y);
-            if (xp > 0) {
-                y = wrapped(graphics, text("cost_xp", xp).copy().withStyle(
-                        minecraft.player.experienceLevel >= xp ? ChatFormatting.GREEN : ChatFormatting.YELLOW), left, y);
-            }
-        }
-        y = wrapped(graphics, text(chain.isEmpty() ? "nothing" : "requires"), left, y + 4);
-        for (FabricatorNodeInfo node : chain) {
-            boolean open = unlocked.contains(node.getId());
-            if (y < height - 40) {
-                y = wrapped(graphics, Component.literal(open ? "\u2714 " : "\u2718 ")
-                        .append(Component.translatable(node.getDisplayNameKey()))
-                        .withStyle(open ? ChatFormatting.GREEN : ChatFormatting.RED), left, y);
-            }
-        }
-        if (!deeds.isEmpty() && y < height - 50) {
-            y = wrapped(graphics, text("deed").copy().withStyle(ChatFormatting.GOLD), left, y + 4);
-            for (Component deed : deeds) {
-                y = wrapped(graphics, deed.copy().withStyle(ChatFormatting.GRAY), left, y);
-            }
-        }
+    private static void tint(GuiGraphics graphics, float hover) {
+        int colour = hover < 0 ? Shapes.blend(4615027, 3033164, -hover) : Shapes.blend(4615027, 11400191, hover);
+        graphics.setColor((colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, 1);
     }
 
-    private int price(GuiGraphics graphics, String key, ResourceLocation item, int need, int left, int y) {
-        if (need <= 0) {
-            return y;
+    private void buttons(GuiGraphics graphics, float partialTick) {
+        int[] icons = {0, 1, 2, prune ? 5 : 4, 3};
+        for (int i = 0; i < buttonX.length; i++) {
+            tint(graphics, Mth.lerp(partialTick, prevHover[i], hover[i]));
+            graphics.blit(WIDGETS, buttonX[i], 15, icons[i] * 14, 102, 14, 14);
         }
-        int have = minecraft.player.getInventory().countItem(BuiltInRegistries.ITEM.get(item));
-        return wrapped(graphics, Component.translatable(key).append(" ").append(text("have", have, need))
-                .withStyle(have >= need ? ChatFormatting.GREEN : ChatFormatting.YELLOW), left, y);
+        graphics.setColor(1, 1, 1, 1);
     }
 
-    private int wrapped(GuiGraphics graphics, Component line, int left, int y) {
-        for (var part : font.split(line, PANEL - 14)) {
-            graphics.drawString(font, part, left + 6, y, 0xFFFFFF);
-            y += 10;
+    private void searchBox(GuiGraphics graphics, float partialTick) {
+        float lit = Mth.lerp(partialTick, prevSearchHover, searchHover);
+        boolean enabled = tree.overview() != null;
+        int left = SEARCH_X + 17, right = SEARCH_X + SEARCH_W;
+        if (lit > 0) {
+            graphics.fill(left, SEARCH_Y, right, SEARCH_Y + SEARCH_H, 0xD0D0D0 | Math.max(Math.round(lit * 127), 3) << 24);
         }
-        return y;
+        int alpha = lit < 0 ? Math.max(Math.round(255 + lit * 127), 3) : 255;
+        graphics.fill(left + 1, SEARCH_Y + 1, right - 1, SEARCH_Y + SEARCH_H - 1, alpha << 24);
+        int width = font.width(search);
+        int shift = Math.max(width - SEARCH_W + 26, 0);
+        graphics.enableScissor(left + 2, SEARCH_Y + 1, right - 2, SEARCH_Y + SEARCH_H - 1);
+        graphics.drawString(font, search, left + 4 - shift, SEARCH_Y + 3, (enabled ? 14737632 : 7368816) | alpha << 24);
+        if (searchFocused && enabled && ticks / 6 % 2 == 0) {
+            int cursor = left + 4 - shift + width;
+            graphics.fill(cursor, SEARCH_Y + 2, cursor + 1, SEARCH_Y + 3 + font.lineHeight, 0xFFD0D0D0);
+        }
+        graphics.disableScissor();
+        tint(graphics, lit);
+        graphics.blit(WIDGETS, SEARCH_X, SEARCH_Y, 84, 102, 14, 14);
+        graphics.setColor(1, 1, 1, 1);
     }
 
-    private void icon(GuiGraphics graphics, FabricatorNodeInfo node, int x, int y) {
-        if (node.getIconTexture() != null) {
-            var texture = net.minecraft.resources.ResourceLocation.tryParse(node.getIconTexture());
-            if (texture != null) {
-                String path = texture.getPath();
-                path = path.startsWith("textures/") ? path : "textures/gui/nodes/" + path;
-                path = path.endsWith(".png") ? path : path + ".png";
-                graphics.blit(new net.minecraft.resources.ResourceLocation(texture.getNamespace(), path), x, y, 0, 0,
-                        16, 16, 16, 16);
+    // ---- input
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (unlocking) {
+            return true;
+        }
+        searchFocused = tree.overview() != null && over(mouseX, mouseY, SEARCH_X, SEARCH_Y, SEARCH_W, SEARCH_H);
+        if (searchFocused && button == 1 && !search.isEmpty()) {
+            search("");
+        }
+        if (button == 0) {
+            for (int i = 0; i < buttonX.length; i++) {
+                if (over(mouseX, mouseY, buttonX[i], 15, 14, 14)) {
+                    press(i);
+                    return true;
+                }
+            }
+        }
+        if (overBar(mouseX, mouseY)) {
+            return true;
+        }
+        if (sidebar.click(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (button == 2) {
+            tree.resetZoom();
+        } else if (button == 0 && tree.hovered() != null && tree.hovered().info != null && tree.navigate(tree.hovered())) {
+            click();
+        }
+        return true;
+    }
+
+    private void press(int button) {
+        if (button == 4) {
+            if (!tree.canGoBack()) {
                 return;
             }
+            tree.back();
+        } else if (button == 3) {
+            prune = !prune;
+            tree.init();
+        } else {
+            tree.show(button == 0 ? null : button == 1 ? NodeTree.Overview.NODES : NodeTree.Overview.SUITS);
         }
-        graphics.renderFakeItem(stack(node), x, y);
-    }
-
-    private static ItemStack stack(FabricatorNodeInfo node) {
-        if (node.getSuitId() != null) {
-            Hero hero = HeroRegistry.get(node.getSuitId());
-            if (hero != null && !hero.getRequiredSlots().isEmpty()) {
-                EquipmentSlot slot = hero.getRequiredSlots().contains(EquipmentSlot.HEAD) ? EquipmentSlot.HEAD
-                        : hero.getRequiredSlots().get(0);
-                return SuperheroArmorItem.createSuitPiece(hero, slot);
-            }
-        }
-        return new ItemStack(node.getIconItem() != null ? BuiltInRegistries.ITEM.get(node.getIconItem()) : Items.PAPER);
+        click();
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        scroll = Math.max(0, scroll - delta * CELL);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (button == 0 && !unlocking && mouseX < sidebar.left(1)) {
+            tree.drag(dx, dy);
+        }
         return true;
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        FabricatorNodeInfo node = at(mouseX, mouseY);
-        if (button == 0 && node != null) {
-            if (node != focused) {
-                focus(node);
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (mouseX >= sidebar.left(1)) {
+            sidebar.scroll(delta);
+        } else {
+            tree.scroll(delta);
+        }
+        return true;
+    }
+
+    private void search(String value) {
+        search = value;
+        tree.init();
+    }
+
+    @Override
+    public boolean charTyped(char typed, int modifiers) {
+        if (searchFocused && search.length() < 64 && net.minecraft.SharedConstants.isAllowedChatCharacter(typed)) {
+            search(search + typed);
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if (searchFocused && key == GLFW.GLFW_KEY_BACKSPACE) {
+            if (!search.isEmpty()) {
+                search(search.substring(0, search.length() - 1));
             }
             return true;
         }
-        if (button == 1 && focused != null) {
-            back();
+        if (!searchFocused && minecraft.options.keyInventory.matches(key, scan)) {
+            onClose();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    @Override
+    public void removed() {
+        var focused = tree.focused();
+        lastNode = focused != null ? focused.info.getId().toString() : null;
+        lastOverview = tree.overview();
+        lastSearch = search;
     }
 
     @Override

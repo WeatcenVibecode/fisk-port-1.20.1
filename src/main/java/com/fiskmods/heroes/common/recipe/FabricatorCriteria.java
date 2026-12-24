@@ -55,15 +55,35 @@ public final class FabricatorCriteria {
         return null;
     }
 
-    /** The language keys of everything a node asks to be done first, for the database screen. */
-    public static List<String> deeds(ResourceLocation node) {
+    /** The deeds done, as the database screen reads them on the client. */
+    public static final String KEY_DONE = "fiskheroes:deeds";
+
+    /** One thing a node asks for besides its price: a deed, or for a tier node the tier before it. */
+    public record Condition(String key, String text, int tier) {}
+
+    public static List<Condition> conditions(ResourceLocation node) {
         String name = node.getPath();
-        List<String> keys = new java.util.ArrayList<>();
-        if (TIERS.containsKey(name)) {
-            keys.add("node.fiskheroes." + name + ".tier.desc");
+        List<Condition> list = new java.util.ArrayList<>();
+        Integer tier = TIERS.get(name);
+        if (tier != null) {
+            list.add(new Condition(name + ".tier", "node.fiskheroes." + name + ".tier.desc", tier));
         }
-        DEEDS.getOrDefault(name, List.of()).forEach(deed -> keys.add("node.fiskheroes." + name + "." + deed + ".desc"));
-        return keys;
+        for (String deed : DEEDS.getOrDefault(name, List.of())) {
+            list.add(new Condition(name + "." + deed, "node.fiskheroes." + name + "." + deed + ".desc", 0));
+        }
+        return list;
+    }
+
+    public static boolean isDone(Condition condition, String done, Set<ResourceLocation> unlocked) {
+        return condition.tier() > 0 ? highestTier(unlocked) >= condition.tier()
+                : ("," + done + ",").contains("," + condition.key() + ",");
+    }
+
+    /** Puts what the player has done into their synced data. */
+    public static void sync(Player player) {
+        String done = String.join(",", player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG)
+                .getCompound(TAG).getAllKeys());
+        com.fiskmods.heroes.common.data.HeroDataProvider.get(player).ifPresent(data -> data.set(KEY_DONE, done, true));
     }
 
     private static int highestTier(Set<ResourceLocation> unlocked) {
@@ -85,6 +105,7 @@ public final class FabricatorCriteria {
         done.putBoolean(deed, true);
         persisted.put(TAG, done);
         data.put(Player.PERSISTED_NBT_TAG, persisted);
+        sync(player);
     }
 
     @SubscribeEvent

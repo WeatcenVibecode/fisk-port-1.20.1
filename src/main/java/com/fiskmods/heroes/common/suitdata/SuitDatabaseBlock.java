@@ -21,6 +21,9 @@ public class SuitDatabaseBlock extends Block {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                  BlockHitResult hit) {
+        if (!level.isClientSide()) {
+            com.fiskmods.heroes.common.recipe.FabricatorCriteria.sync(player);
+        }
         if (!(player.getMainHandItem().getItem() instanceof SuitDriveItem)) {
             // Original BlockSuitDatabase: empty handed it opens the tree of suits to unlock
             if (level.isClientSide()) {
