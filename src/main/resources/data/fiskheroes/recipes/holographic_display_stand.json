@@ -1,26 +1,24 @@
 {
-    "key":  {
-                "O":  {
-                          "item":  "fiskheroes:olivine"
-                      },
-                "R":  {
-                          "item":  "fiskheroes:radiant_olivine_dust"
-                      },
-                "D":  {
-                          "item":  "fiskheroes:display_stand"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      }
-            },
-    "pattern":  [
-                    " R ",
-                    "ODO",
-                    "TTT"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:holographic_display_stand"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "rVr",
+    "IQI"
+  ],
+  "key": {
+    "r": {
+      "tag": "forge:dusts/redstone"
+    },
+    "V": {
+      "item": "fiskheroes:vibranium_disc"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "Q": {
+      "item": "fiskheroes:unstable_quantum_matter"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:holographic_display_stand"
+  }
 }

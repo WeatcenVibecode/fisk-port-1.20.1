@@ -1,29 +1,31 @@
 {
-    "key":  {
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "S":  {
-                          "item":  "minecraft:string"
-                      },
-                "G":  {
-                          "item":  "fiskheroes:gun_base"
-                      },
-                "I":  {
-                          "item":  "minecraft:iron_ingot"
-                      },
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      }
-            },
-    "pattern":  [
-                    " SI",
-                    "TGH",
-                    "   "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:grappling_gun"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OI ",
+    "LGI",
+    "BW "
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "O": {
+      "item": "minecraft:iron_block"
+    },
+    "L": {
+      "item": "minecraft:lead"
+    },
+    "G": {
+      "item": "fiskheroes:gun_base"
+    },
+    "B": {
+      "item": "minecraft:stone_button"
+    },
+    "W": {
+      "item": "minecraft:spruce_planks"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:grappling_gun"
+  }
 }

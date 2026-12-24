@@ -1,23 +1,20 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "minecraft:glass"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "D":  {
-                          "item":  "fiskheroes:display_stand"
-                      }
-            },
-    "pattern":  [
-                    "TTT",
-                    "GDG",
-                    "TTT"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:display_case"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SSS",
+    "G G",
+    "GSG"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:smooth_stone_slab"
+    },
+    "G": {
+      "item": "minecraft:white_stained_glass"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:display_case",
+    "count": 2
+  }
 }

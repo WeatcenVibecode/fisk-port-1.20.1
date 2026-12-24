@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:desert_eagle"
+    },
+    {
+      "item": "fiskheroes:desert_eagle"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:desert_eagle",
+    "nbt": {
+      "Dual": true
+    }
+  }
+}

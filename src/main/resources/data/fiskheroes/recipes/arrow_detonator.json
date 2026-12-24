@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "minecraft:tnt"
+    },
+    {
+      "tag": "forge:dusts/redstone"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_detonator"
+  }
+}

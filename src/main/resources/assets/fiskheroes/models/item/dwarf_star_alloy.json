@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/netherite_ingot"
-                 },
-    "parent":  "minecraft:item/generated"
+  "textures": {
+    "layer0": "fiskheroes:item/dwarf_star_alloy"
+  },
+  "parent": "minecraft:item/generated"
 }

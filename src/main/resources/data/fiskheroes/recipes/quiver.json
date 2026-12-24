@@ -1,23 +1,22 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "minecraft:green_dye"
-                      },
-                "L":  {
-                          "item":  "minecraft:leather"
-                      },
-                "I":  {
-                          "item":  "minecraft:iron_ingot"
-                      }
-            },
-    "pattern":  [
-                    "LGL",
-                    "LIL",
-                    " L "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:quiver"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GLI",
+    "L L",
+    "LL "
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:dyes/green"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:quiver"
+  }
 }

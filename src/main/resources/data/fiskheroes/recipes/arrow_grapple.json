@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "minecraft:lead"
+    },
+    {
+      "item": "minecraft:sticky_piston"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_grapple",
+    "count": 2
+  }
+}

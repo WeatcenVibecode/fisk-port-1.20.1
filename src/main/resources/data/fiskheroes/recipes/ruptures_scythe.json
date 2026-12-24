@@ -1,23 +1,19 @@
 {
-    "key":  {
-                "E":  {
-                          "item":  "fiskheroes:eternium_shard"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      }
-            },
-    "pattern":  [
-                    "TTT",
-                    " EH",
-                    " H "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:ruptures_scythe"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TTT",
+    " I ",
+    "I  "
+  ],
+  "key": {
+    "T": {
+      "item": "fiskheroes:titanium_ingot"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:ruptures_scythe"
+  }
 }

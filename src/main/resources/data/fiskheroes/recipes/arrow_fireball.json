@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "minecraft:lava_bucket"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_fireball",
+    "count": 4
+  }
+}

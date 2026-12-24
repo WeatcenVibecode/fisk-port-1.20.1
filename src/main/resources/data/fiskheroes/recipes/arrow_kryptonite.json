@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:arrow_normal"
+    },
+    {
+      "item": "fiskheroes:tutridium_gem"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_kryptonite",
+    "count": 2
+  }
+}

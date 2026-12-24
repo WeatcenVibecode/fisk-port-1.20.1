@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:katana"
+    },
+    {
+      "item": "fiskheroes:katana"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:katana",
+    "nbt": {
+      "Dual": true
+    }
+  }
+}

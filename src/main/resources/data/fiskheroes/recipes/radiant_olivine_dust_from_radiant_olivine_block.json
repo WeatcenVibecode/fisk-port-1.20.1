@@ -1,12 +1,12 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:radiant_olivine_block"
-                        }
-                    ],
-    "result":  {
-                   "count":  9,
-                   "item":  "fiskheroes:radiant_olivine_dust"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:radiant_olivine_block"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:radiant_olivine_dust",
+    "count": 9
+  }
 }

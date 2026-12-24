@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B",
+    "S "
+  ],
+  "key": {
+    "B": {
+      "item": "fiskheroes:scimitar_blade"
+    },
+    "S": {
+      "tag": "forge:rods/wooden"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:scimitar"
+  }
+}

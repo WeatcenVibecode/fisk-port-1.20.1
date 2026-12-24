@@ -1,32 +1,25 @@
 {
-    "key":  {
-                "R":  {
-                          "item":  "minecraft:redstone"
-                      },
-                "I":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:tutridium_gem"
-                      },
-                "F":  {
-                          "item":  "minecraft:blaze_powder"
-                      },
-                "B":  {
-                          "item":  "fiskheroes:subatomic_battery"
-                      },
-                "G":  {
-                          "item":  "fiskheroes:gun_base"
-                      }
-            },
-    "pattern":  [
-                    "FBI",
-                    "TGR",
-                    "   "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:heat_gun"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CI ",
+    "BGI",
+    " I "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:blaze_powder"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "G": {
+      "item": "fiskheroes:gun_base"
+    },
+    "B": {
+      "item": "minecraft:stone_button"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:heat_gun"
+  }
 }

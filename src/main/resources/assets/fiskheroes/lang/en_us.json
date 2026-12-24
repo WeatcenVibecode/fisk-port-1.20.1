@@ -1762,5 +1762,7 @@
     "item.fiskheroes.arrow_emp": "Pulse Arrow",
     "item.fiskheroes.arrow_detonator": "Detonator Arrow",
     "item.fiskheroes.arrow_fireball": "Fireball Arrow",
-    "itemGroup.fiskheroes.suits": "Fisk's Superheroes"
+    "itemGroup.fiskheroes.suits": "Fisk's Superheroes",
+    "item.fiskheroes.vibranium_disc_red": "Red Vibranium Disc",
+    "item.fiskheroes.vibranium_disc_blue": "Blue Vibranium Disc"
 }

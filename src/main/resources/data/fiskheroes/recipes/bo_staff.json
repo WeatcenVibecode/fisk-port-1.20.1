@@ -1,20 +1,19 @@
 {
-    "key":  {
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      }
-            },
-    "pattern":  [
-                    "T",
-                    "H",
-                    "T"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:bo_staff"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  H",
+    " I ",
+    "H  "
+  ],
+  "key": {
+    "H": {
+      "item": "fiskheroes:handle"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:bo_staff"
+  }
 }

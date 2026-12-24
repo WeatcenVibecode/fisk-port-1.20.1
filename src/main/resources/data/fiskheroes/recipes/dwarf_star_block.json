@@ -1,17 +1,16 @@
 {
-    "key":  {
-                "#":  {
-                          "item":  "fiskheroes:dwarf_star_alloy"
-                      }
-            },
-    "pattern":  [
-                    "###",
-                    "###",
-                    "###"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:dwarf_star_block"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:dwarf_star_block"
+  }
 }

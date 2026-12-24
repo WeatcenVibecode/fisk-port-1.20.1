@@ -1,23 +1,25 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "fiskheroes:gold_titanium_ingot"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:tachyon_battery"
-                      },
-                "B":  {
-                          "item":  "fiskheroes:gun_base"
-                      }
-            },
-    "pattern":  [
-                    "GT ",
-                    "BGT",
-                    "   "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:rip_hunters_gun"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IC ",
+    " GI",
+    " BI"
+  ],
+  "key": {
+    "C": {
+      "item": "fiskheroes:subatomic_battery"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "G": {
+      "item": "fiskheroes:gun_base"
+    },
+    "B": {
+      "item": "minecraft:stone_button"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:rip_hunters_gun"
+  }
 }

@@ -1,12 +1,12 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:vibranium_block"
-                        }
-                    ],
-    "result":  {
-                   "count":  9,
-                   "item":  "fiskheroes:vibranium_ingot"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:vibranium_block"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:vibranium_ingot",
+    "count": 9
+  }
 }

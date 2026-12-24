@@ -1,23 +1,22 @@
 {
-    "key":  {
-                "D":  {
-                          "item":  "fiskheroes:dwarf_star_alloy"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "R":  {
-                          "item":  "minecraft:redstone"
-                      }
-            },
-    "pattern":  [
-                    "TRT",
-                    "RDR",
-                    "TRT"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:subatomic_battery"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "SDS",
+    "ISI"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "S": {
+      "item": "fiskheroes:unstable_quantum_matter"
+    },
+    "D": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:subatomic_battery"
+  }
 }

@@ -399,6 +399,8 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> GUN_BASE = registerItem("gun_base", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RIFLE_BASE = registerItem("rifle_base", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_DISC = registerItem("vibranium_disc", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VIBRANIUM_DISC_RED = registerItem("vibranium_disc_red", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VIBRANIUM_DISC_BLUE = registerItem("vibranium_disc_blue", () -> new Item(new Item.Properties()));
 
     public static final RegistryObject<Item> SWORD_BLADE = registerItem("sword_blade", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> SCIMITAR_BLADE = registerItem("scimitar_blade", () -> new Item(new Item.Properties()));

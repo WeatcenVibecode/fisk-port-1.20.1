@@ -1,20 +1,14 @@
 {
-    "key":  {
-                "S":  {
-                          "item":  "minecraft:stick"
-                      },
-                "I":  {
-                          "item":  "minecraft:iron_ingot"
-                      }
-            },
-    "pattern":  [
-                    "I",
-                    "S",
-                    "I"
-                ],
-    "result":  {
-                   "count":  2,
-                   "item":  "fiskheroes:handle"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "tag": "forge:rods/wooden"
+    },
+    {
+      "tag": "forge:dyes/black"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:handle"
+  }
 }

@@ -1,9 +1,56 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "tag": "fiskheroes:suit_data_drives"
-    },
+    [
+      {
+        "item": "fiskheroes:suit_data_drive_white"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_orange"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_magenta"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_light_blue"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_yellow"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_lime"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_pink"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_gray"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_silver"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_cyan"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_purple"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_blue"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_brown"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_green"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_red"
+      },
+      {
+        "item": "fiskheroes:suit_data_drive_black"
+      }
+    ],
     {
       "tag": "forge:dyes/red"
     }

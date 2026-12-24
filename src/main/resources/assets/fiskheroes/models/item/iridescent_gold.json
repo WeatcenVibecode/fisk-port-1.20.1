@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/gold_ingot"
-                 },
-    "parent":  "minecraft:item/generated"
+  "textures": {
+    "layer0": "fiskheroes:item/iridescent_gold"
+  },
+  "parent": "minecraft:item/generated"
 }

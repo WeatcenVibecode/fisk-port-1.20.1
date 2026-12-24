@@ -1,12 +1,12 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:tutridium_block"
-                        }
-                    ],
-    "result":  {
-                   "count":  9,
-                   "item":  "fiskheroes:tutridium_gem"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:tutridium_block"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:tutridium_gem",
+    "count": 9
+  }
 }

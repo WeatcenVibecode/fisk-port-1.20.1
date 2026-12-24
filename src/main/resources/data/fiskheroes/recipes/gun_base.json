@@ -1,19 +1,21 @@
 {
-    "key":  {
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      },
-                "I":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      }
-            },
-    "pattern":  [
-                    "III",
-                    " H "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:gun_base"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BB ",
+    " WI"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:iron_block"
+    },
+    "W": {
+      "item": "minecraft:iron_bars"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:gun_base"
+  }
 }

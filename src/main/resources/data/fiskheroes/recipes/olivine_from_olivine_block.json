@@ -1,12 +1,12 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:olivine_block"
-                        }
-                    ],
-    "result":  {
-                   "count":  9,
-                   "item":  "fiskheroes:olivine"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:olivine_block"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:olivine",
+    "count": 9
+  }
 }

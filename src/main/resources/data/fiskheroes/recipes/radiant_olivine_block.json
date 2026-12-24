@@ -1,17 +1,16 @@
 {
-    "key":  {
-                "#":  {
-                          "item":  "fiskheroes:radiant_olivine_dust"
-                      }
-            },
-    "pattern":  [
-                    "###",
-                    "###",
-                    "###"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:radiant_olivine_block"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:radiant_olivine_dust"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:radiant_olivine_block"
+  }
 }

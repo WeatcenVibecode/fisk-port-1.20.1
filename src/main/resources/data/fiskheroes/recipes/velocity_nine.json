@@ -21,7 +21,9 @@
     "P": {
       "type": "forge:partial_nbt",
       "item": "minecraft:potion",
-      "nbt": "{Potion:\"minecraft:strong_swiftness\"}"
+      "nbt": {
+        "Potion": "minecraft:strong_swiftness"
+      }
     }
   },
   "result": {

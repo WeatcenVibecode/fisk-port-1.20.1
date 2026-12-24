@@ -1,25 +1,22 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "fiskheroes:gun_base"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "I":  {
-                          "item":  "minecraft:iron_ingot"
-                      },
-                "H":  {
-                          "item":  "fiskheroes:handle"
-                      }
-            },
-    "pattern":  [
-                    "TTT",
-                    "GHI"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:rifle_base"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I  ",
+    "II ",
+    " BC"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "C": {
+      "item": "fiskheroes:subatomic_battery"
+    },
+    "B": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:rifle_base"
+  }
 }

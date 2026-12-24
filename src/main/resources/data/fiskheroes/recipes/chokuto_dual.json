@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:chokuto"
+    },
+    {
+      "item": "fiskheroes:chokuto"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:chokuto",
+    "nbt": {
+      "Dual": true
+    }
+  }
+}

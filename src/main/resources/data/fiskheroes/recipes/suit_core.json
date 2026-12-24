@@ -1,23 +1,27 @@
 {
-    "key":  {
-                "G":  {
-                          "item":  "fiskheroes:tutridium_gem"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:titanium_ingot"
-                      },
-                "R":  {
-                          "item":  "minecraft:redstone"
-                      }
-            },
-    "pattern":  [
-                    "TRT",
-                    "RGR",
-                    "TRT"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:suit_core"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "tDt",
+    "DTD",
+    "tDt"
+  ],
+  "key": {
+    "t": {
+      "item": "fiskheroes:titanium_nugget"
+    },
+    "D": {
+      "tag": "forge:gems/diamond"
+    },
+    "T": [
+      {
+        "item": "fiskheroes:tutridium_gem"
+      },
+      {
+        "item": "fiskheroes:crystalline_tutrite"
+      }
+    ]
+  },
+  "result": {
+    "item": "fiskheroes:suit_core"
+  }
 }

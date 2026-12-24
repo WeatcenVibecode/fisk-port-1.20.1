@@ -1,26 +1,25 @@
 {
-    "key":  {
-                "D":  {
-                          "item":  "fiskheroes:vibranium_disc"
-                      },
-                "W":  {
-                          "item":  "minecraft:white_dye"
-                      },
-                "R":  {
-                          "item":  "minecraft:red_dye"
-                      },
-                "B":  {
-                          "item":  "minecraft:blue_dye"
-                      }
-            },
-    "pattern":  [
-                    " R ",
-                    "WDW",
-                    " B "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:captain_americas_shield"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " W ",
+    "RVR",
+    " B "
+  ],
+  "key": {
+    "R": {
+      "item": "fiskheroes:vibranium_disc_red"
+    },
+    "W": {
+      "item": "fiskheroes:vibranium_disc"
+    },
+    "B": {
+      "item": "fiskheroes:vibranium_disc_blue"
+    },
+    "V": {
+      "item": "fiskheroes:vibranium_ingot"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:captain_americas_shield"
+  }
 }

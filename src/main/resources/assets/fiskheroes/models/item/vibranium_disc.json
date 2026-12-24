@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/music_disc_13"
-                 },
-    "parent":  "minecraft:item/generated"
+  "textures": {
+    "layer0": "fiskheroes:item/vibranium_disc"
+  },
+  "parent": "minecraft:item/generated"
 }

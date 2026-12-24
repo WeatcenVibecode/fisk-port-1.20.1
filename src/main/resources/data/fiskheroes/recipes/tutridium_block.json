@@ -1,17 +1,16 @@
 {
-    "key":  {
-                "#":  {
-                          "item":  "fiskheroes:tutridium_gem"
-                      }
-            },
-    "pattern":  [
-                    "###",
-                    "###",
-                    "###"
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:tutridium_block"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "fiskheroes:tutridium_gem"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:tutridium_block"
+  }
 }

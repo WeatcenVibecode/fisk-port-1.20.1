@@ -1,12 +1,12 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:dwarf_star_block"
-                        }
-                    ],
-    "result":  {
-                   "count":  9,
-                   "item":  "fiskheroes:dwarf_star_alloy"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:dwarf_star_block"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:dwarf_star_alloy",
+    "count": 9
+  }
 }

@@ -1,6 +1,6 @@
 {
-    "textures":  {
-                     "layer0":  "minecraft:item/glowstone_dust"
-                 },
-    "parent":  "minecraft:item/generated"
+  "textures": {
+    "layer0": "fiskheroes:item/radiant_olivine_dust"
+  },
+  "parent": "minecraft:item/generated"
 }

@@ -1,15 +1,14 @@
 {
-    "ingredients":  [
-                        {
-                            "item":  "fiskheroes:olivine_dust"
-                        },
-                        {
-                            "item":  "minecraft:glowstone_dust"
-                        }
-                    ],
-    "result":  {
-                   "count":  2,
-                   "item":  "fiskheroes:radiant_olivine_dust"
-               },
-    "type":  "minecraft:crafting_shapeless"
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:olivine_dust"
+    },
+    {
+      "tag": "forge:dusts/redstone"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:radiant_olivine_dust"
+  }
 }

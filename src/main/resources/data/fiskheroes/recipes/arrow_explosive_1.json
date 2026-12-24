@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_triple_explosive"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_explosive",
+    "count": 3
+  }
+}

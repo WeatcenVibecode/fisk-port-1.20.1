@@ -1,29 +1,28 @@
 {
-    "key":  {
-                "D":  {
-                          "item":  "fiskheroes:dwarf_star_alloy"
-                      },
-                "T":  {
-                          "item":  "fiskheroes:tachyon_battery"
-                      },
-                "G":  {
-                          "item":  "fiskheroes:gold_titanium_ingot"
-                      },
-                "B":  {
-                          "item":  "fiskheroes:rifle_base"
-                      },
-                "R":  {
-                          "item":  "fiskheroes:radiant_olivine_dust"
-                      }
-            },
-    "pattern":  [
-                    "DT ",
-                    "BRG",
-                    " T "
-                ],
-    "result":  {
-                   "count":  1,
-                   "item":  "fiskheroes:chronos_rifle"
-               },
-    "type":  "minecraft:crafting_shaped"
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RI ",
+    " GI",
+    " BC"
+  ],
+  "key": {
+    "R": {
+      "item": "fiskheroes:rifle_base"
+    },
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "G": {
+      "item": "fiskheroes:gun_base"
+    },
+    "B": {
+      "item": "minecraft:stone_button"
+    },
+    "C": {
+      "item": "fiskheroes:subatomic_battery"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:chronos_rifle"
+  }
 }

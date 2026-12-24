@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:tactical_tonfa"
+    },
+    {
+      "item": "fiskheroes:tactical_tonfa"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:tactical_tonfa",
+    "nbt": {
+      "Dual": true
+    }
+  }
+}

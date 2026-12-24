@@ -220,5 +220,7 @@
     "item.fiskheroes.arrow_emp": "Импульсная стрела",
     "item.fiskheroes.arrow_detonator": "Стрела-детонатор",
     "item.fiskheroes.arrow_fireball": "Стрела с огненным шаром",
-    "itemGroup.fiskheroes.suits": "Fisk's Superheroes"
+    "itemGroup.fiskheroes.suits": "Fisk's Superheroes",
+    "item.fiskheroes.vibranium_disc_red": "Красный вибраниевый диск",
+    "item.fiskheroes.vibranium_disc_blue": "Синий вибраниевый диск"
 }

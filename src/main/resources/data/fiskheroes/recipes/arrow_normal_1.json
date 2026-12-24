@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_triple"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_normal",
+    "count": 3
+  }
+}

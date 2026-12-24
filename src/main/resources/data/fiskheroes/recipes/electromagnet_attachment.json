@@ -7,7 +7,7 @@
   ],
   "key": {
     "B": {
-      "tag": "forge:storage_blocks/iron"
+      "item": "minecraft:iron_block"
     },
     "V": {
       "item": "fiskheroes:vibranium_ingot"

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:beretta_93r"
+    },
+    {
+      "item": "fiskheroes:beretta_93r"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:beretta_93r",
+    "nbt": {
+      "Dual": true
+    }
+  }
+}

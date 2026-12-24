@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:arrow_ender_pearl"
+    },
+    {
+      "item": "fiskheroes:unstable_quantum_matter"
+    },
+    {
+      "item": "fiskheroes:unstable_quantum_matter"
+    },
+    {
+      "item": "fiskheroes:unstable_quantum_matter"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:arrow_glitch"
+  }
+}
