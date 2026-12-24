@@ -225,9 +225,9 @@ public final class BlocksItemsModule {
     // ===== Workstations & Display Blocks =====
     public static final RegistryObject<Block> SUIT_AUGMENTOR = registerBlock("suit_augmentor",
             () -> new SuitAugmentorBlock(metalBlockProps(MapColor.METAL, 3.0f, 5.0f, 0)));
-    public static final RegistryObject<Block> SUIT_FABRICATOR = registerBlock("suit_fabricator",
+    public static final RegistryObject<Block> SUIT_FABRICATOR = registerFabricator("suit_fabricator",
             () -> new SuitFabricatorBlock(metalBlockProps(MapColor.METAL, 4.0f, 8.0f, 3).noOcclusion()));
-    public static final RegistryObject<Block> COSMIC_SUIT_FABRICATOR = registerBlock("cosmic_suit_fabricator",
+    public static final RegistryObject<Block> COSMIC_SUIT_FABRICATOR = registerFabricator("cosmic_suit_fabricator",
             () -> new CosmicSuitFabricatorBlock(metalBlockProps(MapColor.COLOR_PURPLE, 5.5f, 12.0f, 8).noOcclusion()));
     public static final RegistryObject<Block> DISPLAY_STAND = registerStand("display_stand",
             MapColor.WOOL, net.minecraft.world.level.block.SoundType.WOOL);
@@ -568,6 +568,12 @@ public final class BlocksItemsModule {
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> supplier) {
         RegistryObject<T> block = BLOCKS.register(name, supplier);
         ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        return block;
+    }
+
+    private static RegistryObject<Block> registerFabricator(String name, Supplier<Block> supplier) {
+        RegistryObject<Block> block = BLOCKS.register(name, supplier);
+        ITEMS.register(name, () -> new com.fiskmods.heroes.common.item.SuitFabricatorItem(block.get(), new Item.Properties()));
         return block;
     }
 

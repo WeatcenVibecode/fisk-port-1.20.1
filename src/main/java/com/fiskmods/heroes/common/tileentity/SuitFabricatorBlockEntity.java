@@ -61,6 +61,58 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(TOTAL_SLOTS, ItemStack.EMPTY);
     private int printTime;
+    private int redstonePower;
+    /** Client side: the head spinning up and down, and whether its hum is playing. */
+    public float warmup, prevWarmup;
+    public boolean humming;
+
+    public int printTime() {
+        return printTime;
+    }
+
+    public int progressSignal() {
+        return net.minecraft.util.Mth.ceil(15.0f * printTime / PRINT_TICKS);
+    }
+
+    /** Original {@code onReceiveUpdate}: a full pulse prints, the weakest turns to the next suit of the drive. */
+    public void redstone(int power) {
+        if (power != redstonePower) {
+            if (power > 1 && redstonePower <= 1) {
+                startPrinting();
+            } else if (power == 1) {
+                cycleDrive();
+            }
+            redstonePower = power;
+        }
+    }
+
+    /** What the renderer draws from: sent to whoever can see the machine. */
+    private void sync() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
+    }
+
+    public static void clientTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state,
+                                  SuitFabricatorBlockEntity machine) {
+        machine.prevWarmup = machine.warmup;
+        machine.warmup += ((machine.isPrinting() ? 1 : 0) - machine.warmup) / 3.0f;
+        if (machine.isPrinting()) {
+            machine.printTime = Math.min(PRINT_TICKS, machine.printTime + 1);
+            if (!machine.humming) {
+                machine.humming = true;
+                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                        () -> () -> com.fiskmods.heroes.client.render.tile.SuitFabricatorSound.play(machine));
+            }
+        }
+    }
+
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(1, 1, 1);
+    }
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
@@ -126,7 +178,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         if (!isPrinting() && size > 1) {
             com.fiskmods.heroes.common.suitdata.SuitDriveItem.setIndex(drive,
                     (com.fiskmods.heroes.common.suitdata.SuitDriveItem.getIndex(drive) + 1) % size);
-            setChanged();
+            sync();
         }
     }
 
@@ -151,7 +203,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
     public void startPrinting() {
         if (!isPrinting() && canPrint()) {
             printTime = 1;
-            setChanged();
+            sync();
         }
     }
 
@@ -162,6 +214,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         }
         if (!machine.canPrint()) {
             machine.printTime = 0;
+            machine.sync();
         } else if (++machine.printTime > PRINT_TICKS) {
             machine.finish();
         }
@@ -191,6 +244,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         }
         items.get(CORE_SLOT).shrink(1);
         printTime = 0;
+        sync();
         if (level != null) {
             level.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.1f);
         }
@@ -210,7 +264,7 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
                 items.set(OUTPUT_SLOT + i, ItemStack.EMPTY);
             }
         }
-        setChanged();
+        sync();
         return true;
     }
 
@@ -311,7 +365,11 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
     public ItemStack removeItem(int slot, int amount) {
         ItemStack result = ContainerHelper.removeItem(items, slot, amount);
         if (!result.isEmpty()) {
-            setChanged();
+            if (slot >= DRIVE_SLOT) {
+                sync();
+            } else {
+                setChanged();
+            }
         }
         return result;
     }
@@ -328,7 +386,11 @@ public class SuitFabricatorBlockEntity extends BlockEntity implements WorldlyCon
         if (stack.getCount() > getMaxStackSize()) {
             stack.setCount(getMaxStackSize());
         }
-        setChanged();
+        if (slot >= DRIVE_SLOT) {
+            sync();
+        } else {
+            setChanged();
+        }
     }
 
     @Override

@@ -1,20 +1,28 @@
 {
-    "pools":  [
-                  {
-                      "conditions":  [
-                                         {
-                                             "condition":  "minecraft:survives_explosion"
-                                         }
-                                     ],
-                      "bonus_rolls":  0,
-                      "rolls":  1,
-                      "entries":  [
-                                      {
-                                          "name":  "fiskheroes:cosmic_suit_fabricator",
-                                          "type":  "minecraft:item"
-                                      }
-                                  ]
-                  }
-              ],
-    "type":  "minecraft:block"
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "fiskheroes:cosmic_suit_fabricator",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "fiskheroes:cosmic_suit_fabricator",
+              "properties": {
+                "front": "false"
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
 }
