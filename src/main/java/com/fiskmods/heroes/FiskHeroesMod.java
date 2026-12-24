@@ -46,6 +46,7 @@ public class FiskHeroesMod {
         com.fiskmods.heroes.common.speed.Velocity9.register(modBus);
         com.fiskmods.heroes.common.speed.Tachyon.register(modBus);
         com.fiskmods.heroes.common.recipe.CargoRecipes.register(modBus);
+        com.fiskmods.heroes.common.world.TutridiumFeature.register(modBus);
         com.fiskmods.heroes.common.bullet.TutridiumPoison.register(modBus);
         com.fiskmods.heroes.common.world.nexus.EternityNexus.register(modBus);
         com.fiskmods.heroes.common.pizza.PizzaBoxRecipe.register(modBus);

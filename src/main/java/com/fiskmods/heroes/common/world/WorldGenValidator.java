@@ -92,7 +92,8 @@ public final class WorldGenValidator {
             Set<String> discoveredBlockIds,
             List<String> errors
     ) {
-        if (!json.has("type") || !"minecraft:ore".equals(json.get("type").getAsString())) {
+        if (!json.has("type") || !java.util.Set.of("minecraft:ore", "fiskheroes:tutridium_ore")
+                .contains(json.get("type").getAsString())) {
             errors.add(path + ": expected type 'minecraft:ore'");
         }
         if (!json.has("config") || !json.get("config").isJsonObject()) {
