@@ -62,6 +62,15 @@ public final class ClientEventHandler {
             event.setCanceled(true);
             return;
         }
+        // Original ItemCompoundBow: with the bow in hand, the wheel picks the arrow while sneaking or cycling
+        if (mc.player.getMainHandItem().getItem() instanceof com.fiskmods.heroes.common.item.weapons.CompoundBowItem
+                && (mc.player.isShiftKeyDown() || keyHeld(hero, "QUIVER_CYCLE"))
+                && com.fiskmods.heroes.common.item.weapons.QuiverItem.findQuiverWithArrows(mc.player) != null) {
+            ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.QUIVER_SCROLL,
+                    event.getScrollDelta() > 0.0 ? 1 : -1, true));
+            event.setCanceled(true);
+            return;
+        }
         if (keyHeld(hero, "SIZE_MANIPULATION")) {
             ModNetwork.sendToServer(new HeroKeyBindPacket(HeroKeyBindPacket.ActionType.SIZE_SCROLL,
                     event.getScrollDelta() > 0.0 ? 1 : -1, true));

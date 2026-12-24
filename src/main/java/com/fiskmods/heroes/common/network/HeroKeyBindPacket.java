@@ -54,7 +54,9 @@ public class HeroKeyBindPacket {
         /** Scroll wheel while telekinesis holds something: value is the direction. */
         TELEKINESIS_SCROLL,
         /** Scroll wheel while the size key is held: value is the direction. */
-        SIZE_SCROLL
+        SIZE_SCROLL,
+        /** Scroll wheel with a bow in hand and the quiver key or sneak held: value is the direction. */
+        QUIVER_SCROLL
     }
 
     private final ActionType action;
@@ -162,6 +164,14 @@ public class HeroKeyBindPacket {
                                 CombatModifiers.GRAVITY_MANIPULATION.scroll(player, entry, data, pkt.value);
                                 break;
                             }
+                        }
+                    }
+                    case QUIVER_SCROLL -> {
+                        net.minecraft.world.item.ItemStack quiver = com.fiskmods.heroes.common.item.weapons.QuiverItem.findQuiverWithArrows(player);
+                        if (quiver != null) {
+                            com.fiskmods.heroes.common.item.weapons.QuiverItem.cycleSlot(quiver, -pkt.value);
+                            com.fiskmods.heroes.common.hero.modifier.combat.CombatHelper.playSound(player,
+                                    "fiskheroes:quiver_cycle", 0.7f, 1.0f);
                         }
                     }
                     case SIZE_SCROLL -> {
