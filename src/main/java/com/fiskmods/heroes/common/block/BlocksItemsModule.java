@@ -399,6 +399,10 @@ public final class BlocksItemsModule {
     public static final RegistryObject<Item> GUN_BASE = registerItem("gun_base", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> RIFLE_BASE = registerItem("rifle_base", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_DISC = registerItem("vibranium_disc", () -> new Item(new Item.Properties()));
+    /** Original {@code BlockIceLayer}: a thin sheet of ice. */
+    public static final RegistryObject<Block> ICE_LAYER = registerBlock("ice_layer",
+            () -> new net.minecraft.world.level.block.CarpetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.ICE)
+                    .strength(0.1f).friction(0.98f).sound(SoundType.GLASS).noOcclusion()));
     public static final RegistryObject<Item> VIBRANIUM_DISC_RED = registerItem("vibranium_disc_red", () -> new Item(new Item.Properties()));
     public static final RegistryObject<Item> VIBRANIUM_DISC_BLUE = registerItem("vibranium_disc_blue", () -> new Item(new Item.Properties()));
 
@@ -534,7 +538,7 @@ public final class BlocksItemsModule {
 
     static {
         // The original's trick arrows, in its order
-        for (String id : new String[]{"normal", "explosive", "grapple", "triple", "carrot", "firework", "fire", "cactus", "boxing_glove", "torch", "vibranium", "phantom", "pufferfish", "explosive_pufferfish", "vine", "smoke", "slime", "triple_explosive", "ender_pearl", "kryptonite", "excessive", "gross", "glitch", "blaze", "emp", "detonator", "fireball"}) {
+        for (String id : new String[]{"normal", "explosive", "grapple", "triple", "carrot", "firework", "fire", "cactus", "boxing_glove", "torch", "vibranium", "phantom", "pufferfish", "explosive_pufferfish", "vine", "smoke", "slime", "triple_explosive", "ender_pearl", "kryptonite", "excessive", "gross", "glitch", "blaze", "emp", "detonator", "fireball", "vial"}) {
             var type = com.fiskmods.heroes.common.projectile.TrickArrowType.byName(id);
             ARROWS.put(type, registerItem("arrow_" + id,
                     () -> new com.fiskmods.heroes.common.item.weapons.TrickArrowItem(type, new Item.Properties())));

@@ -36,7 +36,8 @@ public class TrickArrowRenderer extends EntityRenderer<TrickArrowEntity> {
         }
         pose.translate(0, 0.5, 0);
         TrickArrowModels.render(pose, buffers, light, entity.getArrowType(),
-                entity.getOwner() instanceof LivingEntity owner ? owner : null, entity.tickCount + partialTick);
+                entity.getOwner() instanceof LivingEntity owner ? owner : null, entity.tickCount + partialTick,
+                entity.getCargo());
         pose.popPose();
         super.render(entity, entityYaw, partialTick, pose, buffers, light);
     }

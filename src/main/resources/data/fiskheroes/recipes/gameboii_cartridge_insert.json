@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "fiskheroes:gameboii"
+    },
+    {
+      "item": "fiskheroes:gameboii_cartridge"
+    }
+  ],
+  "result": {
+    "item": "fiskheroes:gameboii",
+    "nbt": {
+      "Cartridge": "batfish"
+    }
+  }
+}

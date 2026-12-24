@@ -222,5 +222,8 @@
     "item.fiskheroes.arrow_fireball": "Стрела с огненным шаром",
     "itemGroup.fiskheroes.suits": "Fisk's Superheroes",
     "item.fiskheroes.vibranium_disc_red": "Красный вибраниевый диск",
-    "item.fiskheroes.vibranium_disc_blue": "Синий вибраниевый диск"
+    "item.fiskheroes.vibranium_disc_blue": "Синий вибраниевый диск",
+    "block.fiskheroes.ice_layer": "Слой льда",
+    "item.fiskheroes.arrow_vial": "Стрела с зельем",
+    "item.quiver.auto.name": "Автоматический колчан"
 }

@@ -21,9 +21,33 @@ public class TrickArrowItem extends ArrowItem {
         return type;
     }
 
+    /** What the arrow carries: the potion of a vial arrow, the rocket of a firework arrow. */
+    public static ItemStack cargo(ItemStack arrow) {
+        return arrow.hasTag() && arrow.getTag().contains("Cargo")
+                ? ItemStack.of(arrow.getTag().getCompound("Cargo")) : ItemStack.EMPTY;
+    }
+
+    public static void setCargo(ItemStack arrow, ItemStack cargo) {
+        ItemStack one = cargo.copyWithCount(1);
+        arrow.getOrCreateTag().put("Cargo", one.save(new net.minecraft.nbt.CompoundTag()));
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @javax.annotation.Nullable Level level,
+                                java.util.List<net.minecraft.network.chat.Component> tooltip,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        ItemStack cargo = cargo(stack);
+        if (cargo.getItem() instanceof net.minecraft.world.item.PotionItem) {
+            net.minecraft.world.item.alchemy.PotionUtils.addPotionTooltip(cargo, tooltip, 1.0f);
+        } else if (!cargo.isEmpty()) {
+            cargo.getItem().appendHoverText(cargo, level, tooltip, flag);
+        }
+    }
+
     @Override
     public AbstractArrow createArrow(Level level, ItemStack stack, LivingEntity shooter) {
         TrickArrowEntity arrow = new TrickArrowEntity(level, shooter, type);
+        arrow.setCargo(cargo(stack));
         if (type == TrickArrowType.EXCESSIVE) {
             arrow.setBaseDamage(arrow.getBaseDamage() * 1.2);
         }

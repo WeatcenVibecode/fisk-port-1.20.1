@@ -50,6 +50,9 @@ public class TrickArrowEntity extends AbstractArrow {
     private static final EntityDataAccessor<Integer> DATA_FUSE_TICKS =
             SynchedEntityData.defineId(TrickArrowEntity.class, EntityDataSerializers.INT);
 
+    private static final EntityDataAccessor<ItemStack> DATA_CARGO =
+            SynchedEntityData.defineId(TrickArrowEntity.class, EntityDataSerializers.ITEM_STACK);
+
     private int slimeBouncesRemaining = 0;
     private boolean detonated = false;
     private boolean vanillaPickup = false;
@@ -79,6 +82,22 @@ public class TrickArrowEntity extends AbstractArrow {
         this.entityData.define(DATA_ARROW_TYPE, TrickArrowType.NORMAL.getId());
         this.entityData.define(DATA_COLOR, TrickArrowType.NORMAL.getColor());
         this.entityData.define(DATA_FUSE_TICKS, -1);
+        this.entityData.define(DATA_CARGO, ItemStack.EMPTY);
+    }
+
+    public ItemStack getCargo() {
+        return this.entityData.get(DATA_CARGO);
+    }
+
+    public void setCargo(ItemStack cargo) {
+        this.entityData.set(DATA_CARGO, cargo.copy());
+    }
+
+    /** How long a firework arrow flies before it goes off (original {@code EntityFireworkArrow}). */
+    private int fuseOfRocket() {
+        net.minecraft.nbt.CompoundTag rocket = getCargo().getTagElement("Fireworks");
+        int flight = 1 + (rocket == null ? 0 : rocket.getByte("Flight"));
+        return (10 * flight + this.random.nextInt(6) + this.random.nextInt(7)) / 2;
     }
 
     public TrickArrowType getArrowType() {
@@ -184,6 +203,11 @@ public class TrickArrowEntity extends AbstractArrow {
         if (this.level().isClientSide && !this.inGround) {
             spawnTrailParticle(type);
         }
+        // A rocket with a charge of its own also goes off in the air when its flight is spent
+        if (!this.level().isClientSide && type == TrickArrowType.FIREWORK && !getCargo().isEmpty()
+                && this.tickCount > fuseOfRocket()) {
+            hitSpecial(type, this.position());
+        }
     }
 
     /** The arrows that go off wherever they land. */
@@ -191,7 +215,10 @@ public class TrickArrowEntity extends AbstractArrow {
         if (this.level().isClientSide) {
             return;
         }
-        if (type == TrickArrowType.FIREBALL) {
+        if (type == TrickArrowType.VIAL && !getCargo().isEmpty()) {
+            splash(at);
+            this.discard();
+        } else if (type == TrickArrowType.FIREBALL) {
             this.level().explode(this.getOwner() == null ? this : this.getOwner(), at.x, at.y, at.z, type.getEffectRadius(),
                     true, Level.ExplosionInteraction.MOB);
             this.discard();
@@ -208,19 +235,48 @@ public class TrickArrowEntity extends AbstractArrow {
             this.level().explode(this.getOwner(), at.x, at.y, at.z, type.getEffectRadius(), Level.ExplosionInteraction.NONE);
             this.discard();
         } else if (type == TrickArrowType.FIREWORK) {
-            ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+            ItemStack rocket = getCargo().is(Items.FIREWORK_ROCKET) ? getCargo().copy()
+                    : new ItemStack(Items.FIREWORK_ROCKET);
             var star = new net.minecraft.nbt.CompoundTag();
             star.putByte("Type", (byte) 1);
             star.putIntArray("Colors", new int[]{0xE04826, 0xFACC15});
             var list = new net.minecraft.nbt.ListTag();
             list.add(star);
-            rocket.getOrCreateTagElement("Fireworks").put("Explosions", list);
+            if (getCargo().isEmpty()) {
+                rocket.getOrCreateTagElement("Fireworks").put("Explosions", list);
+            }
             var burst = new net.minecraft.world.entity.projectile.FireworkRocketEntity(this.level(), at.x, at.y, at.z, rocket);
             this.level().addFreshEntity(burst);
             this.level().broadcastEntityEvent(burst, (byte) 17);
             burst.discard();
             this.discard();
         }
+    }
+
+    /** Original {@code EntityVialArrow}: the potion reaches all within four blocks, the less the further. */
+    private void splash(Vec3 at) {
+        ItemStack potion = getCargo();
+        var effects = net.minecraft.world.item.alchemy.PotionUtils.getMobEffects(potion);
+        for (LivingEntity near : this.level().getEntitiesOfClass(LivingEntity.class,
+                new net.minecraft.world.phys.AABB(at, at).inflate(4.0, 2.0, 4.0))) {
+            double distance = near.position().distanceTo(at);
+            if (distance >= 4.0) {
+                continue;
+            }
+            double amount = near.position().add(0, near.getBbHeight() / 2, 0).distanceTo(at) < 1.0 ? 1.0 : 1.0 - distance / 4.0;
+            for (MobEffectInstance effect : effects) {
+                if (effect.getEffect().isInstantenous()) {
+                    effect.getEffect().applyInstantenousEffect(this, this.getOwner(), near, effect.getAmplifier(), amount);
+                } else {
+                    int duration = (int) (amount * effect.getDuration() + 0.5);
+                    if (duration > 20) {
+                        near.addEffect(new MobEffectInstance(effect.getEffect(), duration, effect.getAmplifier()));
+                    }
+                }
+            }
+        }
+        this.level().levelEvent(2002, net.minecraft.core.BlockPos.containing(at),
+                net.minecraft.world.item.alchemy.PotionUtils.getColor(potion));
     }
 
     private void spawnTrailParticle(TrickArrowType type) {
@@ -446,11 +502,18 @@ public class TrickArrowEntity extends AbstractArrow {
     @Override
     protected ItemStack getPickupItem() {
         var item = vanillaPickup ? null : com.fiskmods.heroes.common.block.BlocksItemsModule.arrow(getArrowType());
-        return new ItemStack(item != null ? item : Items.ARROW);
+        ItemStack picked = new ItemStack(item != null ? item : Items.ARROW);
+        if (!getCargo().isEmpty()) {
+            com.fiskmods.heroes.common.item.weapons.TrickArrowItem.setCargo(picked, getCargo());
+        }
+        return picked;
     }
 
     @Override
     public void addAdditionalSaveData(@Nonnull CompoundTag tag) {
+        if (!getCargo().isEmpty()) {
+            tag.put("Cargo", getCargo().save(new net.minecraft.nbt.CompoundTag()));
+        }
         tag.putBoolean("VanillaPickup", vanillaPickup);
         super.addAdditionalSaveData(tag);
         tag.putString("TrickArrowType", getArrowType().getId());
@@ -462,6 +525,7 @@ public class TrickArrowEntity extends AbstractArrow {
 
     @Override
     public void readAdditionalSaveData(@Nonnull CompoundTag tag) {
+        setCargo(ItemStack.of(tag.getCompound("Cargo")));
         vanillaPickup = tag.getBoolean("VanillaPickup");
         super.readAdditionalSaveData(tag);
         if (tag.contains("TrickArrowType")) {

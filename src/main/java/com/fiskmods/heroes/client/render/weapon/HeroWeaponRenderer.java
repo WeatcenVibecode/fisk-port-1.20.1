@@ -1021,16 +1021,18 @@ public final class HeroWeaponRenderer extends BlockEntityWithoutLevelRenderer {
     /** The arrow on the string: the one that would be loosed. */
     private static void arrow(Draw d) {
         var type = com.fiskmods.heroes.common.projectile.TrickArrowType.NORMAL;
+        ItemStack cargo = ItemStack.EMPTY;
         if (d.entity() instanceof Player player) {
             ItemStack quiver = com.fiskmods.heroes.common.item.weapons.QuiverItem.findQuiverWithArrows(player);
             ItemStack ammo = quiver != null ? com.fiskmods.heroes.common.item.weapons.QuiverItem.getSelectedArrow(quiver)
                     : player.getProjectile(d.stack());
             if (ammo.getItem() instanceof com.fiskmods.heroes.common.item.weapons.TrickArrowItem trick) {
                 type = trick.type();
+                cargo = com.fiskmods.heroes.common.item.weapons.TrickArrowItem.cargo(ammo);
             }
         }
         TrickArrowModels.render(d.pose(), d.buffers(), d.light(), type, d.entity(),
-                d.entity() == null ? 0 : d.entity().tickCount + d.partial());
+                d.entity() == null ? 0 : d.entity().tickCount + d.partial(), cargo);
     }
 
     // ===== Drawing =====

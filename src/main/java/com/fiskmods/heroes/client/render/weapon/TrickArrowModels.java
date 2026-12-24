@@ -53,7 +53,7 @@ public final class TrickArrowModels {
      * @param age     in ticks, for the arrows that move
      */
     public static void render(PoseStack pose, MultiBufferSource buffers, int light, TrickArrowType type,
-                              @Nullable LivingEntity shooter, float age) {
+                              @Nullable LivingEntity shooter, float age, ItemStack cargo) {
         if (type == TrickArrowType.TRIPLE || type == TrickArrowType.TRIPLE_EXPLOSIVE) {
             TrickArrowType each = type == TrickArrowType.TRIPLE ? TrickArrowType.NORMAL : TrickArrowType.EXPLOSIVE;
             for (int i = -1; i <= 1; i++) {
@@ -61,7 +61,7 @@ public final class TrickArrowModels {
                 pose.translate(-0.01 + (i == 0 ? 0 : i * 0.03), 0, 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(i * 3.5f));
                 pose.mulPose(Axis.XP.rotationDegrees(i * 2));
-                render(pose, buffers, light, each, shooter, age);
+                render(pose, buffers, light, each, shooter, age, cargo);
                 pose.popPose();
             }
             return;
@@ -115,6 +115,15 @@ public final class TrickArrowModels {
                 pose.translate(0.23, 0.5, 0.0125);
                 tilt(pose, 0.4f);
                 item(pose, buffers, light, new ItemStack(Items.FIREWORK_ROCKET));
+            }
+            case VIAL -> {
+                pose.scale(0.3f, 0.3f, 0.3f);
+                pose.mulPose(Axis.ZP.rotationDegrees(180));
+                pose.mulPose(Axis.XP.rotationDegrees(180));
+                pose.translate(0.58, -2.3, 0.035);
+                pose.mulPose(Axis.ZP.rotationDegrees(-335));
+                pose.mulPose(Axis.YP.rotationDegrees(-50));
+                item(pose, buffers, light, cargo.isEmpty() ? new ItemStack(Items.SPLASH_POTION) : cargo);
             }
             case CACTUS -> {
                 pose.scale(0.2f, 0.2f, 0.2f);

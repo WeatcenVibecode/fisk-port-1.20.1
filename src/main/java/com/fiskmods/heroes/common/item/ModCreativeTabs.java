@@ -164,7 +164,9 @@ public final class ModCreativeTabs {
 
     /** A tab's items, with each variant of those that have them. */
     private static void addMiscItems(Tab tab, java.util.function.Consumer<ItemStack> output) {
-        for (Item item : BlocksItemsModule.getAllItems()) {
+        List<Item> all = new ArrayList<>(BlocksItemsModule.getAllItems());
+        all.addAll(SideModulesBootstrap.getAllItems());
+        for (Item item : all) {
             if (tabOf(item) != tab) {
                 continue;
             }
@@ -186,6 +188,12 @@ public final class ModCreativeTabs {
                 continue;
             }
             output.accept(new ItemStack(item));
+            // Original ItemQuiver.getSubItems: the automatic one beside the plain
+            if (item instanceof com.fiskmods.heroes.common.item.weapons.QuiverItem) {
+                ItemStack auto = new ItemStack(item);
+                com.fiskmods.heroes.common.item.weapons.QuiverItem.setAuto(auto, true);
+                output.accept(auto);
+            }
             // Original ItemCapsShield.getSubItems: the returning, electromagnetic shield is listed too
             if (item instanceof com.fiskmods.heroes.common.item.weapons.CapsShieldItem) {
                 ItemStack returning = new ItemStack(item);
@@ -203,9 +211,6 @@ public final class ModCreativeTabs {
                 stack.getOrCreateTag().putString(com.fiskmods.fisktag.FiskTagWeaponItem.TAG_TYPE, weapon.id());
                 output.accept(stack);
             }
-        }
-        for (Item item : SideModulesBootstrap.getAllItems()) {
-            output.accept(new ItemStack(item));
         }
     }
 

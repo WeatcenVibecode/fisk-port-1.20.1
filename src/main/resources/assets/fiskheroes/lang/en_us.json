@@ -1764,5 +1764,7 @@
     "item.fiskheroes.arrow_fireball": "Fireball Arrow",
     "itemGroup.fiskheroes.suits": "Fisk's Superheroes",
     "item.fiskheroes.vibranium_disc_red": "Red Vibranium Disc",
-    "item.fiskheroes.vibranium_disc_blue": "Blue Vibranium Disc"
+    "item.fiskheroes.vibranium_disc_blue": "Blue Vibranium Disc",
+    "block.fiskheroes.ice_layer": "Ice Layer",
+    "item.fiskheroes.arrow_vial": "Vial Arrow"
 }

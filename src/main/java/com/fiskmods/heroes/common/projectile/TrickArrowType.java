@@ -39,7 +39,8 @@ public enum TrickArrowType {
     GROSS("gross", 1.5f, 0.0f, false, false, 0x65A30D),
     GLITCH("glitch", 2.0f, 0.0f, false, false, 0x22D3EE),
     BLAZE("blaze", 2.0f, 0.0f, false, false, 0xFB923C),
-    FIREBALL("fireball", 2.0f, 2.0f, false, false, 0xEA580C);
+    FIREBALL("fireball", 2.0f, 2.0f, false, false, 0xEA580C),
+    VIAL("vial", 1.0f, 0.0f, false, false, 0x8B5CF6);
 
     private static final Map<String, TrickArrowType> BY_NAME;
 

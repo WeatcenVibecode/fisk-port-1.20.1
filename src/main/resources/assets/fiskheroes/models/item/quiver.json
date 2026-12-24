@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "fiskheroes:item/quiver"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "fiskheroes:auto": 1
+      },
+      "model": "fiskheroes:item/quiver_auto"
+    }
+  ]
 }

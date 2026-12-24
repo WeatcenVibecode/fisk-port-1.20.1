@@ -41,6 +41,16 @@ public final class PizzaEvents {
     @SubscribeEvent
     public static void onLootTable(LootTableLoadEvent event) {
         String path = event.getName().getPath();
+        // Original ModChestGen: now and then a game cartridge in dungeons and pyramids
+        if (event.getName().getNamespace().equals("minecraft")
+                && (path.equals("chests/simple_dungeon") || path.equals("chests/desert_pyramid"))) {
+            var cartridge = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                    new net.minecraft.resources.ResourceLocation("fiskheroes", "gameboii_cartridge"));
+            event.getTable().addPool(LootPool.lootPool().name("fiskheroes_cartridge").setRolls(ConstantValue.exactly(1))
+                    .add(LootItem.lootTableItem(cartridge))
+                    .add(LootItem.lootTableItem(Items.AIR).setWeight(path.endsWith("dungeon") ? 24 : 49))
+                    .build());
+        }
         // Original ModChestGen: tutridium in desert pyramids, weight 2 of the chest
         if (event.getName().getNamespace().equals("minecraft") && path.equals("chests/desert_pyramid")) {
             event.getTable().addPool(LootPool.lootPool().name("fiskheroes_tutridium").setRolls(ConstantValue.exactly(3))

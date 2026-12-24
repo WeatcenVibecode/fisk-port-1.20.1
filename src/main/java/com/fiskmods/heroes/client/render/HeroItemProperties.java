@@ -59,6 +59,10 @@ public final class HeroItemProperties {
         loadIndices();
         ItemProperties.register(com.fiskmods.heroes.common.block.BlocksItemsModule.COMPOUND_BOW.get(), new net.minecraft.resources.ResourceLocation("fiskheroes", "broken"),
                 (stack, level, entity, seed) -> com.fiskmods.heroes.common.item.weapons.CompoundBowItem.isBroken(stack) ? 1.0f : 0.0f);
+        ItemProperties.register(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                        new net.minecraft.resources.ResourceLocation("fiskheroes", "quiver")),
+                new net.minecraft.resources.ResourceLocation("fiskheroes", "auto"),
+                (stack, level, entity, seed) -> com.fiskmods.heroes.common.item.weapons.QuiverItem.isAuto(stack) ? 1.0f : 0.0f);
         registerItem(ModItems.SUPERHERO_HELMET.get());
         registerItem(ModItems.SUPERHERO_CHESTPLATE.get());
         registerItem(ModItems.SUPERHERO_LEGGINGS.get());

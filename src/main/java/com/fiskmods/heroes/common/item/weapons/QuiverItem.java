@@ -187,6 +187,27 @@ public class QuiverItem extends Item {
         return null;
     }
 
+    /** The automatic quiver (original damage 1) tops itself up from the inventory while not in the hand. */
+    @Override
+    public void inventoryTick(ItemStack quiver, Level level, net.minecraft.world.entity.Entity entity, int slot,
+                              boolean held) {
+        if (level.isClientSide() || held || !isAuto(quiver) || !(entity instanceof Player player)
+                || player.tickCount % 8 != 0) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.items.size(); i++) {
+            ItemStack stack = inventory.items.get(i);
+            if (stack.getItem() instanceof ArrowItem) {
+                ItemStack one = stack.copyWithCount(1);
+                if (addArrowStack(quiver, one).isEmpty()) {
+                    stack.shrink(1);
+                    break;
+                }
+            }
+        }
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         if (isAuto(stack)) {
@@ -210,9 +231,6 @@ public class QuiverItem extends Item {
                         absorbed += (before - rem.getCount());
                         inv.setItem(i, rem);
                     }
-                }
-                if (absorbed == 0) {
-                    setAuto(quiver, !isAuto(quiver));
                 }
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.7f, 1.15f);

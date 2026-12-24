@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ddd",
+    "TDT",
+    "T T"
+  ],
+  "key": {
+    "d": {
+      "tag": "forge:dyes/lime"
+    },
+    "T": {
+      "item": "fiskheroes:titanium_ingot"
+    },
+    "D": {
+      "item": "fiskheroes:dwarf_star_alloy"
+    }
+  },
+  "result": {
+    "item": "fiskheroes:gameboii",
+    "nbt": {
+      "Color": "green"
+    }
+  }
+}
