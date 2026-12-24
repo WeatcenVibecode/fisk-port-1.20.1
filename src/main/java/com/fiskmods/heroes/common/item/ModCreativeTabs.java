@@ -110,11 +110,37 @@ public final class ModCreativeTabs {
      * {@code [HEAD, CHEST, LEGS, FEET] | EMPTY | [HEAD, CHEST, LEGS, FEET]}.
      * Missing suit pieces stay blank so armor columns remain aligned.
      */
+    /** Which look of a suit the suits tab shows, by the suit's id (original {@code CREATIVE_TAB_ALT}). */
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, Integer> LOOKS = new java.util.HashMap<>();
+
+    private static boolean suitsTabOpen;
+
+    /** Told by the creative screen as tabs are picked. */
+    public static void setSuitsTabOpen(boolean open) {
+        suitsTabOpen = open;
+    }
+
+    public static boolean isSuitsTabOpen() {
+        return suitsTabOpen;
+    }
+
+    public static Hero shownLook(Hero hero) {
+        List<Hero> looks = com.fiskmods.heroes.common.hero.HeroRegistry.looks(hero);
+        return looks.get(Math.floorMod(LOOKS.getOrDefault(hero.base().getId(), 0), looks.size()));
+    }
+
+    /** The next (or the previous) look of the suit. */
+    public static Hero cycleLook(Hero hero, int step) {
+        LOOKS.merge(hero.base().getId(), step, Integer::sum);
+        return shownLook(hero.base());
+    }
+
     public static List<ItemStack> buildSpacedDisplayItems() {
         List<ItemStack> items = new ArrayList<>();
         List<Hero> heroes = sortedVisibleHeroes();
         for (int i = 0; i < heroes.size(); i++) {
             Hero hero = heroes.get(i);
+            hero = shownLook(hero);
             List<EquipmentSlot> required = hero.getRequiredSlots();
             for (EquipmentSlot slot : ARMOR_ORDER) {
                 items.add(required.contains(slot)

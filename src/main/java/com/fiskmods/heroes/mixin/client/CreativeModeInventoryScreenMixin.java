@@ -23,6 +23,7 @@ public abstract class CreativeModeInventoryScreenMixin extends EffectRenderingIn
 
     @Inject(method = "selectTab", at = @At("TAIL"))
     private void fiskheroes$layoutHeroesTab(CreativeModeTab tab, CallbackInfo ci) {
+        ModCreativeTabs.setSuitsTabOpen(tab == ModCreativeTabs.FISK_HEROES_TAB.get());
         if (tab == ModCreativeTabs.FISK_HEROES_TAB.get()) {
             this.menu.items.clear();
             this.menu.items.addAll(ModCreativeTabs.buildSpacedDisplayItems());
